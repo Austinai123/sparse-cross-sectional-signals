@@ -1,0 +1,104 @@
+"""Tests for the chunked, retrying WRDS pulls, using a fake database.
+
+No WRDS connection is made. The fake can be told to drop its first few
+queries, which is the failure seen on the full-sample pull.
+"""
+import re
+
+import pandas as pd
+import pytest
+from sqlalchemy.exc import OperationalError
+
+import pull_crsp_daily as pcd
+
+
+class FakeDB:
+    """Answers each query with one row stamped with the window's start date."""
+
+    def __init__(self, drop_first=0):
+        self.drop_first = drop_first
+        self.queries = []
+        self.closed = False
+
+    def raw_sql(self, query, date_cols=None):
+        self.queries.append(query)
+        if len(self.queries) <= self.drop_first:
+            raise OperationalError("SELECT", {}, Exception("server closed the connection"))
+        low = re.search(r"BETWEEN '(\d{4}-\d{2}-\d{2})'", query).group(1)
+        return pd.DataFrame({
+            "permno": [1], "dlycaldt": [pd.Timestamp(low)], "date": [pd.Timestamp(low)],
+            "sym_root": ["IBM"], "sym_suffix": [None], "ticker": ["IBM"], "match_lvl": [1],
+        })
+
+    def close(self):
+        self.closed = True
+
+
+@pytest.fixture(autouse=True)
+def no_real_sleep(monkeypatch):
+    monkeypatch.setattr(pcd, "_pause", lambda seconds: None)
+
+
+def test_date_chunks_are_contiguous_and_cover_the_range():
+    chunks = pcd.date_chunks("2005-01-01", "2025-12-31", 12)
+    assert len(chunks) == 21
+    assert chunks[0][0] == pd.Timestamp("2005-01-01")
+    assert chunks[-1][1] == pd.Timestamp("2025-12-31")
+    for (_, high), (low, _) in zip(chunks, chunks[1:]):
+        assert low == high + pd.Timedelta(days=1)
+
+
+def test_last_chunk_is_cut_at_end_date():
+    chunks = pcd.date_chunks("2005-01-01", "2006-02-15", 12)
+    assert chunks[-1] == (pd.Timestamp("2006-01-01"), pd.Timestamp("2006-02-15"))
+
+
+def test_pull_makes_one_query_per_window_and_concatenates():
+    db = FakeDB()
+    df = pcd.pull_crsp_daily("2005-01-01", "2007-12-31", wrds_username="", db=db)
+    assert len(db.queries) == 3
+    assert len(df) == 3
+    assert df["dlycaldt"].is_monotonic_increasing
+    assert df["permno"].dtype == "int64"
+    assert all("primaryexch = 'N'" in q for q in db.queries)
+
+
+def test_dropped_connection_is_retried():
+    db = FakeDB(drop_first=2)
+    df = pcd.pull_crsp_daily("2005-01-01", "2005-12-31", wrds_username="", db=db)
+    assert len(db.queries) == 3  # two dropped, third succeeds
+    assert len(df) == 1
+
+
+def test_gives_up_after_max_attempts():
+    db = FakeDB(drop_first=99)
+    with pytest.raises(OperationalError):
+        pcd.pull_crsp_daily("2005-01-01", "2005-12-31", wrds_username="", db=db)
+    assert len(db.queries) == pcd.MAX_ATTEMPTS
+
+
+def test_reconnects_on_a_fresh_connection_after_a_drop(monkeypatch):
+    first, second = FakeDB(drop_first=1), FakeDB()
+    monkeypatch.setattr(pcd.wrds, "Connection", lambda wrds_username: second)
+    df = pcd.pull_crsp_daily("2005-01-01", "2005-12-31", wrds_username="me", db=first)
+    assert len(df) == 1 and len(second.queries) == 1
+    assert first.closed and second.closed  # session opened the new one, so it closes it
+
+
+def test_non_connection_errors_are_not_retried():
+    class BadSQL(FakeDB):
+        def raw_sql(self, query, date_cols=None):
+            self.queries.append(query)
+            raise ValueError("syntax error")
+
+    db = BadSQL()
+    with pytest.raises(ValueError):
+        pcd.pull_crsp_daily("2005-01-01", "2005-12-31", wrds_username="", db=db)
+    assert len(db.queries) == 1
+
+
+def test_link_pull_builds_symbol_and_uses_quarterly_windows():
+    db = FakeDB()
+    df = pcd.pull_taq_crsp_link("2005-01-01", "2005-12-31", wrds_username="", db=db)
+    assert len(db.queries) == 4
+    assert df["symbol"].tolist() == ["IBM"] * 4
