@@ -102,3 +102,26 @@ def test_link_pull_builds_symbol_and_uses_quarterly_windows():
     df = pcd.pull_taq_crsp_link("2005-01-01", "2005-12-31", wrds_username="", db=db)
     assert len(db.queries) == 4
     assert df["symbol"].tolist() == ["IBM"] * 4
+
+def test_empty_windows_do_not_change_the_result():
+    """The link table has no rows after 2024; empty windows must just be skipped."""
+
+    class SparseDB(FakeDB):
+        def raw_sql(self, query, date_cols=None):
+            frame = super().raw_sql(query, date_cols)
+            return frame.iloc[0:0] if "2006" in query else frame
+
+    db = SparseDB()
+    df = pcd.pull_crsp_daily("2005-01-01", "2006-12-31", wrds_username="", db=db)
+    assert len(db.queries) == 2
+    assert len(df) == 1
+
+
+def test_close_survives_a_dead_connection():
+    class DeadDB(FakeDB):
+        def close(self):
+            raise AttributeError("'NoneType' object has no attribute 'dispose'")
+
+    session = pcd._Session("", DeadDB())
+    session.owns_db = True
+    session.close()  # must not raise

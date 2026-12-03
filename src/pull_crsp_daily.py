@@ -128,7 +128,10 @@ class _Session:
     def close(self):
         """Close the connection if this session opened it."""
         if self.owns_db:
-            self.db.close()
+            try:
+                self.db.close()
+            except Exception:
+                pass  # already dead after a dropped connection; nothing to release
 
 
 def _pull_in_chunks(build_query, date_col, start_date, end_date, months,
@@ -145,7 +148,8 @@ def _pull_in_chunks(build_query, date_col, start_date, end_date, months,
             frames.append(frame)
     finally:
         session.close()
-    return pd.concat(frames, ignore_index=True)
+    non_empty = [frame for frame in frames if not frame.empty]
+    return pd.concat(non_empty or frames[:1], ignore_index=True)
 
 
 def build_crsp_query(low, high, exchange="N"):
@@ -258,20 +262,20 @@ def load_taq_crsp_link(data_dir=DATA_DIR):
 
 
 def main():
-    """Pull both tables and write them to DATA_DIR."""
-    db, _ = _connect(WRDS_USERNAME, None)
-    try:
-        for name, puller, path in [
-            ("CRSP daily", pull_crsp_daily, crsp_daily_path()),
-            ("CRSP-TAQ link", pull_taq_crsp_link, taq_crsp_link_path()),
-        ]:
-            print(f"Pulling {name} ...")
-            df = puller(db=db)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            df.to_parquet(path, index=False)
-            print(f"{name}: {len(df):,} rows written to {path}")
-    finally:
-        db.close()
+    """Pull both tables and write them to DATA_DIR.
+
+    Each pull opens and closes its own connection: a pull that had to reconnect
+    leaves any shared connection object dead.
+    """
+    for name, puller, path in [
+        ("CRSP daily", pull_crsp_daily, crsp_daily_path()),
+        ("CRSP-TAQ link", pull_taq_crsp_link, taq_crsp_link_path()),
+    ]:
+        print(f"Pulling {name} ...")
+        df = puller()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_parquet(path, index=False)
+        print(f"{name}: {len(df):,} rows written to {path}")
 
 
 if __name__ == "__main__":
