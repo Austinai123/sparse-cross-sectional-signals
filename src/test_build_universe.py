@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from build_universe import (
-    apply_common_stock_filter,
+    apply_security_type_filter,
     apply_price_filter,
     attach_taq_symbols,
     build_universe,
@@ -56,7 +56,7 @@ def make_link(rows):
 # --------------------------------------------------------------------------
 
 
-def test_common_stock_filter_keeps_corporations_and_reits():
+def test_security_type_filter_keeps_corporations_and_reits():
     """REITs are ordinary NYSE common shares and must survive."""
     crsp = make_crsp(
         [
@@ -64,20 +64,32 @@ def test_common_stock_filter_keeps_corporations_and_reits():
             {"permno": 2, "issuertype": "REIT"},
         ]
     )
-    assert sorted(apply_common_stock_filter(crsp)["permno"]) == [1, 2]
+    assert sorted(apply_security_type_filter(crsp)["permno"]) == [1, 2]
 
 
-def test_common_stock_filter_drops_adrs_funds_and_foreign():
+def test_security_type_filter_keeps_adrs_closed_end_funds_and_foreign():
+    """The paper's ~2,000 NYSE stocks include more than US common stock."""
     crsp = make_crsp(
         [
             {"permno": 1},  # ordinary common stock
             {"permno": 2, "sharetype": "AD"},  # ADR
-            {"permno": 3, "securitytype": "FUND"},  # closed-end fund
-            {"permno": 4, "securitysubtype": "ETF"},  # ETF
-            {"permno": 5, "usincflg": "N"},  # foreign incorporated
+            {"permno": 3, "securitytype": "FUND", "securitysubtype": "CEF"},
+            {"permno": 4, "usincflg": "N"},  # foreign incorporated
         ]
     )
-    assert apply_common_stock_filter(crsp)["permno"].tolist() == [1]
+    assert apply_security_type_filter(crsp)["permno"].tolist() == [1, 2, 3, 4]
+
+
+def test_security_type_filter_drops_etfs_and_other_securities():
+    crsp = make_crsp(
+        [
+            {"permno": 1},  # ordinary common stock
+            {"permno": 2, "securitytype": "FUND", "securitysubtype": "ETF"},
+            {"permno": 3, "securitysubtype": "PFD"},  # not common
+            {"permno": 4, "sharetype": "UG"},  # units
+        ]
+    )
+    assert apply_security_type_filter(crsp)["permno"].tolist() == [1]
 
 
 # --------------------------------------------------------------------------
@@ -195,11 +207,17 @@ def test_build_universe_runs_end_to_end():
             {"permno": 1, "ticker": "IBM", "dlyprevprc": 98.58},
             {"permno": 2, "ticker": "PENNY", "dlyprevprc": 2.0},
             {"permno": 3, "ticker": "ADRCO", "sharetype": "AD"},
+            {
+                "permno": 4,
+                "ticker": "SPY",
+                "securitytype": "FUND",
+                "securitysubtype": "ETF",
+            },
         ]
     )
     universe, attrition = build_universe(crsp, make_link([]))
 
-    assert universe["symbol"].tolist() == ["IBM"]
-    assert universe["prev_close"].tolist() == [pytest.approx(98.58)]
+    assert universe["symbol"].tolist() == ["IBM", "ADRCO"]
+    assert universe["prev_close"].tolist() == [pytest.approx(98.58), 50.0]
     assert attrition["step"].iloc[0].startswith("NYSE-listed")
-    assert attrition["stock_days"].iloc[-1] == 1
+    assert attrition["stock_days"].iloc[-1] == 2

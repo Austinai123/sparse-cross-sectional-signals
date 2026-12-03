@@ -109,6 +109,32 @@ average-price trades, next-day settlement, out-of-sequence reports and
 extended-hours trading. Excluding the closing auction print is how the paper's
 instruction to drop the last minute of each day is implemented.
 
+**CRSP defines the universe, TAQ supplies the prices.** The paper takes
+"NYSE-listed stocks from the TAQ database" and does not say which source decides
+what is listed; its working-paper version counts stocks in TAQ itself. We decide
+membership from CRSP instead, and use TAQ only for each day's minute prices,
+for four reasons:
+
+- **Security types.** CRSP classifies every security by share type, security
+  type and subtype, which is what lets the universe keep ADRs and closed-end
+  funds while dropping ETFs and preferreds. TAQ is a trade tape keyed by
+  ticker, and its classification is much less reliable.
+- **The $5 screen.** CRSP's `dlyprevprc` is the official previous close. A
+  close rebuilt from TAQ would be the last continuous-session trade, because
+  our trade filters drop the closing auction print, and that would move the
+  screen's cutoff.
+- **Identity over time.** A CRSP permno follows one security through ticker
+  changes and delistings. TAQ tickers change and get reused by other companies,
+  so a ticker-keyed universe can stitch two firms together across 2005-2012.
+- **Everything else is keyed to CRSP.** The paper's controls (market cap,
+  volume, SIC industry) come from CRSP, and the volume reconciliation in
+  `test_validate_panel.py` is only a real check because CRSP is a source
+  independent of TAQ.
+
+The cost is twofold. Every stock-day must survive the CRSP-TAQ match below, and
+those that do not are lost; the last row of the attrition table reports how many.
+And the universe may not be exactly the paper's.
+
 **Matching CRSP to TAQ.** The primary key is the CRSP ticker, which equals TAQ's
 `sym_root` for 99.9% of eligible stock-days. WRDS's daily link table is *not*
 used as the primary match: it omits whole categories of stock, including every
@@ -117,10 +143,12 @@ permnos share one ticker, are dropped (1.7% of stock-days) rather than guessed
 at, because the link table's share-class suffix can name a preferred issue --
 Constellation Brands resolves to `STZ PRA`, whose volume is 1% of CRSP's.
 
-**Universe breadth.** We restrict to ordinary common stock, which gives about
-1,350 stocks a day. The paper says "roughly N = 2,000 NYSE-listed stocks,"
-suggesting it also includes ADRs and closed-end funds. The screens are a single
-dict at the top of `src/build_universe.py` if you want to widen them.
+**Universe breadth.** The paper says "roughly N = 2,000 NYSE-listed stocks"
+and never restricts to common stock. Ordinary US common stock alone gives only
+about 1,350 a day, so we keep common shares of any issuer, ADRs and closed-end
+funds, and drop ETFs, preferreds and units. ETFs are left out because they track
+baskets of stocks already in the cross-section. The screen is a single dict,
+`SECURITY_TYPE_FILTERS`, at the top of `src/build_universe.py`.
 
 ## Caching
 
