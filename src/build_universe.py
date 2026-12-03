@@ -7,8 +7,11 @@ Section II.A of Chinco, Clark-Joseph and Ye (2019):
      January 2005 to December 2012. We remove stocks with prices below $5 at
      the previous day's close."
 
-So three screens: NYSE-listed, common stock, and a previous close of at least
-$5. A fourth is ours rather than the paper's: a stock is only usable if CRSP
+So three screens: NYSE-listed, a security-type screen, and a previous close of
+at least $5. The paper does not restrict to common stock, and says it has
+"roughly N = 2,000 NYSE-listed stocks", so the security-type screen keeps
+anything that trades like a stock -- common shares, ADRs, closed-end funds --
+and drops only ETFs, preferreds, units and similar. A fourth is ours rather than the paper's: a stock is only usable if CRSP
 can be matched to a TAQ symbol, because otherwise there are no prices to use.
 
 Every screen is applied in sequence and counted, so `filter_attrition` reports
@@ -37,15 +40,28 @@ MIN_PREVIOUS_CLOSE = 5.0
 # Set True only with a volume reconciliation in place to verify each match.
 RESOLVE_DUAL_CLASS = False
 
-# CRSP CIZ codes for ordinary US common stock, the equivalent of share codes
-# 10 and 11 in the older SIZ format. REIT is included alongside CORP because
-# REITs are ordinary NYSE-listed common shares.
-COMMON_STOCK_FILTERS = {
-    "sharetype": ["NS"],
-    "securitytype": ["EQTY"],
-    "securitysubtype": ["COM"],
-    "usincflg": ["Y"],
-    "issuertype": ["CORP", "REIT"],
+# CRSP CIZ codes for the securities that count as "NYSE-listed stocks".
+#
+# The paper never says it restricts to common stock, and its count of roughly
+# 2,000 stocks a day is well above the ~1,350 that ordinary US common stock
+# gives (share codes 10 and 11 in the older SIZ format). So the screen is
+# deliberately wide: common shares of any issuer, US or foreign, plus ADRs and
+# closed-end funds. Each column is screened independently, so a security must
+# match one allowed value in every column.
+#
+#   sharetype        NS ordinary shares, AD ADRs
+#   securitytype     EQTY equity, FUND funds (narrowed to closed-end below)
+#   securitysubtype  COM common, CEF closed-end fund; ETFs ('ETF') are dropped,
+#                    since they track baskets of the stocks already in the
+#                    cross-section rather than being separate predictors
+#
+# No issuertype or usincflg screen: REITs, foreign issuers and every other
+# issuer type stay in. The attrition table reports what this screen removes;
+# check that stocks/day comes out near the paper's 2,000.
+SECURITY_TYPE_FILTERS = {
+    "sharetype": ["NS", "AD"],
+    "securitytype": ["EQTY", "FUND"],
+    "securitysubtype": ["COM", "CEF"],
 }
 
 UNIVERSE_COLUMNS = [
@@ -63,8 +79,8 @@ UNIVERSE_COLUMNS = [
 ]
 
 
-def apply_common_stock_filter(crsp, filters=COMMON_STOCK_FILTERS):
-    """Keep ordinary common stock, dropping ADRs, funds and foreign issuers."""
+def apply_security_type_filter(crsp, filters=SECURITY_TYPE_FILTERS):
+    """Keep common shares, ADRs and closed-end funds; drop ETFs and the rest."""
     mask = pd.Series(True, index=crsp.index)
     for column, allowed in filters.items():
         mask &= crsp[column].isin(allowed)
@@ -146,7 +162,7 @@ def build_universe(
     crsp,
     link,
     min_previous_close=MIN_PREVIOUS_CLOSE,
-    common_stock_filters=COMMON_STOCK_FILTERS,
+    security_type_filters=SECURITY_TYPE_FILTERS,
 ):
     """Build the eligible universe and the filter attrition record.
 
@@ -159,8 +175,8 @@ def build_universe(
         CRSP-TAQ link from `pull_taq_crsp_link`.
     min_previous_close : float
         The paper's $5 screen.
-    common_stock_filters : dict
-        CRSP CIZ codes defining ordinary common stock.
+    security_type_filters : dict
+        CRSP CIZ codes defining which securities count as stocks.
 
     Returns
     -------
@@ -171,10 +187,10 @@ def build_universe(
     """
     steps = [("NYSE-listed stock-days (CRSP)", crsp)]
 
-    common = apply_common_stock_filter(crsp, filters=common_stock_filters)
-    steps.append(("Ordinary common stock", common))
+    stocks = apply_security_type_filter(crsp, filters=security_type_filters)
+    steps.append(("Common shares, ADRs and closed-end funds", stocks))
 
-    priced = apply_price_filter(common, min_previous_close=min_previous_close)
+    priced = apply_price_filter(stocks, min_previous_close=min_previous_close)
     steps.append((f"Previous close >= ${min_previous_close:,.0f}", priced))
 
     has_ticker = priced[priced["ticker"].notna() & (priced["ticker"] != "")]
