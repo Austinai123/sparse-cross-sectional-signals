@@ -320,3 +320,28 @@ def task_run_pytest():
         "clean": True,
         "verbosity": 2,
     }
+def task_lasso_day():
+    """Run the rolling LASSO for one trading day, one task per day.
+
+    Days are independent, so they can run in parallel (`doit -n 8`) or as a
+    cluster job array. --force is needed because the driver otherwise skips a
+    day whose output already exists, even when the code or the panel changed.
+    """
+    for date in PANEL_DATES:
+        stamp = date.strftime("%Y%m%d")
+        yield {
+            "name": stamp,
+            "actions": [f"python ./src/run_lasso_day.py {date:%Y-%m-%d} --force"],
+            "targets": [
+                DATA_DIR / "lasso" / f"forecasts_{stamp}.parquet",
+                DATA_DIR / "lasso" / f"selected_{stamp}.parquet",
+            ],
+            "file_dep": [
+                "./src/settings.py",
+                "./src/lasso_engine.py",
+                "./src/run_lasso_day.py",
+                "./src/build_minute_panel.py",
+                DATA_DIR / "minute_panel" / f"returns_{stamp}.parquet",
+            ],
+            "clean": True,
+        }
