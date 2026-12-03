@@ -124,28 +124,28 @@ def task_universe():
     }
 
 
-def task_minute_panel():
-    """Build the one-minute return panel, one task per trading day.
+def task_lasso_day():
+    """Run the rolling LASSO for one trading day, one task per day.
 
-    One task per day so that a failed or added day rebuilds on its own instead
-    of re-pulling the whole sample, and so the same tasks can be farmed out to
-    a cluster job array.
+    Days are independent, so they can run in parallel (`doit -n 8`) or as a
+    cluster job array. --force is needed because the driver otherwise skips a
+    day whose output already exists, even when the code or the panel changed.
     """
     for date in PANEL_DATES:
         stamp = date.strftime("%Y%m%d")
         yield {
             "name": stamp,
-            "actions": [f"python ./src/run_minute_panel.py {date:%Y-%m-%d}"],
+            "actions": [f"python ./src/run_lasso_day.py {date:%Y-%m-%d} --force"],
             "targets": [
-                DATA_DIR / "minute_panel" / f"returns_{stamp}.parquet",
-                DATA_DIR / "minute_panel" / f"coverage_{stamp}.parquet",
+                DATA_DIR / "lasso" / f"forecasts_{stamp}.parquet",
+                DATA_DIR / "lasso" / f"selected_{stamp}.parquet",
             ],
             "file_dep": [
                 "./src/settings.py",
+                "./src/lasso_engine.py",
+                "./src/run_lasso_day.py",
                 "./src/build_minute_panel.py",
-                "./src/run_minute_panel.py",
-                "./src/pull_taq_minute_bars.py",
-                DATA_DIR / "universe.parquet",
+                DATA_DIR / "minute_panel" / f"returns_{stamp}.parquet",
             ],
             "clean": True,
         }
