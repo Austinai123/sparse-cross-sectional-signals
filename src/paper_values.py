@@ -1,6 +1,12 @@
 """
 Published numbers from Chinco, Clark-Joseph and Ye (2019), "Sparse Signals in
-the Cross-Section of Returns", Journal of Finance 74(1). Working-paper PDF.
+the Cross-Section of Returns", Journal of Finance 74(1).
+
+Source: reports/Paper.pdf (NBER working version). Page numbers below are the
+PRINTED page numbers (PDF viewer page = printed + 1). Table numbers here are
+roman numerals; the PDF uses Arabic and skips its Tables 3-4:
+  I=Table 1, II=Table 2, IV=Table 5, V=Table 6, VI=Table 7, VII=Table 8.
+Figures follow the PDF numbering.
 
 DATA ONLY. This module imports nothing from the pipeline, so it can be read as
 a standalone reference and diffed against the PDF.
@@ -8,12 +14,13 @@ a standalone reference and diffed against the PDF.
 TRANSCRIPTION HAZARD -- read before editing:
   * Transcribe from the PDF, never from our own output.
   * Units differ by table. Each block says its unit; do not convert here.
-    - Table I: a_bar and b_bar are % per month, R2 is percent.
-    - Table II: R2 levels in percent, delta R2 in percentage points.
-    - Table IV: Sharpe ratios annualized; alphas in % per year.
-    - Table V: average number of trades per minute OUT OF 250 target stocks.
+    - Table I (PDF Table 1): a_bar and b_bar are % per month, R2 is percent.
+    - Table II (PDF Table 2): R2 levels in percent, delta R2 in percentage points.
+    - Table IV (PDF Table 5): Sharpe ratios annualized; alphas in % per year.
+    - Table V (PDF Table 6): average number of trades per minute OUT OF 250 target stocks.
       Our design has fewer targets, so tests compare shares, not counts.
-  * (value, se) pairs: se is the paper's standard error clustered by stock-day.
+  * (value, se) pairs: se is the paper's standard error. Clustering differs:
+    Tables I-II by stock-day, Table VI by day and predictor, Table VII by year.
   * Do not edit a value after seeing pipeline results. Change it only in a PR
     that cites the PDF page, and have a second person re-check the page.
   * test_paper_values.py checks every confidence interval against its point
@@ -31,14 +38,14 @@ SAMPLE = {
     "cv_folds": 10,
 }
 
-# Table I (p. 14): LASSO out-of-sample fit. (estimate, se, ci_low, ci_high)
+# Table I (PDF Table 1, p. 16): LASSO out-of-sample fit. (estimate, se, ci_low, ci_high)
 TABLE_I = {
     "a_bar": (0.002, 0.002, None, None),   # % per month; no CI printed
     "b_bar": (1.433, 0.017, 1.399, 1.467),  # % per month
     "r2": (2.467, 0.027, 2.414, 2.520),     # percent
 }
 
-# Table II (p. 18): LASSO increase in out-of-sample fit over a benchmark.
+# Table II (PDF Table 2, p. 20): LASSO increase in out-of-sample fit over a benchmark.
 # row -> {"bmk_r2": (est, se), "dr2": (est, se, ci_low, ci_high)}; p-values 0.000
 TABLE_II = {
     "AR(3)": {"bmk_r2": (7.365, 0.076), "dr2": (1.185, 0.012, 1.162, 1.208)},
@@ -55,10 +62,10 @@ TABLE_II = {
         "bmk_r2": (1.443, 0.015), "dr2": (2.232, 0.024, 2.184, 2.279)},
 }
 
-# Table IV (p. 26): forecast-implied strategies net of trading costs.
+# Table IV (PDF Table 5, p. 31): forecast-implied strategies net of trading costs.
 # Annualized Sharpe ratios (no standard errors printed).
 TABLE_IV_SHARPE = {"SP500": 0.123, "LASSO": 1.791, "AR3": -0.662}
-SP500_EXCESS_RETURN_PCT_PER_YEAR = 2.719  # p. 25
+SP500_EXCESS_RETURN_PCT_PER_YEAR = 2.719  # p. 30
 # Abnormal returns of the LASSO strategy: row -> {column: (estimate, se)}.
 # alpha in % per year; factor loadings dimensionless.
 TABLE_IV_ALPHA = {
@@ -70,7 +77,7 @@ TABLE_IV_ALPHA = {
                 "mom": (0.003, 0.004)},
 }
 
-# Table V (p. 28): trades per minute out of 250 possible, no standard errors.
+# Table V (PDF Table 6, p. 32): trades per minute out of 250 possible, no standard errors.
 TABLE_V_AGGREGATE = {   # row -> {"LASSO": x, "AR3": y}
     "trades": {"LASSO": 8.624, "AR3": 17.643},
     "buy_orders": {"LASSO": 4.306, "AR3": 8.887},
@@ -85,10 +92,10 @@ TABLE_V_BY_CHARACTERISTIC = {  # LASSO only; columns as printed
                    "volatility_high": 1.467, "spread_low": 1.550},
 }
 
-# Table VI (p. 30): logit of "ever selected". Coefficients are log-odds
+# Table VI (PDF Table 7, p. 34): logit of "ever selected". Coefficients are log-odds
 # (estimate, se, marginal effect in percent). "single" = columns 1-5 (one
 # variable at a time); "joint" = final column (all together).
-# CHECK AGAINST PDF: column assignment was inferred from the text on pp. 28-29.
+# Column assignment checked against the PDF table (p. 34).
 TABLE_VI = {
     "mktcap_high": {"single": (0.005, 0.004, 0.11), "joint": (0.003, 0.007, 0.07)},
     "volume_high": {"single": (0.004, 0.004, 0.09), "joint": (0.001, 0.006, 0.01)},
@@ -97,11 +104,12 @@ TABLE_VI = {
     "same_industry": {"single": (-0.046, 0.006, 1.15), "joint": (-0.046, 0.006, 1.14)},
 }
 
-# Table VII (p. 36): selection-rate change around revenue news flashes, relative
+# Table VII (PDF Table 8, p. 40): selection-rate change around revenue news flashes, relative
 # to minute h = 0. (estimate, se), standard errors clustered by year.
 # Paper uses Ravenpack/Dow Jones; we can only use EDGAR 8-K, so these are NOT
 # numerically tested. Qualitative claims only (see CLAIMS).
-# CHECK AGAINST PDF: column assignment inferred from the text on p. 37.
+# Column assignment checked against the PDF table (p. 40). Coarse = cols 1 and 4,
+# fine = cols 2 and 5 (no Impact/Sentiment controls).
 TABLE_VII_COARSE = {
     "scheduled": {"-30<=h<0": (-0.115, 0.058), "30>=h>0": (-0.141, 0.054)},
     "unscheduled": {"-30<=h<0": (0.113, 0.101), "30>=h>0": (0.026, 0.091)},
@@ -117,13 +125,13 @@ TABLE_VII_SCHEDULED_FINE = {
     "20>=h>10": (-0.126, 0.063), "30>=h>20": (-0.142, 0.066),
 }
 
-# Figures 4-6 and text (pp. 5, 29, 31-33): headline numbers.
+# Figures 5-7 and text (pp. 33, 35-38): headline numbers.
 FIGURES = {
-    "penalty_lambda_pct_per_month_mean": 2.5,   # Fig. 4
-    "n_predictors_selected_mean": 12.7,         # Fig. 6
-    "duration_minutes_p95": 14.2,               # Fig. 5: <5% last longer
-    "duration_minutes_p99": 25.2,               # Fig. 5: <1% last longer
-    "duration_minutes_p80": 5.1,                # Fig. 5 x-axis tick at 20%
+    "penalty_lambda_pct_per_month_mean": 2.5,   # Fig. 5, p. 35
+    "n_predictors_selected_mean": 12.7,         # Fig. 7, p. 38
+    "duration_minutes_p95": 14.2,               # Fig. 6, p. 36: <5% last longer
+    "duration_minutes_p99": 25.2,               # Fig. 6, p. 36: <1% last longer
+    "duration_minutes_p80": 5.1,                # Fig. 6 x-axis tick 5.1 (quantile not stated; verify)
 }
 
 # Qualitative claims: the sturdiest tests given our much smaller sample.

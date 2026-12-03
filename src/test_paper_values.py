@@ -26,10 +26,10 @@ def test_confidence_interval_matches_estimate_and_se(name, est, se, lo, hi):
 
 
 def test_text_numbers_agree_with_tables():
-    assert pv.TABLE_II["AR(3)"]["dr2"][0] == 1.185          # p. 16 text
-    assert pv.TABLE_II["Market"]["dr2"][0] == 2.469         # p. 16 text
-    assert pv.TABLE_I["r2"][0] == 2.467                     # p. 15 text
-    assert pv.TABLE_II["AR(3)"]["bmk_r2"][0] == 7.365       # p. 16 text
+    assert pv.TABLE_II["AR(3)"]["dr2"][0] == 1.185          # p. 18 text
+    assert pv.TABLE_II["Market"]["dr2"][0] == 2.469         # p. 18 text
+    assert pv.TABLE_I["r2"][0] == 2.467                     # p. 16 text
+    assert pv.TABLE_II["AR(3)"]["bmk_r2"][0] == 7.365       # p. 18 text
 
 
 def test_table_v_buy_orders_are_about_half_of_trades():
