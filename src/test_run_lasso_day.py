@@ -58,3 +58,24 @@ def test_write_and_paths(tmp_path):
     fc_path, sel_path = rd.write_lasso_day(fc, sel, "2005-01-03", tmp_path)
     assert fc_path.name == "forecasts_20050103.parquet" and fc_path.exists()
     assert len(pd.read_parquet(fc_path)) == 2
+
+def test_main_with_data_dir_needs_no_project_settings(tmp_path):
+    panel = make_panel(n_stocks=6)
+    path = rd.panel_file("2005-01-03", tmp_path)
+    path.parent.mkdir(parents=True)
+    panel.to_parquet(path)
+    args = ["2005-01-03", "--data-dir", str(tmp_path), "--n-targets", "1", "--max-minutes", "2"]
+    rd.main(args)
+    fc_path, _ = rd.lasso_paths("2005-01-03", tmp_path)
+    assert len(pd.read_parquet(fc_path)) == 2
+    modified = fc_path.stat().st_mtime_ns
+    rd.main(args)  # second run must skip the finished day
+    assert fc_path.stat().st_mtime_ns == modified
+
+
+def test_panel_days_lists_available_files(tmp_path):
+    folder = tmp_path / "minute_panel"
+    folder.mkdir()
+    for stamp in ("20050511", "20050420"):
+        (folder / f"returns_{stamp}.parquet").write_bytes(b"")
+    assert rd.panel_days(tmp_path) == [pd.Timestamp("2005-04-20"), pd.Timestamp("2005-05-11")]

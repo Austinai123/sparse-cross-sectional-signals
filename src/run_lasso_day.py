@@ -104,10 +104,26 @@ def write_lasso_day(forecasts, selected, date, data_dir):
     return fc_path, sel_path
 
 
-def main():
-    """Command line: run one day (or every available day) and write results."""
-    from build_minute_panel import DATA_DIR, available_panel_dates, load_day_panel
+def panel_file(date, data_dir):
+    """Path of one day's return panel, as written by build_minute_panel.py."""
+    stamp = pd.Timestamp(date).strftime("%Y%m%d")
+    return Path(data_dir) / "minute_panel" / f"returns_{stamp}.parquet"
 
+
+def panel_days(data_dir):
+    """Trading days that have a return panel under `data_dir`."""
+    folder = Path(data_dir) / "minute_panel"
+    stems = sorted(p.stem.removeprefix("returns_") for p in folder.glob("returns_*.parquet"))
+    return [pd.Timestamp(s) for s in stems]
+
+
+def main(argv=None):
+    """Command line: run one day (or every available day) and write results.
+
+    With --data-dir the driver reads and writes plain parquet files under that
+    folder and imports nothing from the rest of the project, so it runs on a
+    cluster that only has numpy, pandas, scikit-learn, pyarrow and joblib.
+    """
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("date", nargs="?", help="Trading day, e.g. 2005-01-03")
     parser.add_argument("--all", action="store_true", help="every day with a panel")
@@ -115,19 +131,30 @@ def main():
     parser.add_argument("--max-minutes", type=int, default=None)
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--force", action="store_true", help="recompute existing days")
-    args = parser.parse_args()
+    parser.add_argument("--data-dir", default=None,
+                        help="folder holding minute_panel/ and receiving lasso/ "
+                             "(default: the project's DATA_DIR)")
+    args = parser.parse_args(argv)
+    if not args.all and not args.date:
+        parser.error("give a date or --all")
 
-    dates = available_panel_dates(DATA_DIR) if args.all else [pd.Timestamp(args.date)]
+    if args.data_dir:
+        data_dir = Path(args.data_dir)
+    else:
+        from build_minute_panel import DATA_DIR
+        data_dir = Path(DATA_DIR)
+
+    dates = panel_days(data_dir) if args.all else [pd.Timestamp(args.date)]
     for date in dates:
-        fc_path, _ = lasso_paths(date, DATA_DIR)
+        fc_path, _ = lasso_paths(date, data_dir)
         if fc_path.exists() and not args.force:
             print(f"skip {date.date()} (done)")
             continue
-        returns = load_day_panel(date, data_dir=DATA_DIR)
+        returns = pd.read_parquet(panel_file(date, data_dir))
         forecasts, selected = run_day_from_returns(
             returns, date, n_targets=args.n_targets,
             max_minutes=args.max_minutes, n_jobs=args.jobs)
-        write_lasso_day(forecasts, selected, date, DATA_DIR)
+        write_lasso_day(forecasts, selected, date, data_dir)
         print(f"{date.date()}: {len(forecasts)} forecasts, {len(selected)} selections")
 
 
