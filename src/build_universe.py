@@ -43,7 +43,7 @@ RESOLVE_DUAL_CLASS = False
 # CRSP CIZ codes for the securities that count as "NYSE-listed stocks".
 #
 # The paper never says it restricts to common stock, and its count of roughly
-# 2,000 stocks a day is well above the ~1,350 that ordinary US common stock
+# 2,000 stocks a day is well above the 1,394 that ordinary US common stock
 # gives (share codes 10 and 11 in the older SIZ format). So the screen is
 # deliberately wide: common shares of any issuer, US or foreign, plus ADRs and
 # closed-end funds. Each column is screened independently, so a security must
@@ -56,8 +56,12 @@ RESOLVE_DUAL_CLASS = False
 #                    cross-section rather than being separate predictors
 #
 # No issuertype or usincflg screen: REITs, foreign issuers and every other
-# issuer type stay in. The attrition table reports what this screen removes;
-# check that stocks/day comes out near the paper's 2,000.
+# issuer type stay in. Measured over 2005-2012 this gives 2,015 stocks a day
+# after the $5 screen and 1,962 after the TAQ match, against the paper's 2,000.
+#
+# sharetype deliberately excludes 'SB' (shares of beneficial interest), which is
+# how CRSP codes about half of NYSE closed-end funds and fifty REITs. Including
+# it would give 2,266 a day and overshoot the paper.
 SECURITY_TYPE_FILTERS = {
     "sharetype": ["NS", "AD"],
     "securitytype": ["EQTY", "FUND"],
@@ -104,13 +108,15 @@ def attach_taq_symbols(crsp, link, resolve_dual_class=RESOLVE_DUAL_CLASS):
     The primary key is the CRSP ticker, which equals TAQ's `sym_root` for
     99.9% of eligible NYSE stock-days. WRDS also ships a permno-to-symbol link
     table, but its daily version is missing whole categories of stock -- every
-    REIT, including names as large as Simon Property and AvalonBay -- so using
-    it as the primary match silently drops about 9% of the sample.
+    REIT, and most closed-end funds and ADRs, including names as large as
+    Simon Property and AvalonBay -- so using it as the primary match silently
+    drops 37% of the widened sample (9% back when the universe was common
+    stock only).
 
     The ticker is not unique for dual-class stocks: Berkshire, Brown-Forman,
     Molson Coors and about a dozen others have two permnos sharing one ticker,
-    which TAQ separates by `sym_suffix`. Those are 1.7% of stock-days and are
-    dropped by default; see RESOLVE_DUAL_CLASS.
+    which TAQ separates by `sym_suffix`. Those are 1.3% of ticker-days, costing
+    2.7% of stock-days, and are dropped by default; see RESOLVE_DUAL_CLASS.
 
     Adds `match_method` so the attrition table can report how each stock-day
     was matched rather than treating all matches as equally reliable.
