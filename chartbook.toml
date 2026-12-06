@@ -19,7 +19,7 @@ build = "doit"
 
 [dataframes.universe]
 name = "Sample universe"
-description = """One row per eligible stock-day: the NYSE common stocks priced above $5 at the previous close that are matched to a TAQ symbol. This is the cross-section the LASSO draws its candidate predictors from."""
+description = """One row per eligible stock-day: the NYSE-listed common shares, ADRs and closed-end funds priced above $5 at the previous close that are matched to a TAQ symbol. This is the cross-section the LASSO draws its candidate predictors from."""
 sources = ["CRSP Daily Stock File (WRDS)", "CRSP-TAQ Link (WRDS)"]
 providers = ["CRSP", "WRDS"]
 access_types = ["Subscription", "Subscription"]
@@ -32,7 +32,7 @@ path = "./_data/universe.parquet"
 
 [dataframes.universe_attrition]
 name = "Sample screen attrition"
-description = """How many stock-days each sample screen removes, in order. Shows that the share-type screen is the large one, the paper's $5 screen removes 6.5%, and matching to TAQ costs 3.4%."""
+description = """How many stock-days each sample screen removes, in order. Shows how many stock-days the security-type screen, the paper's $5 screen and the TAQ match each remove."""
 sources = ["CRSP Daily Stock File (WRDS)"]
 providers = ["CRSP"]
 access_types = ["Subscription"]
