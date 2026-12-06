@@ -198,7 +198,7 @@ def acceptance_to_eastern(values):
     Naive (no time zone attached) because the minute panel's timestamps are
     naive Eastern clock times, so the two line up directly.
     """
-    utc = pd.to_datetime(pd.Series(values), utc=True)
+    utc = pd.to_datetime(pd.Series(values), utc=True, format="ISO8601")
     return utc.dt.tz_convert(EASTERN).dt.tz_localize(None)
 
 
