@@ -137,6 +137,24 @@ def task_universe():
     }
 
 
+def task_news_events():
+    """Turn 8-K filings into the paper's news event sample (Table VII)."""
+    return {
+        "actions": ["python ./src/build_news_events.py"],
+        "targets": [
+            DATA_DIR / "news_events.parquet",
+            DATA_DIR / "news_event_attrition.parquet",
+        ],
+        "file_dep": [
+            "./src/settings.py",
+            "./src/build_news_events.py",
+            DATA_DIR / "edgar_8k_by_permno.parquet",
+            DATA_DIR / "universe.parquet",
+        ],
+        "clean": True,
+    }
+
+
 def task_minute_panel():
     """Build the one-minute return panel, one task per trading day.
 
