@@ -29,8 +29,10 @@ Choices the paper does not make for us (it uses a different news source):
  - The API's acceptanceDateTime is labelled UTC. Some users report it is
    occasionally wrong by the Eastern-time offset, so `check_header_timestamps`
    compares a random sample against the <ACCEPTANCE-DATETIME> line inside the
-   filings themselves (which is Eastern time). A 40-filing check on Coca-Cola,
-   2005-2012, matched exactly.
+   filings themselves (which is Eastern time), and saves the result for
+   `test_validate_edgar_8k.py`. On the first full pull, 100 of 100 matched.
+ - Trial runs (--max-companies N) write to separate *_trial files, so they can
+   never overwrite the full pull.
 """
 
 import argparse
@@ -51,6 +53,11 @@ SEC_USER_AGENT = config("SEC_USER_AGENT", default="")
 SUBMISSIONS_URL = "https://data.sec.gov/submissions/"
 ARCHIVES_URL = "https://www.sec.gov/Archives/edgar/data/"
 REQUEST_PAUSE = 0.15  # seconds; keeps us under the SEC's 10 requests/second
+# On a rate-limit answer (429, or the 403 the SEC sends once it blocks a client)
+# or a server error, wait and retry. The SEC lifts a block after about ten
+# minutes, so the waits add up to a little over that before giving up.
+RETRY_STATUSES = {403, 429, 500, 502, 503, 504}
+RETRY_WAITS = (10, 30, 90, 180, 360)  # seconds
 EASTERN = "America/New_York"
 FORMS_KEPT = ("8-K",)
 
@@ -143,19 +150,57 @@ def make_session(user_agent=SEC_USER_AGENT):
     return session
 
 
-def _get_json(session, url, cache_file, pause=REQUEST_PAUSE):
+def _get(session, url, stream=False, pause=REQUEST_PAUSE, waits=RETRY_WAITS):
+    """GET with the SEC's throttle and a retry with backoff.
+
+    Every request is followed by `pause` seconds, which keeps us under 10 per
+    second. A rate-limit or server-error status, a timeout or a dropped
+    connection is retried after each wait in `waits`; a 404 is returned as is
+    (the caller decides what a missing file means); anything else raises.
+    """
+    for attempt in range(len(waits) + 1):
+        try:
+            response = session.get(url, timeout=60, stream=stream)
+        except (requests.ConnectionError, requests.Timeout) as error:
+            response, problem = None, type(error).__name__
+        else:
+            problem = response.status_code
+        time.sleep(pause)
+        if response is not None and response.status_code not in RETRY_STATUSES:
+            if response.status_code != 404:
+                response.raise_for_status()
+            return response
+        if attempt == len(waits):
+            raise RuntimeError(f"SEC request still failing ({problem}) after "
+                               f"{len(waits)} retries: {url}")
+        print(f"  SEC answered {problem}; waiting {waits[attempt]}s, then retrying")
+        time.sleep(waits[attempt])
+
+
+def cache_is_current(cache_file, end_date=END_DATE):
+    """A cached company file is current only if it was downloaded after the
+    sample ends. Moving END_DATE later therefore refetches it, so newer filings
+    are not missed. (Continuation files hold old filings that never change, so
+    they are always reused.)"""
+    fetched = pd.Timestamp(Path(cache_file).stat().st_mtime, unit="s")
+    # Compare calendar days rather than add a Timedelta: it says the same thing
+    # and avoids a NumPy deprecation warning that would print once per company.
+    return fetched.normalize() > pd.Timestamp(end_date).normalize()
+
+
+def _get_json(session, url, cache_file, end_date=None, pause=REQUEST_PAUSE,
+              waits=RETRY_WAITS):
     """Fetch JSON from `url`, reading and writing a cache file.
 
-    Returns None if the SEC has no such file (HTTP 404).
+    With `end_date`, a cache file downloaded before the sample ended is treated
+    as stale and refetched. Returns None if the SEC has no such file (404).
     """
     cache_file = Path(cache_file)
-    if cache_file.exists():
+    if cache_file.exists() and (end_date is None or cache_is_current(cache_file, end_date)):
         return json.loads(cache_file.read_text())
-    response = session.get(url, timeout=60)
-    time.sleep(pause)
+    response = _get(session, url, pause=pause, waits=waits)
     if response.status_code == 404:
         return None
-    response.raise_for_status()
     cache_file.parent.mkdir(parents=True, exist_ok=True)
     cache_file.write_text(response.text)
     return response.json()
@@ -180,7 +225,8 @@ def fetch_submissions(cik, session, cache_dir, start_date=START_DATE, end_date=E
     cik = pad_cik(cik)
     cache_dir = Path(cache_dir)
     main = _get_json(
-        session, f"{SUBMISSIONS_URL}CIK{cik}.json", cache_dir / f"CIK{cik}.json"
+        session, f"{SUBMISSIONS_URL}CIK{cik}.json", cache_dir / f"CIK{cik}.json",
+        end_date=end_date,
     )
     if main is None:
         return []
@@ -271,12 +317,13 @@ def header_acceptance(session, cik, accession, pause=REQUEST_PAUSE):
     """Read only the first few kilobytes of a filing and parse its acceptance
     time. iter_content (unlike response.raw) undoes the SEC's compression."""
     url = f"{ARCHIVES_URL}{int(cik)}/{accession.replace('-', '')}/{accession}.txt"
-    response = session.get(url, stream=True, timeout=60)
+    response = _get(session, url, stream=True, pause=pause)
+    if response.status_code == 404:
+        return None
     try:
         head = next(response.iter_content(chunk_size=4000), b"")
     finally:
         response.close()
-        time.sleep(pause)
     return parse_header_acceptance(head.decode(errors="ignore"))
 
 
@@ -309,8 +356,17 @@ def cik_link_path(data_dir=DATA_DIR):
     return Path(data_dir) / "cik_link.parquet"
 
 
-def edgar_8k_path(data_dir=DATA_DIR):
-    return Path(data_dir) / "edgar_8k.parquet"
+def edgar_8k_path(data_dir=DATA_DIR, trial=False):
+    """Trial runs (--max-companies) write to a separate file, so they can never
+    overwrite the full pull."""
+    name = "edgar_8k_trial.parquet" if trial else "edgar_8k.parquet"
+    return Path(data_dir) / name
+
+
+def timestamp_check_path(data_dir=DATA_DIR, trial=False):
+    """API-versus-header timestamp check; read by test_validate_edgar_8k.py."""
+    name = "edgar_timestamp_check_trial.parquet" if trial else "edgar_timestamp_check.parquet"
+    return Path(data_dir) / name
 
 
 def submissions_cache_dir(data_dir=DATA_DIR):
@@ -323,6 +379,10 @@ def load_cik_link(data_dir=DATA_DIR):
 
 def load_edgar_8k(data_dir=DATA_DIR):
     return pd.read_parquet(edgar_8k_path(data_dir))
+
+
+def load_timestamp_check(data_dir=DATA_DIR):
+    return pd.read_parquet(timestamp_check_path(data_dir))
 
 
 def main(argv=None):
@@ -342,17 +402,19 @@ def main(argv=None):
     print(f"CIK link: {n_permnos:,} permnos, {n_no_cik:,} with no CIK in Compustat")
 
     ciks = sorted(link["cik"].dropna().unique())
-    if args.max_companies:
+    trial = bool(args.max_companies)
+    if trial:
         ciks = ciks[: args.max_companies]
     print(f"Pulling 8-Ks for {len(ciks):,} companies (cached in {submissions_cache_dir()})")
     session = make_session()
     filings, missing = pull_edgar_8k(ciks, session, submissions_cache_dir())
-    filings.to_parquet(edgar_8k_path(), index=False)
-    print(f"8-Ks: {len(filings):,} written to {edgar_8k_path()}; "
+    filings.to_parquet(edgar_8k_path(trial=trial), index=False)
+    print(f"8-Ks: {len(filings):,} written to {edgar_8k_path(trial=trial)}; "
           f"{len(missing):,} CIKs unknown to the SEC")
 
     if args.check and len(filings):
         check = check_header_timestamps(filings, session, n=args.check)
+        check.to_parquet(timestamp_check_path(trial=trial), index=False)
         print("API time minus header time, in hours (0 = correct):")
         print(check["diff_hours"].value_counts(dropna=False).to_string())
 

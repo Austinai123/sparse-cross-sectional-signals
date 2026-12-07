@@ -6,20 +6,32 @@ in CI.
 """
 
 import json
+import os
 
 import pandas as pd
+import pytest
 
+import pull_edgar_8k as edgar_module
 from pull_edgar_8k import (
+    _get,
     acceptance_to_eastern,
+    edgar_8k_path,
     fetch_submissions,
     files_in_window,
     filings_frame,
     pad_cik,
     parse_header_acceptance,
     pull_edgar_8k,
+    timestamp_check_path,
 )
 
 START, END = "2005-01-01", "2012-12-31"
+
+
+@pytest.fixture(autouse=True)
+def no_sleeping(monkeypatch):
+    """The throttle and the retry waits are real sleeps; skip them in tests."""
+    monkeypatch.setattr(edgar_module.time, "sleep", lambda seconds: None)
 
 
 def block(rows):
@@ -50,11 +62,14 @@ class FakeResponse:
 class FakeSession:
     """Serves canned JSON by URL suffix and records every request made."""
 
-    def __init__(self, pages):
-        self.pages, self.calls = pages, []
+    def __init__(self, pages, statuses=()):
+        # `statuses`: status codes to answer with, in order, before serving pages.
+        self.pages, self.calls, self.statuses = pages, [], list(statuses)
 
     def get(self, url, timeout=None, stream=False):
         self.calls.append(url)
+        if self.statuses:
+            return FakeResponse({}, status=self.statuses.pop(0))
         for suffix, payload in self.pages.items():
             if url.endswith(suffix):
                 return FakeResponse(payload)
@@ -140,3 +155,41 @@ def test_parse_header_acceptance():
               "<ACCEPTANCE-DATETIME>20121016075441\nACCESSION NUMBER: ...")
     assert parse_header_acceptance(header) == pd.Timestamp("2012-10-16 07:54:41")
     assert parse_header_acceptance("no header here") is None
+
+
+def test_rate_limit_is_retried_then_succeeds():
+    session = FakeSession({"x.json": {"ok": 1}}, statuses=[429, 403, 503])
+    response = _get(session, "https://sec/x.json", waits=(1, 1, 1, 1))
+    assert response.json() == {"ok": 1}
+    assert len(session.calls) == 4  # three refusals, then the answer
+
+
+def test_persistent_rate_limit_gives_up_with_a_clear_error():
+    session = FakeSession({}, statuses=[429] * 10)
+    with pytest.raises(RuntimeError, match="still failing"):
+        _get(session, "https://sec/x.json", waits=(1, 1))
+    assert len(session.calls) == 3  # first try plus two retries
+
+
+def test_missing_file_is_not_retried():
+    session = FakeSession({})
+    assert _get(session, "https://sec/none.json").status_code == 404
+    assert len(session.calls) == 1
+
+
+def test_company_file_cached_before_sample_end_is_refetched(tmp_path):
+    main = {"filings": {"recent": block([row("N-1")]), "files": []}}
+    cache = tmp_path / "CIK0000000007.json"
+    cache.write_text(json.dumps({"filings": {"recent": block([]), "files": []}}))
+    # Pretend the cached copy was downloaded in mid-2012, before END.
+    old = pd.Timestamp("2012-06-30").timestamp()
+    os.utime(cache, (old, old))
+    session = FakeSession({"CIK0000000007.json": main})
+    blocks = fetch_submissions(7, session, tmp_path, START, END)
+    assert len(session.calls) == 1  # stale, so it asked the SEC again
+    assert filings_frame(7, blocks, START, END)["accession"].tolist() == ["N-1"]
+
+
+def test_trial_runs_write_to_separate_files(tmp_path):
+    assert edgar_8k_path(tmp_path, trial=True) != edgar_8k_path(tmp_path)
+    assert timestamp_check_path(tmp_path, trial=True) != timestamp_check_path(tmp_path)

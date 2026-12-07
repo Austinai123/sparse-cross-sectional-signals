@@ -53,6 +53,7 @@ That runs, in order:
 | Task | What it does | Roughly |
 |---|---|---|
 | `pull:crsp_daily` | CRSP daily stock file and the CRSP-TAQ symbol link | 3 min |
+| `pull:edgar_8k` | permno-to-CIK link, then every 8-K's acceptance time from SEC EDGAR | 1 hour the first time, seconds after |
 | `universe` | Applies the paper's sample screens, day by day | 1 min |
 | `minute_panel` | TAQ trades to one-minute returns, one task per trading day | 45 s per day |
 | `panel_exhibits` | Summary tables and the coverage figure | seconds |
@@ -67,6 +68,13 @@ carry a documented return and volume anomaly. The draw is seeded by
 the paper's full 2,013-day sample; that is roughly 25 hours single-threaded and
 is meant for a cluster job array, one task per day.
 
+`pull:edgar_8k` needs `SEC_USER_AGENT` in `.env` (see `.env.example`) as well
+as WRDS. It is only slow once: the SEC's responses are cached in
+`_data/edgar/submissions/`, and doit skips the task while its outputs exist and
+its code is unchanged. To build everything except it, name the tasks:
+`doit config pull:crsp_daily universe minute_panel panel_exhibits run_pytest`. CI never
+runs doit, only pytest, so it never touches WRDS or the SEC.
+
 ## Data sources
 
 | Source | Table | Used for |
@@ -74,6 +82,8 @@ is meant for a cluster job array, one task per day.
 | TAQ (WRDS) | `taqm_<year>.ctm_<yyyymmdd>` | Trades, aggregated to one-minute bars |
 | CRSP (WRDS) | `crsp.dsf_v2` | Sample screens, and the volume reconciliation |
 | CRSP-TAQ link (WRDS) | `wrdsapps_link_crsp_taqm.taqmclink` | Share class for dual-class tickers |
+| CRSP-Compustat link and Compustat (WRDS) | `crsp.ccmxpf_lnkhist`, `comp.company` | permno to SEC CIK |
+| SEC EDGAR | `data.sec.gov/submissions/` | 8-K acceptance times and item numbers, the stand-in for the paper's news flashes |
 
 ## Sample definition
 
@@ -139,6 +149,11 @@ CRSP's. For IBM on 2005-01-03 the whole tape less corrected trades reconciles to
 CRSP's daily volume exactly, 5,301,400 shares. Across the sample the median
 TAQ/CRSP volume ratio is 0.94, the shortfall being the auction and
 irregular-condition volume we remove on purpose.
+
+`src/test_validate_edgar_8k.py` does the same for the 8-Ks. EDGAR records each
+filing's acceptance time twice, in the submissions API and in the filing's own
+header; on a random sample of 100 filings the two must agree to the second for
+at least 99%. On the first full pull all 100 agreed.
 
 These tests skip, rather than fail, when the pulled data is absent, which is how
 they behave in CI where there are no WRDS credentials.
