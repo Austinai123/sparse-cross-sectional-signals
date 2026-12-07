@@ -93,7 +93,7 @@ def main():
         OUTPUT_DIR / "table_panel_summary.tex",
         caption=(
             "One-minute return panel, by year. "
-            "\\emph{Stocks/day} is the average number of NYSE common stocks "
+            "\\emph{Stocks/day} is the average number of NYSE stocks "
             "passing the sample screens. \\emph{Minutes traded} is the share of "
             "the trading session in which the average stock actually traded; the "
             "remainder has no price and therefore no return. "
@@ -120,8 +120,9 @@ def main():
         OUTPUT_DIR / "table_universe_attrition.tex",
         caption=(
             "Sample screens and what each removes. Starting from every "
-            "NYSE-listed security in CRSP, the share-type screen removes ADRs, "
-            "closed-end funds and ETFs; the \\$5 screen is the paper's, applied "
+            "NYSE-listed security in CRSP, the security-type screen keeps common "
+            "shares, ADRs and closed-end funds and removes ETFs, preferreds and "
+            "units; the \\$5 screen is the paper's, applied "
             "to the previous day's close. The final row drops stock-days whose "
             "CRSP ticker maps to more than one security, because the WRDS link "
             "table's share-class suffix can name a preferred issue rather than a "
