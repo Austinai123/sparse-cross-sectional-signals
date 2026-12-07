@@ -111,6 +111,7 @@ def task_pull():
         "targets": [
             DATA_DIR / "cik_link.parquet",
             DATA_DIR / "edgar_8k.parquet",
+            DATA_DIR / "edgar_8k_by_permno.parquet",
             DATA_DIR / "edgar_timestamp_check.parquet",
         ],
         "file_dep": ["./src/settings.py", "./src/pull_edgar_8k.py"],

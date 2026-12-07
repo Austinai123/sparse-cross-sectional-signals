@@ -7,13 +7,15 @@ something material happens. EDGAR records the second each filing was accepted,
 and lists the 8-K item numbers (2.02 = results of operations, 5.02 = officer
 change, ...), so events can be classified without downloading any documents.
 
-Two pieces, written to DATA_DIR:
+Three pieces, written to DATA_DIR:
 
  - `cik_link.parquet`: CRSP permno -> SEC CIK, through the CRSP-Compustat link
    (`crsp.ccmxpf_lnkhist`, permno -> gvkey) and Compustat (`comp.company`,
    gvkey -> CIK). Restricted to permnos that traded on NYSE during the sample.
  - `edgar_8k.parquet`: one row per (CIK, 8-K) with the acceptance time in
    US Eastern time and the item numbers.
+ - `edgar_8k_by_permno.parquet`: the same filings attached to CRSP permnos,
+   using only the link in force on the day each filing was accepted.
 
 Source of the filings: the SEC submissions API, one JSON file per company at
 data.sec.gov/submissions/CIK##########.json, plus continuation files for older
@@ -138,8 +140,12 @@ def pad_cik(cik):
     return str(int(cik)).zfill(10)
 
 
-def make_session(user_agent=SEC_USER_AGENT):
-    """A requests session carrying the User-Agent the SEC requires."""
+def make_session(user_agent=None):
+    """A requests session carrying the User-Agent the SEC requires.
+
+    Defaults to SEC_USER_AGENT from .env, read at call time.
+    """
+    user_agent = SEC_USER_AGENT if user_agent is None else user_agent
     if not user_agent:
         raise ValueError(
             'No SEC_USER_AGENT. Add SEC_USER_AGENT="Your Name you@email.com" to '
@@ -300,6 +306,38 @@ def pull_edgar_8k(ciks, session, cache_dir, start_date=START_DATE, end_date=END_
 
 
 # --------------------------------------------------------------------------
+# Filings -> permnos, respecting the link's dates
+# --------------------------------------------------------------------------
+
+
+def attach_permnos(filings, link):
+    """Attach each filing to the stock(s) its CIK was linked to on the day it
+    was accepted.
+
+    A CIK maps to a permno only while the CRSP-Compustat link is in force
+    (linkdt <= acceptance day <= linkenddt). So after a merger or a change of
+    listing, a filing goes to the stock the company was linked to *at the time*,
+    not to whichever stock holds the link today.
+
+    - A filing outside every link period for its CIK is dropped.
+    - A company with two linked share classes (one gvkey, two permnos) gives
+      both permnos the filing: the news is about the company, and both trade.
+    - A joint filing (one accession under two CIKs) is kept once per permno, so
+      a parent and subsidiary that map to the same stock do not double count.
+
+    Returns the filings with a `permno` column; `accession` is unique within
+    each permno.
+    """
+    link = link.dropna(subset=["cik"])[["cik", "permno", "linkdt", "linkenddt"]]
+    merged = filings.merge(link, on="cik", how="inner")
+    day = merged["accepted_et"].dt.normalize()
+    in_force = (merged["linkdt"] <= day) & (day <= merged["linkenddt"])
+    out = merged.loc[in_force].drop(columns=["linkdt", "linkenddt"])
+    out = out.sort_values(["permno", "accepted_et", "accession"])
+    return out.drop_duplicates(["permno", "accession"]).reset_index(drop=True)
+
+
+# --------------------------------------------------------------------------
 # Timestamp check against the filings' own headers
 # --------------------------------------------------------------------------
 
@@ -363,6 +401,12 @@ def edgar_8k_path(data_dir=DATA_DIR, trial=False):
     return Path(data_dir) / name
 
 
+def edgar_8k_by_permno_path(data_dir=DATA_DIR, trial=False):
+    """8-Ks attached to permnos; the input to the event sample (Table VII)."""
+    name = "edgar_8k_by_permno_trial.parquet" if trial else "edgar_8k_by_permno.parquet"
+    return Path(data_dir) / name
+
+
 def timestamp_check_path(data_dir=DATA_DIR, trial=False):
     """API-versus-header timestamp check; read by test_validate_edgar_8k.py."""
     name = "edgar_timestamp_check_trial.parquet" if trial else "edgar_timestamp_check.parquet"
@@ -381,6 +425,10 @@ def load_edgar_8k(data_dir=DATA_DIR):
     return pd.read_parquet(edgar_8k_path(data_dir))
 
 
+def load_edgar_8k_by_permno(data_dir=DATA_DIR):
+    return pd.read_parquet(edgar_8k_by_permno_path(data_dir))
+
+
 def load_timestamp_check(data_dir=DATA_DIR):
     return pd.read_parquet(timestamp_check_path(data_dir))
 
@@ -394,6 +442,9 @@ def main(argv=None):
                         help="filings to check against their headers (0 to skip)")
     args = parser.parse_args(argv)
 
+    # Fail at once, before the WRDS query, if the SEC identity is missing.
+    session = make_session()
+
     link = pull_cik_link()
     cik_link_path().parent.mkdir(parents=True, exist_ok=True)
     link.to_parquet(cik_link_path(), index=False)
@@ -406,11 +457,17 @@ def main(argv=None):
     if trial:
         ciks = ciks[: args.max_companies]
     print(f"Pulling 8-Ks for {len(ciks):,} companies (cached in {submissions_cache_dir()})")
-    session = make_session()
     filings, missing = pull_edgar_8k(ciks, session, submissions_cache_dir())
     filings.to_parquet(edgar_8k_path(trial=trial), index=False)
     print(f"8-Ks: {len(filings):,} written to {edgar_8k_path(trial=trial)}; "
           f"{len(missing):,} CIKs unknown to the SEC")
+
+    by_permno = attach_permnos(filings, link)
+    by_permno.to_parquet(edgar_8k_by_permno_path(trial=trial), index=False)
+    matched = filings["accession"].isin(by_permno["accession"]).mean() if len(filings) else 0
+    print(f"Attached to permnos: {len(by_permno):,} rows for "
+          f"{by_permno['permno'].nunique():,} stocks; {matched:.1%} of 8-Ks fall "
+          "inside a link period")
 
     if args.check and len(filings):
         check = check_header_timestamps(filings, session, n=args.check)

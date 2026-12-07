@@ -15,10 +15,12 @@ import pull_edgar_8k as edgar_module
 from pull_edgar_8k import (
     _get,
     acceptance_to_eastern,
+    attach_permnos,
     edgar_8k_path,
     fetch_submissions,
     files_in_window,
     filings_frame,
+    main,
     pad_cik,
     parse_header_acceptance,
     pull_edgar_8k,
@@ -193,3 +195,79 @@ def test_company_file_cached_before_sample_end_is_refetched(tmp_path):
 def test_trial_runs_write_to_separate_files(tmp_path):
     assert edgar_8k_path(tmp_path, trial=True) != edgar_8k_path(tmp_path)
     assert timestamp_check_path(tmp_path, trial=True) != timestamp_check_path(tmp_path)
+
+
+def filings_table(rows):
+    """(cik, accession, accepted_et) tuples -> a filings frame."""
+    return pd.DataFrame(
+        [{"cik": c, "accession": a, "form": "8-K",
+          "filing_date": pd.Timestamp(t).normalize(), "accepted_et": pd.Timestamp(t),
+          "items": "8.01"} for c, a, t in rows]
+    )
+
+
+def link_table(rows):
+    """(cik, permno, linkdt, linkenddt) tuples -> a link frame."""
+    return pd.DataFrame(
+        [{"permno": p, "gvkey": "g" + c, "cik": c, "linkdt": pd.Timestamp(s),
+          "linkenddt": pd.Timestamp(e)} for c, p, s, e in rows]
+    )
+
+
+def test_filing_goes_to_the_stock_linked_at_the_time_after_a_merger():
+    # One company (one CIK) traded as permno 100 until a 2008 merger, then as
+    # permno 200. Each filing must go to the stock of its own date.
+    link = link_table([
+        ("0000000001", 100, "2000-01-01", "2008-03-31"),
+        ("0000000001", 200, "2008-04-01", "2099-12-31"),
+    ])
+    filings = filings_table([
+        ("0000000001", "before", "2007-05-01 11:00"),
+        ("0000000001", "after", "2009-05-01 11:00"),
+    ])
+    out = attach_permnos(filings, link).set_index("accession")["permno"]
+    assert out.to_dict() == {"before": 100, "after": 200}
+
+
+def test_link_dates_are_inclusive_and_gaps_drop_the_filing():
+    link = link_table([("0000000001", 100, "2006-01-02", "2006-12-29")])
+    filings = filings_table([
+        ("0000000001", "first_day", "2006-01-02 15:00"),
+        ("0000000001", "last_day", "2006-12-29 15:00"),
+        ("0000000001", "too_early", "2005-12-30 15:00"),
+        ("0000000001", "too_late", "2007-01-03 15:00"),
+    ])
+    assert sorted(attach_permnos(filings, link)["accession"]) == ["first_day", "last_day"]
+
+
+def test_two_share_classes_both_get_the_filing():
+    link = link_table([
+        ("0000000001", 100, "2000-01-01", "2099-12-31"),
+        ("0000000001", 101, "2000-01-01", "2099-12-31"),
+    ])
+    out = attach_permnos(filings_table([("0000000001", "x", "2010-06-01 11:00")]), link)
+    assert sorted(out["permno"]) == [100, 101]
+
+
+def test_joint_filing_counted_once_per_stock():
+    # Parent and subsidiary file one 8-K jointly; both CIKs map to permno 100.
+    link = link_table([
+        ("0000000001", 100, "2000-01-01", "2099-12-31"),
+        ("0000000002", 100, "2000-01-01", "2099-12-31"),
+    ])
+    filings = filings_table([
+        ("0000000001", "joint", "2010-06-01 11:00"),
+        ("0000000002", "joint", "2010-06-01 11:00"),
+    ])
+    out = attach_permnos(filings, link)
+    assert len(out) == 1 and out["permno"].tolist() == [100]
+
+
+def test_missing_sec_identity_fails_before_any_wrds_query(monkeypatch):
+    def wrds_called(*args, **kwargs):
+        raise AssertionError("WRDS was queried before checking SEC_USER_AGENT")
+
+    monkeypatch.setattr(edgar_module, "SEC_USER_AGENT", "")
+    monkeypatch.setattr(edgar_module, "pull_cik_link", wrds_called)
+    with pytest.raises(ValueError, match="SEC_USER_AGENT"):
+        main([])

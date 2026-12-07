@@ -69,7 +69,8 @@ the paper's full 2,013-day sample; that is roughly 25 hours single-threaded and
 is meant for a cluster job array, one task per day.
 
 `pull:edgar_8k` needs `SEC_USER_AGENT` in `.env` (see `.env.example`) as well
-as WRDS. It is only slow once: the SEC's responses are cached in
+as WRDS; without it the task stops at once with a message saying so, before any
+query runs. It is only slow once: the SEC's responses are cached in
 `_data/edgar/submissions/`, and doit skips the task while its outputs exist and
 its code is unchanged. To build everything except it, name the tasks:
 `doit config pull:crsp_daily universe minute_panel panel_exhibits run_pytest`. CI never
@@ -84,6 +85,14 @@ runs doit, only pytest, so it never touches WRDS or the SEC.
 | CRSP-TAQ link (WRDS) | `wrdsapps_link_crsp_taqm.taqmclink` | Share class for dual-class tickers |
 | CRSP-Compustat link and Compustat (WRDS) | `crsp.ccmxpf_lnkhist`, `comp.company` | permno to SEC CIK |
 | SEC EDGAR | `data.sec.gov/submissions/` | 8-K acceptance times and item numbers, the stand-in for the paper's news flashes |
+
+Each 8-K is attached to the stock its company was linked to *on the day it was
+accepted* (`attach_permnos` in `src/pull_edgar_8k.py`), so after a merger or
+relisting a filing goes to the stock of its own date. A company with two linked
+share classes gives the filing to both; a joint filing by a parent and
+subsidiary that map to the same stock counts once. Compustat stores one CIK per
+company, so if a company's CIK changed while its Compustat record did not, its
+filings under the old CIK are missed, never attached to the wrong stock.
 
 ## Sample definition
 

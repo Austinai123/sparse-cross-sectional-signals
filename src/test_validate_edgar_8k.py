@@ -31,8 +31,12 @@ import pandas as pd
 import pytest
 
 from pull_edgar_8k import (
+    cik_link_path,
+    edgar_8k_by_permno_path,
     edgar_8k_path,
+    load_cik_link,
     load_edgar_8k,
+    load_edgar_8k_by_permno,
     load_timestamp_check,
     timestamp_check_path,
 )
@@ -79,3 +83,17 @@ def test_acceptance_and_filing_dates_differ_only_as_edgar_rules_allow():
         f"{unexplained:.3%} of 8-Ks have an acceptance date EDGAR's dating rule "
         "does not explain"
     )
+
+
+def test_each_filing_attached_once_per_stock_and_only_while_linked():
+    _require(edgar_8k_by_permno_path(), "8-Ks attached to permnos")
+    _require(cik_link_path(), "permno-CIK link")
+    by_permno = load_edgar_8k_by_permno()
+    assert not by_permno.duplicated(["permno", "accession"]).any()
+    # Re-derive from the link: every row must sit inside one of its CIK's link
+    # periods for that permno.
+    link = load_cik_link().dropna(subset=["cik"])
+    merged = by_permno.merge(link, on=["cik", "permno"], how="left")
+    day = merged["accepted_et"].dt.normalize()
+    merged["in_force"] = (merged["linkdt"] <= day) & (day <= merged["linkenddt"])
+    assert merged.groupby(["permno", "accession"])["in_force"].any().all()
