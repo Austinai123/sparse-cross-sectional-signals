@@ -1,4 +1,4 @@
-"""Unit tests for lasso_engine: alignment, no look-ahead, planted signal."""
+"""Unit tests for lasso_engine: alignment, no look-ahead, planted signal, outputs."""
 import numpy as np
 import lasso_engine as le
 
@@ -18,15 +18,15 @@ def test_predictor_alignment():
     assert X.tolist() == [[8.0, 9.0, 6.0, 7.0, 4.0, 5.0]]  # rows 4, 3, 2
 
 
-def test_no_lookahead():
+def test_no_lookahead_even_the_value_being_forecast():
     R = make_planted()
     t = 200
-    base = le.forecast_one(R, 1, t)["forecast"]
+    base = le.forecast_one(R, 1, t)
     R2 = R.copy()
-    R2[t + 1:, :] = 999.0  # destroy the future, but not row t+1 target itself
-    R2[t + 1, 1] = R[t + 1, 1]  # the target's realized value is never an input
-    # row t+1 predictors are rows t, t-1, t-2 only, so the forecast is unchanged
-    assert le.forecast_one(R2, 1, t)["forecast"] == base
+    R2[t + 1:, :] = 999.0  # destroy row t+1 (the realized return) and everything after
+    after = le.forecast_one(R2, 1, t)
+    assert after["forecast"] == base["forecast"]
+    assert after["forecast_1se"] == base["forecast_1se"]
 
 
 def test_selects_planted_signal():
@@ -43,3 +43,29 @@ def test_nan_target_rows_dropped_and_predictors_filled():
     R[150:160, 5] = np.nan
     out = le.forecast_one(R, 1, 170)
     assert np.isfinite(out["forecast"])
+
+
+def test_forecast_is_intercept_plus_coefficients_times_lagged_returns():
+    R = make_planted()
+    t = 200
+    out = le.forecast_one(R, 1, t)
+    x_new = le.lagged_predictors(np.nan_to_num(R), [t + 1])[0]
+    rebuilt = out["intercept"] + out["coef"] @ x_new[out["selected"]]
+    assert abs(rebuilt - out["forecast"]) < 1e-10
+    assert len(out["coef"]) == len(out["selected"])
+
+
+def test_one_standard_error_penalty_is_at_least_the_minimizing_penalty():
+    R = make_planted()
+    out = le.forecast_one(R, 1, 200)
+    assert out["alpha_1se"] >= out["alpha"]
+    assert np.isfinite(out["forecast_1se"])
+    assert out["n_selected_1se"] >= 0
+
+
+def test_too_few_usable_minutes_gives_missing_forecast_with_all_keys():
+    R = make_planted()
+    R[:, 1] = np.nan
+    out = le.forecast_one(R, 1, 200)
+    assert np.isnan(out["forecast"]) and np.isnan(out["forecast_1se"])
+    assert out["selected"].size == 0 and out["coef"].size == 0
