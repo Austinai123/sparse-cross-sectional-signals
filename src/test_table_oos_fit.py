@@ -78,7 +78,7 @@ def test_lasso_adds_nothing_when_it_is_noise():
     noise = lambda R, s: rng.normal(scale=0.001)
     fc = forecasts_for(panel, "S01", noise)
     rows = tf.stock_day_rows(fc, panel, pd.Timestamp("2005-01-03"))
-    drs = [r[5] for r in rows]
+    drs = [r[5] for r in rows if r[2] != "LASSO"]
     assert abs(np.mean(drs)) < 2  # adjusted R2 improvement is near zero
 
 
@@ -112,3 +112,14 @@ def test_latex_table_has_caption_and_numbers():
     text = tf.latex_table(estimates, n_days, n_stock_days)
     assert "\\caption" in text and "\\label{tab:oos_fit}" in text and "AR(3)" in text
     assert "adds" in text  # the caption states the takeaway from the computed number
+
+def test_table_i_does_not_depend_on_the_benchmarks_surviving():
+    panel = make_panel(lead_lag=0.9, n_stocks=6)
+    panel.iloc[1::2, 1] = np.nan  # S01 trades only in even minutes: own lags always missing
+    fc = forecasts_for(panel, "S01", lambda R, s: 0.9 * R[s - 1, 0])
+    own_lags_only = {"AR(1)": [("own", 1)]}
+    rows = tf.stock_day_rows(fc, panel, pd.Timestamp("2005-01-03"), benchmarks=own_lags_only)
+    assert [r[2] for r in rows] == ["LASSO"]  # AR(1) never has a usable forecast
+    estimates, n_days, n_stock_days = tf.summarize(rows, benchmarks=own_lags_only)
+    assert n_stock_days == 1
+    assert ("I", "r2", "mean") in {(t, r, c) for t, r, c, _, _ in estimates}

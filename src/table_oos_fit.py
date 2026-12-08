@@ -106,7 +106,9 @@ def stock_day_rows(day_forecasts, panel, date, benchmarks=BENCHMARKS):
     """Fit statistics for each stock in one day's forecast file.
 
     Returns tuples (date, symbol, benchmark, lasso_r2, bmk_r2, dr2), with R2 in
-    percent and dr2 in percentage points.
+    percent and dr2 in percentage points. Each stock-day also gets one row with
+    benchmark "LASSO" holding the LASSO-alone fit, so Table I's sample does not
+    depend on any benchmark having enough usable minutes.
     """
     returns = panel.to_numpy(dtype="float64")
     market = np.nanmean(returns, axis=1)
@@ -123,6 +125,7 @@ def stock_day_rows(day_forecasts, panel, date, benchmarks=BENCHMARKS):
         if ok.sum() < MIN_OBS:
             continue
         lasso_r2 = adjusted_r2_pct(y[ok], f_lasso[ok, None])
+        rows.append((date, symbol, "LASSO", lasso_r2, np.nan, np.nan))
         series = {"own": returns[:, column], "mkt": market}
         for name, spec in benchmarks.items():
             X = lag_matrix(series, spec)
@@ -147,8 +150,8 @@ def summarize(stat_rows, benchmarks=BENCHMARKS):
     """Turn per-stock-day rows into (table, row, column, estimate, se) estimates."""
     df = pd.DataFrame(stat_rows, columns=["date", "symbol", "benchmark", "lasso_r2", "bmk_r2", "dr2"])
     estimates = []
-    once = df.drop_duplicates(["date", "symbol"])
-    estimate, se = mean_and_se(once["lasso_r2"])
+    lasso_only = df[df["benchmark"] == "LASSO"]
+    estimate, se = mean_and_se(lasso_only["lasso_r2"])
     estimates.append(("I", "r2", "mean", estimate, se))
     for name in benchmarks:
         sub = df[df["benchmark"] == name]
@@ -157,7 +160,7 @@ def summarize(stat_rows, benchmarks=BENCHMARKS):
         for column in ("bmk_r2", "dr2"):
             estimate, se = mean_and_se(sub[column])
             estimates.append(("II", name, column, estimate, se))
-    return estimates, df["date"].nunique(), once.shape[0]
+    return estimates, lasso_only["date"].nunique(), lasso_only.shape[0]
 
 
 def update_estimates(path, new_rows):
