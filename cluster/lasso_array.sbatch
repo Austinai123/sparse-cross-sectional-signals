@@ -33,4 +33,4 @@ STAMP="${FILE##*returns_}"
 STAMP="${STAMP%.parquet}"
 DAY="${STAMP:0:4}-${STAMP:4:2}-${STAMP:6:2}"
 echo "task $SLURM_ARRAY_TASK_ID -> $DAY"
-python src/run_lasso_day.py "$DAY" --data-dir "$DATA_DIR" --n-targets 5
+python src/run_lasso_day.py "$DAY" --data-dir "$DATA_DIR" --n-targets 5 --min-target-returns 200
