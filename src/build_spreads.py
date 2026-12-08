@@ -1,0 +1,231 @@
+"""
+Per-stock-day bid-ask spreads, the trading cost in Tables IV and V.
+
+Why this module exists
+----------------------
+`sprd_{n,t}` appears twice in the paper's strategy: as the screen that decides
+whether a stock is traded at all, `|f_{n,t}| > sprd_{n,t}` (Equation 17), and
+as the cost subtracted from every trade (Equation 18). It is therefore not a
+detail -- it sets both the turnover and the sign of the net return. The
+paper's AR(3) strategy loses money *because of* the spread, so getting this
+wrong changes the headline finding.
+
+The paper uses the quoted bid-ask spread from TAQ. **We do not have quotes.**
+`pull_taq_minute_bars.py` pulls the trades tape (`taqm_<year>.ctm_<yyyymmdd>`)
+and aggregates to `close, open, volume, n_trades, vwap` -- no high, no low, no
+NBBO. So the spread has to be estimated from the data we do have, or a quote
+pull has to be added. This module makes that choice explicit and swappable
+rather than burying a constant in the strategy code.
+
+Estimators
+----------
+`roll` (default)
+    Roll (1984): with a bid-ask bounce and no information, consecutive price
+    changes have covariance `-s^2/4`, so the effective proportional spread is
+    `s = 2 * sqrt(-cov(r_t, r_{t-1}))`. It needs nothing but the minute return
+    panel we already build, which is why it is the default. Its known failure
+    is that the covariance is often positive -- for those stock-days there is
+    no estimate and `fallback_bps` is used instead; the exhibit reports how
+    often that happened, because a high fallback rate means the table is
+    really being driven by the constant.
+`constant`
+    A flat spread in basis points for every stock-day. Not a serious estimate;
+    it exists so the strategy's sensitivity to the cost assumption can be
+    measured, which given the above is a result worth reporting.
+`crsp_quoted`
+    Closing quoted spread `(ask - bid) / midpoint` from the CRSP daily file.
+    This is the closest thing to the paper's measure that does not need a new
+    TAQ pull, but it needs `dlybid` and `dlyask` added to `CRSP_DAILY_COLUMNS`
+    in `pull_crsp_daily.py`, and it is a daily close snapshot standing in for
+    an intraday series.
+
+None of these is the paper's measure. Whichever is used is recorded in the
+output file and printed into the LaTeX caption, so no table can quietly imply
+we had quote data.
+
+Schema of `_data/spreads/spreads_daily.parquet`:
+    date, symbol, spread, source
+where `spread` is the round-trip proportional cost in decimals (0.0005 = 5
+basis points), on the same scale as a one-minute return.
+"""
+
+import argparse
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+SPREAD_DIR = "spreads"
+SPREADS_FILENAME = "spreads_daily.parquet"
+
+DEFAULT_FALLBACK_BPS = 5.0
+MIN_RETURNS_FOR_ROLL = 60   # a day with fewer usable minutes gets no Roll estimate
+COLUMNS = ["date", "symbol", "spread", "source"]
+
+SOURCE_NOTES = {
+    "roll": ("Spreads are Roll (1984) effective spreads estimated from the minute "
+             "return panel, not TAQ quoted spreads, which we do not have."),
+    "constant": ("Spreads are a flat assumed cost for every stock-day, not an "
+                 "estimate; this run measures sensitivity to the cost assumption."),
+    "crsp_quoted": ("Spreads are CRSP closing quoted spreads, a daily snapshot "
+                    "standing in for the paper's intraday TAQ quoted spread."),
+}
+
+
+def roll_spread(returns, min_obs=MIN_RETURNS_FOR_ROLL):
+    """Roll (1984) effective proportional spread from one stock-day of returns.
+
+    Returns NaN when there are too few observations or when the first-order
+    autocovariance is non-negative, which is the estimator's well-known
+    failure mode rather than a bug to paper over.
+    """
+    r = np.asarray(returns, dtype="float64")
+    r = r[np.isfinite(r)]
+    if len(r) < min_obs:
+        return np.nan
+    cov = np.cov(r[1:], r[:-1], ddof=1)[0, 1]
+    if cov >= 0:
+        return np.nan
+    return float(2.0 * np.sqrt(-cov))
+
+
+def spreads_from_panel(panel, date, fallback_bps=DEFAULT_FALLBACK_BPS,
+                       min_obs=MIN_RETURNS_FOR_ROLL):
+    """Roll spreads for every stock in one day's return panel.
+
+    Parameters
+    ----------
+    panel : pandas.DataFrame
+        Wide (minutes x symbols) returns as written by `build_minute_panel.py`.
+    date : datetime-like
+        The trading day.
+    fallback_bps : float
+        Used where the Roll estimate is undefined.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns `date`, `symbol`, `spread`, `source`, where `source` is
+        `"roll"` or `"roll_fallback"` per row, so the fallback rate is
+        recoverable from the file.
+    """
+    fallback = fallback_bps / 10_000.0
+    rows = []
+    for symbol in panel.columns:
+        estimate = roll_spread(panel[symbol].to_numpy(), min_obs=min_obs)
+        if np.isfinite(estimate):
+            rows.append((pd.Timestamp(date), symbol, estimate, "roll"))
+        else:
+            rows.append((pd.Timestamp(date), symbol, fallback, "roll_fallback"))
+    return pd.DataFrame(rows, columns=COLUMNS)
+
+
+def constant_spreads(symbols, date, bps):
+    """A flat spread for every symbol on one day."""
+    return pd.DataFrame({
+        "date": pd.Timestamp(date), "symbol": list(symbols),
+        "spread": bps / 10_000.0, "source": "constant"})
+
+
+def crsp_quoted_spreads(crsp):
+    """Closing quoted spread `(ask - bid) / midpoint` from the CRSP daily file.
+
+    Expects columns `dlycaldt`, `symbol`, `dlybid`, `dlyask`. Rows with a
+    missing or crossed quote are dropped rather than clipped, so a caller can
+    see the coverage it actually got.
+    """
+    required = {"dlycaldt", "symbol", "dlybid", "dlyask"}
+    missing = required - set(crsp.columns)
+    if missing:
+        raise ValueError(
+            f"CRSP frame is missing {sorted(missing)}; add dlybid and dlyask to "
+            "CRSP_DAILY_COLUMNS in pull_crsp_daily.py and re-pull")
+    bid = pd.to_numeric(crsp["dlybid"], errors="coerce").abs()
+    ask = pd.to_numeric(crsp["dlyask"], errors="coerce").abs()
+    midpoint = (bid + ask) / 2.0
+    spread = (ask - bid) / midpoint
+    out = pd.DataFrame({
+        "date": pd.to_datetime(crsp["dlycaldt"]), "symbol": crsp["symbol"],
+        "spread": spread, "source": "crsp_quoted"})
+    return out[np.isfinite(out["spread"]) & (out["spread"] > 0)].reset_index(drop=True)
+
+
+def spreads_path(data_dir):
+    """Path of the cached spread file."""
+    return Path(data_dir) / SPREAD_DIR / SPREADS_FILENAME
+
+
+def load_spreads(data_dir):
+    """Read the cached per-stock-day spreads for use by the exhibits."""
+    path = spreads_path(data_dir)
+    if not path.exists():
+        raise SystemExit(
+            f"no spread file at {path}; run `python src/build_spreads.py` first")
+    frame = pd.read_parquet(path)
+    frame["date"] = pd.to_datetime(frame["date"])
+    return frame
+
+
+def describe_source(data_dir):
+    """A caption sentence naming the spread estimator actually used.
+
+    Exhibits call this so the LaTeX they emit always states the trading-cost
+    assumption, including the Roll fallback rate when that is what ran.
+    """
+    try:
+        frame = load_spreads(data_dir)
+    except SystemExit:
+        return ""
+    kinds = frame["source"].value_counts()
+    base = kinds.index[0].split("_")[0]
+    note = SOURCE_NOTES.get(base, "")
+    fallback = kinds.get("roll_fallback", 0)
+    if fallback:
+        share = 100.0 * fallback / len(frame)
+        note += (f" The Roll covariance was non-negative for {share:.1f}\\% of "
+                 "stock-days, which fall back to a flat assumed spread.")
+    return note
+
+
+def main(argv=None):
+    """Build per-stock-day spreads from the minute panel and cache them."""
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--data-dir", default=None)
+    parser.add_argument("--method", choices=["roll", "constant"], default="roll")
+    parser.add_argument("--fallback-bps", type=float, default=DEFAULT_FALLBACK_BPS,
+                        help="spread used where the Roll estimate is undefined")
+    parser.add_argument("--constant-bps", type=float, default=DEFAULT_FALLBACK_BPS)
+    args = parser.parse_args(argv)
+
+    if args.data_dir:
+        data_dir = Path(args.data_dir)
+    else:
+        from settings import config
+        data_dir = Path(config("DATA_DIR"))
+
+    files = sorted((data_dir / "minute_panel").glob("returns_*.parquet"))
+    if not files:
+        raise SystemExit(f"no minute panels in {data_dir / 'minute_panel'}")
+
+    frames = []
+    for path in files:
+        stamp = path.stem.removeprefix("returns_")
+        date = pd.Timestamp(stamp)
+        panel = pd.read_parquet(path)
+        if args.method == "constant":
+            frames.append(constant_spreads(panel.columns, date, args.constant_bps))
+        else:
+            frames.append(spreads_from_panel(panel, date,
+                                             fallback_bps=args.fallback_bps))
+    out = pd.concat(frames, ignore_index=True)
+
+    path = spreads_path(data_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out.to_parquet(path, index=False)
+    counts = out["source"].value_counts().to_dict()
+    print(f"wrote {len(out)} stock-day spreads to {path}")
+    print(f"median spread {out['spread'].median() * 10_000:.1f} bps; sources {counts}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,233 @@
+"""Tests for the Table IV strategy exhibit, on synthetic data with known answers."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import table_strategy as ts
+
+
+# ---------------------------------------------------------------- sigma
+
+def test_trailing_volatility_uses_no_future_data():
+    """Overwriting the future must not change an earlier sigma."""
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=200)
+    base = ts.trailing_volatility(x)
+    y = x.copy()
+    y[100:] = 1e6
+    changed = ts.trailing_volatility(y)
+    assert np.allclose(base[:100], changed[:100], equal_nan=True)
+
+
+def test_trailing_volatility_excludes_the_current_observation():
+    x = np.array([1.0] * 20 + [500.0])
+    sigma = ts.trailing_volatility(x, window=30, min_obs=10)
+    assert sigma[20] == pytest.approx(0.0)  # the 500 itself is not in its own window
+
+
+def test_trailing_volatility_needs_min_obs():
+    sigma = ts.trailing_volatility(np.arange(20.0), window=30, min_obs=10)
+    assert np.isnan(sigma[:10]).all()
+    assert np.isfinite(sigma[10:]).all()
+
+
+# ---------------------------------------------------- Equation 17 weights
+
+def test_weights_are_gross_normalised():
+    w = ts.strategy_weights([0.01, -0.02, 0.03], [0.01, 0.01, 0.01], [0.0, 0.0, 0.0])
+    assert np.abs(w).sum() == pytest.approx(1.0)
+    assert w[1] < 0  # a negative forecast is a short
+
+
+def test_forecasts_below_the_spread_are_not_traded():
+    """The spread screen is the whole reason the AR(3) strategy loses money."""
+    w = ts.strategy_weights([0.01, 0.0001], [0.01, 0.01], [0.001, 0.001])
+    assert w[1] == 0.0
+    assert w[0] == pytest.approx(1.0)
+
+
+def test_no_tradable_stock_gives_a_flat_minute():
+    w = ts.strategy_weights([0.0001, 0.0002], [0.01, 0.01], [0.01, 0.01])
+    assert np.all(w == 0.0)
+    assert ts.net_minute_return([0.5, 0.5], [0.0001, 0.0002], [0.01, 0.01], w) == 0.0
+
+
+def test_low_volatility_forecasts_get_larger_weights():
+    """The paper's own worked example: a 100x lower sigma is a 100x larger weight."""
+    w = ts.strategy_weights([0.01, 0.01], [0.0002, 0.02], [0.0, 0.0])
+    assert w[0] / w[1] == pytest.approx(100.0)
+
+
+def test_missing_or_zero_sigma_is_not_traded():
+    w = ts.strategy_weights([0.01, 0.01, 0.01], [np.nan, 0.0, 0.01], [0.0, 0.0, 0.0])
+    assert w[0] == 0.0 and w[1] == 0.0
+    assert w[2] == pytest.approx(1.0)
+
+
+# ----------------------------------------------------- Equation 18 payoff
+
+def test_a_correct_long_earns_the_return_less_the_spread():
+    w = ts.strategy_weights([0.01], [0.01], [0.001])
+    r = ts.net_minute_return([0.02], [0.01], [0.001], w)
+    assert r == pytest.approx(0.02 - 0.001)
+
+
+def test_a_correct_short_also_earns_money():
+    """This is the reading of Equation (18) the module docstring defends.
+
+    A negative forecast followed by a negative return is a correct call and
+    must make money. Taking the printed equation literally -- signed weight
+    times a brace that already contains Sign[f] -- would report a loss here.
+    """
+    w = ts.strategy_weights([-0.01], [0.01], [0.001])
+    r = ts.net_minute_return([-0.02], [-0.01], [0.001], w)
+    assert r == pytest.approx(0.02 - 0.001)
+    assert r > 0
+
+
+def test_a_wrong_call_loses_the_move_and_the_spread():
+    w = ts.strategy_weights([0.01], [0.01], [0.001])
+    r = ts.net_minute_return([-0.02], [0.01], [0.001], w)
+    assert r == pytest.approx(-0.02 - 0.001)
+
+
+def test_a_perfect_forecast_still_loses_if_the_spread_eats_the_move():
+    """Right direction, but the move is smaller than the cost."""
+    w = ts.strategy_weights([0.0012], [0.001], [0.001])
+    r = ts.net_minute_return([0.0005], [0.0012], [0.001], w)
+    assert r < 0
+
+
+# -------------------------------------------------------------- counting
+
+def test_trade_stats_count_direction_and_success():
+    forecast = [0.01, -0.01, 0.01, 0.00001]
+    spread = [0.001, 0.001, 0.001, 0.001]
+    realized = [0.02, -0.02, -0.02, 0.5]
+    w = ts.strategy_weights(forecast, [0.01] * 4, spread)
+    trades, buys, successful = ts.minute_trade_stats(realized, forecast, spread, w)
+    assert trades == 3          # the fourth forecast is inside the spread
+    assert buys == 2            # two positive forecasts among the traded
+    assert successful == 2      # the third is traded but wrong
+
+
+# -------------------------------------------------------------- full day
+
+def make_forecasts(n_minutes=120, n_stocks=4, skill=1.0, seed=0):
+    """A day of forecasts where `skill` controls how much of the return is foreseen."""
+    rng = np.random.default_rng(seed)
+    minutes = pd.date_range("2005-01-03 10:04", periods=n_minutes, freq="min")
+    rows = []
+    for j in range(n_stocks):
+        noise = rng.normal(scale=0.002, size=n_minutes)
+        signal = rng.normal(scale=0.002, size=n_minutes)
+        realized = skill * signal + noise
+        for i, minute in enumerate(minutes):
+            rows.append((f"S{j:02d}", minute, signal[i], realized[i]))
+    return pd.DataFrame(rows, columns=["symbol", "minute", "forecast", "realized"])
+
+
+def test_a_skilful_strategy_makes_money_with_no_costs():
+    day = ts.run_day(make_forecasts(skill=3.0), spreads=0.0)
+    assert day["net_return"] > 0
+    assert day["trades"] > 0
+
+
+def test_the_same_strategy_loses_once_the_spread_is_large():
+    """Table IV's whole point: fit does not survive trading costs."""
+    forecasts = make_forecasts(skill=3.0)
+    free = ts.run_day(forecasts, spreads=0.0)
+    costly = ts.run_day(forecasts, spreads=0.01)
+    assert costly["net_return"] < free["net_return"]
+    assert costly["trades"] == 0  # a 100 bp spread screens out every forecast
+
+
+def test_a_worthless_forecast_does_not_make_money():
+    day = ts.run_day(make_forecasts(skill=0.0, seed=7), spreads=0.0005)
+    assert day["net_return"] < 0.01
+
+
+def test_run_day_accepts_a_spread_table():
+    forecasts = make_forecasts()
+    spreads = pd.DataFrame({"symbol": [f"S{j:02d}" for j in range(4)],
+                            "spread": [0.0, 0.0, 1.0, 1.0]})
+    day = ts.run_day(forecasts, spreads)
+    assert day["trades"] > 0  # S02 and S03 are priced out, S00 and S01 are not
+
+
+# ------------------------------------------------------------ statistics
+
+def test_annualized_sharpe_matches_a_hand_computation():
+    x = pd.Series([0.001, -0.0005, 0.002, 0.0, 0.0015])
+    expected = x.mean() / x.std(ddof=1) * np.sqrt(252)
+    assert ts.annualized_sharpe(x) == pytest.approx(expected)
+
+
+def test_scale_to_target_hits_the_paper_s_excess_return():
+    rng = np.random.default_rng(1)
+    excess = pd.Series(rng.normal(loc=1e-5, scale=1e-4, size=500))
+    scale = ts.scale_to_target(excess)
+    scaled_annual_pct = (excess * scale).mean() * 252 * 100
+    assert scaled_annual_pct == pytest.approx(2.719, rel=1e-9)
+
+
+def test_sharpe_is_invariant_to_the_scaling():
+    rng = np.random.default_rng(2)
+    excess = pd.Series(rng.normal(loc=1e-5, scale=1e-4, size=300))
+    scale = ts.scale_to_target(excess)
+    assert ts.annualized_sharpe(excess * scale) == pytest.approx(
+        ts.annualized_sharpe(excess))
+
+
+def test_factor_regression_recovers_a_planted_alpha_and_beta():
+    rng = np.random.default_rng(3)
+    n = 1000
+    dates = pd.date_range("2005-01-03", periods=n, freq="B")
+    factors = pd.DataFrame({"mkt": rng.normal(scale=0.01, size=n),
+                            "smb": rng.normal(scale=0.01, size=n),
+                            "hml": rng.normal(scale=0.01, size=n),
+                            "mom": rng.normal(scale=0.01, size=n)}, index=dates)
+    daily_alpha = 0.02 / 252  # 2% per year
+    y = pd.Series(daily_alpha + 0.3 * factors["mkt"], index=dates)
+    fit = ts.factor_regression(y, factors, ["mkt"])
+    assert fit["alpha"] == pytest.approx(2.0, abs=1e-6)   # percent per year
+    assert fit["mkt"] == pytest.approx(0.3, abs=1e-9)
+
+
+def test_summarize_emits_the_expected_table_iv_keys():
+    rng = np.random.default_rng(4)
+    n = 300
+    dates = pd.date_range("2005-01-03", periods=n, freq="B")
+    daily = pd.DataFrame({"lasso": rng.normal(loc=2e-5, scale=1e-4, size=n),
+                          "ar3": rng.normal(loc=-2e-5, scale=1e-4, size=n),
+                          "sp500": rng.normal(loc=1e-4, scale=0.01, size=n),
+                          "rf": np.full(n, 1e-5)}, index=dates)
+    factors = pd.DataFrame({"mkt": rng.normal(scale=0.01, size=n),
+                            "smb": rng.normal(scale=0.01, size=n),
+                            "hml": rng.normal(scale=0.01, size=n),
+                            "mom": rng.normal(scale=0.01, size=n)}, index=dates)
+    rows = ts.summarize(daily, factors)
+    keys = {(r[0], r[1], r[2]) for r in rows}
+    assert ("IV", "sharpe", "LASSO") in keys
+    assert ("IV", "sharpe", "SP500") in keys
+    assert ("IV", "4factor", "mom") in keys
+    assert ("IV", "3factor", "alpha") in keys
+    assert all(r[0] == "IV" for r in rows)
+
+
+def test_summarize_puts_the_alpha_on_the_paper_s_scale():
+    """After rescaling, a strategy with no factor exposure has alpha 2.719%/yr."""
+    rng = np.random.default_rng(5)
+    n = 400
+    dates = pd.date_range("2005-01-03", periods=n, freq="B")
+    daily = pd.DataFrame({"lasso": rng.normal(loc=3e-5, scale=5e-5, size=n),
+                          "ar3": np.zeros(n),
+                          "sp500": np.zeros(n),
+                          "rf": np.zeros(n)}, index=dates)
+    factors = pd.DataFrame({"mkt": rng.normal(scale=0.01, size=n),
+                            "smb": rng.normal(scale=0.01, size=n),
+                            "hml": rng.normal(scale=0.01, size=n),
+                            "mom": rng.normal(scale=0.01, size=n)}, index=dates)
+    rows = {(r[1], r[2]): r[3] for r in ts.summarize(daily, factors)}
+    assert rows[("market", "alpha")] == pytest.approx(2.719, abs=0.5)
