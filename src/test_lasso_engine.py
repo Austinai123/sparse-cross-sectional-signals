@@ -1,5 +1,6 @@
 """Unit tests for lasso_engine: alignment, no look-ahead, planted signal, outputs."""
 import numpy as np
+import pytest
 import lasso_engine as le
 
 
@@ -38,11 +39,40 @@ def test_selects_planted_signal():
     assert hits / 60 > 0.8
 
 
-def test_nan_target_rows_dropped_and_predictors_filled():
+def test_first_forecast_is_t_33_and_earlier_windows_are_refused():
+    R = make_planted(T=100)
+    R[0, :] = np.nan  # the panel's 09:30 row is always missing
+    assert np.isfinite(le.forecast_one(R, 1, 33)["forecast"])
+    with pytest.raises(ValueError):
+        le.forecast_one(R, 1, 32)  # its window would reach back into row 0
+
+
+def test_target_minutes_with_missing_returns_are_dropped_from_the_window():
     R = make_planted()
-    R[150:160, 5] = np.nan
-    out = le.forecast_one(R, 1, 170)
-    assert np.isfinite(out["forecast"])
+    R[180:190, 1] = np.nan  # 10 of the 30 window rows (171..200) for target 1
+    out = le.forecast_one(R, 1, 200)
+    assert out["n_train"] == 20 and np.isfinite(out["forecast"])
+
+
+def test_predictor_returns_that_are_missing_count_as_zero():
+    R = make_planted()
+    R_nan, R_zero = R.copy(), R.copy()
+    R_nan[150:160, 5] = np.nan
+    R_zero[150:160, 5] = 0.0
+    assert (le.forecast_one(R_nan, 1, 170)["forecast"]
+            == le.forecast_one(R_zero, 1, 170)["forecast"])
+
+
+def test_forecast_needs_at_least_min_train_rows():
+    R = make_planted()
+    t = 200
+    for usable, expect_forecast in ((le.MIN_TRAIN_ROWS - 1, False), (le.MIN_TRAIN_ROWS, True)):
+        R2 = R.copy()
+        R2[t - le.WINDOW + 1: t + 1, 1] = np.nan
+        R2[t - usable + 1: t + 1, 1] = R[t - usable + 1: t + 1, 1]  # keep the last `usable` rows
+        out = le.forecast_one(R2, 1, t)
+        assert out["n_train"] == usable
+        assert np.isfinite(out["forecast"]) == expect_forecast
 
 
 def test_forecast_is_intercept_plus_coefficients_times_lagged_returns():

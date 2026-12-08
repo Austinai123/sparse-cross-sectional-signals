@@ -31,7 +31,8 @@ from sklearn.model_selection import KFold
 WINDOW = 30
 N_LAGS = 3
 N_FOLDS = 10
-MIN_TRAIN_ROWS = 15  # fewer usable minutes than this -> no forecast
+MIN_TRAIN_ROWS = 15  # fewer usable minutes than this -> no forecast (our floor; the
+# paper does not say. It means a thinly traded target is fitted on fewer than 30 minutes.)
 
 
 def lagged_predictors(returns, target_rows, n_lags=N_LAGS):
@@ -73,7 +74,9 @@ def forecast_one(returns, target_idx, t, window=WINDOW, n_lags=N_LAGS, seed=0):
     usable rows.
     """
     first_row = t - window + 1
-    if first_row - n_lags < 0:
+    # Row 0 of a day's panel (09:30) is always missing and carries no return, so
+    # no window may use it: the earliest legal window starts at row n_lags + 1.
+    if first_row - n_lags < 1:
         raise ValueError("Not enough history before t for this window and lag count")
     filled = np.nan_to_num(returns, nan=0.0)  # predictors: missing -> 0
     train_rows = np.arange(first_row, t + 1)
