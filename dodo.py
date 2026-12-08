@@ -218,6 +218,43 @@ def task_spreads():
     }
 
 
+def task_characteristics():
+    """Per-stock-day firm characteristics and median splits (Tables V and VI)."""
+    panel_files = [
+        DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in PANEL_DATES
+    ]
+    return {
+        "actions": ["python ./src/build_characteristics.py"],
+        "targets": [DATA_DIR / "characteristics" / "characteristics_daily.parquet"],
+        "file_dep": [
+            "./src/build_characteristics.py",
+            DATA_DIR / "universe.parquet",
+            DATA_DIR / "spreads" / "spreads_daily.parquet",
+            *panel_files,
+        ],
+        "clean": True,
+    }
+
+
+def task_trade_frequency_exhibits():
+    """Table V: how often the forecast-implied strategies trade."""
+    return {
+        "actions": ["python ./src/table_trade_frequency.py"],
+        "targets": [OUTPUT_DIR / "table_trade_frequency.tex"],
+        "file_dep": [
+            "./src/table_trade_frequency.py",
+            "./src/table_strategy.py",
+            "./src/build_characteristics.py",
+            "./src/benchmarks.py",
+            "./src/exhibits.py",
+            "./src/paper_values.py",
+            DATA_DIR / "characteristics" / "characteristics_daily.parquet",
+            DATA_DIR / "spreads" / "spreads_daily.parquet",
+        ],
+        "clean": True,
+    }
+
+
 def task_strategy_exhibits():
     """Table IV: forecast-implied strategy performance net of trading costs."""
     return {
