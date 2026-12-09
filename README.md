@@ -187,9 +187,17 @@ security types it must have included. The screen is a single dict,
 firm's revenues; we use 8-K filings, screened the same way in
 `src/build_news_events.py`. Scheduled news is item 2.02 (results of
 operations); unscheduled is 1.01, 1.02, 2.01, 2.05, 2.06, 7.01 and 8.01;
-other items are not revenue news and are dropped. A filing is stale if its
-stock had another revenue-related 8-K in the previous 5 days at any hour, and
-only filings from 10:04 to 15:59 are kept. What each screen removes is in
+other items are not revenue news and are dropped. This revenue screen is loose:
+it removes only about 20% of 8-Ks, because 7.01 and 8.01 are catch-alls that
+also carry dividends, investor presentations and conference notices, while the
+paper's finding is about unscheduled news on *revenues*. So each event also
+carries a `narrow` flag (unscheduled with 1.01, 1.02, 2.01, 2.05 or 2.06) and an
+`on_cycle` flag (a 2.02 filed 70 to 110 days after the stock's previous one,
+i.e. on its quarterly pattern), and Table VII is re-estimated on both subsets.
+Calling every 2.02 scheduled is a limitation: an off-cycle 2.02 (a restatement,
+a preliminary result) may not be. A filing is stale if its stock (permno) had
+another revenue-related 8-K in the previous 5 calendar days (5 x 24 hours) at
+any hour, and only filings from 10:04 to 15:59 are kept. What each screen removes is in
 `_data/news_event_attrition.parquet`. One caution for reading the results: a
 news flash can lag an unscheduled announcement by minutes, which is the paper's
 explanation for selections rising before h = 0, while an 8-K often lags the

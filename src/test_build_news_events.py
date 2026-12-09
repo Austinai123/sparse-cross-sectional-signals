@@ -132,3 +132,33 @@ def test_build_runs_screens_in_order_and_counts_attrition():
     assert events.loc[0, "kind"] == "unscheduled"
     assert attrition["filings"].tolist() == [5, 4, 3, 2, 1]
     assert attrition["dropped"].tolist() == [0, 1, 1, 1, 1]
+
+
+def test_narrow_flag_marks_specific_unscheduled_items_only():
+    df = revenue_related(filings([
+        (1, "catch_all", "2010-06-01 11:00", "8.01,9.01"),
+        (1, "deal", "2010-06-02 11:00", "1.01,9.01"),
+        (1, "deal_and_pr", "2010-06-03 11:00", "1.01,8.01"),
+        (1, "earnings_with_deal", "2010-06-04 11:00", "2.02,1.01"),  # scheduled
+    ])).set_index("accession")["narrow"]
+    assert df.to_dict() == {"catch_all": False, "deal": True, "deal_and_pr": True,
+                            "earnings_with_deal": False}
+
+
+def test_on_cycle_flag_needs_a_previous_earnings_filing_one_quarter_earlier():
+    df = revenue_related(filings([
+        (1, "q1", "2010-01-20 08:00", "2.02"),          # first: cannot be checked
+        (1, "q2", "2010-04-21 12:00", "2.02"),          # 91 days later: on cycle
+        (1, "restatement", "2010-05-10 12:00", "2.02"),  # 19 days later: off cycle
+        (1, "q3", "2010-07-21 12:00", "2.02,9.01"),     # 72 days after the restatement
+        (1, "deal", "2010-08-01 12:00", "1.01"),        # unscheduled: never on cycle
+        (2, "other_stock", "2010-04-21 12:00", "2.02"),  # its own first 2.02
+    ])).set_index("accession")["on_cycle"]
+    assert df.to_dict() == {"q1": False, "q2": True, "restatement": False, "q3": True,
+                            "deal": False, "other_stock": False}
+
+
+def test_flags_survive_to_the_event_sample():
+    df = filings([(1, "event", "2010-06-01 11:00", "1.01")])
+    events, _ = build_news_events(df, universe([("2010-06-01", 1)]))
+    assert bool(events.loc[0, "narrow"]) and not bool(events.loc[0, "on_cycle"])

@@ -17,8 +17,10 @@ revenues, novel, and timed during the trading day. We apply the same screens to
         (4.xx), securities and financing (3.xx, 2.03-2.04), exhibits only (9.01).
     A filing listing both kinds counts as scheduled, because it is anchored to
     the earnings date the market expected.
- 2. Novel. Dropped if the same stock had another revenue-related 8-K in the
-    previous 5 days (5 x 24 hours before acceptance), at any time of day: an
+ 2. Novel. Dropped if the same stock (permno, so a company's share classes
+    and joint filings are handled per stock) had another revenue-related 8-K
+    in the previous 5 calendar days (5 x 24 hours before acceptance), at any
+    time of day: an
     8 am earnings filing makes a 2 pm filing that day stale. So this screen runs
     on all revenue-related filings, before the trading-hours screen. Two
     filings in the same second count as one event.
@@ -47,13 +49,19 @@ from trading_calendar import EXCHANGE_CALENDAR, EXCHANGE_TIMEZONE
 
 SCHEDULED_ITEMS = frozenset({"2.02"})
 UNSCHEDULED_ITEMS = frozenset({"1.01", "1.02", "2.01", "2.05", "2.06", "7.01", "8.01"})
+# Robustness subsets (Spyros's review of #12). Unscheduled news limited to the
+# specific items, leaving out the 7.01 and 8.01 catch-alls; and earnings 8-Ks
+# that arrive on the firm's quarterly cycle, i.e. 70 to 110 days after the
+# stock's previous 2.02.
+NARROW_UNSCHEDULED_ITEMS = frozenset({"1.01", "1.02", "2.01", "2.05", "2.06"})
+CYCLE_DAYS = (70, 110)
 NOVELTY_WINDOW = pd.Timedelta(days=5)
 FIRST_EVENT_MINUTE = "10:04"
 LAST_EVENT_MINUTE = "15:59"
 
 EVENT_COLUMNS = [
     "permno", "symbol", "date", "event_minute", "accepted_et",
-    "accession", "cik", "items", "kind",
+    "accession", "cik", "items", "kind", "narrow", "on_cycle",
 ]
 
 
@@ -73,9 +81,33 @@ def classify(items):
 
 
 def revenue_related(filings):
-    """Keep filings with a revenue-related item, labelled by kind."""
+    """Keep filings with a revenue-related item, labelled by kind and by the
+    two robustness flags."""
     out = filings.assign(kind=filings["items"].map(classify))
-    return out[out["kind"].notna()].copy()
+    return label_robustness(out[out["kind"].notna()].copy())
+
+
+def label_robustness(filings, cycle_days=CYCLE_DAYS):
+    """Add two flags used for robustness checks in table_news.py.
+
+    narrow: unscheduled news with one of the specific items, not only the 7.01
+        or 8.01 catch-alls, which also carry dividends, investor presentations
+        and conference notices.
+    on_cycle: scheduled news whose stock filed its previous 2.02 between 70 and
+        110 days earlier, i.e. one quarter on. A 2.02 off that pattern (a
+        restatement, a preliminary result) is less likely to be scheduled. The
+        previous 2.02 can be at any hour and need not pass the other screens.
+        A stock's first 2.02 in the data cannot be checked and is not flagged.
+    """
+    items = filings["items"].map(parse_items)
+    has_narrow = items.map(lambda found: bool(found & NARROW_UNSCHEDULED_ITEMS))
+    out = filings.assign(narrow=(filings["kind"] == "unscheduled") & has_narrow,
+                         on_cycle=False)
+    earnings = out[out["kind"] == "scheduled"].sort_values(["permno", "accepted_et"])
+    gap = earnings.groupby("permno")["accepted_et"].diff().dt.days
+    lo, hi = cycle_days
+    out.loc[earnings.index[(gap >= lo) & (gap <= hi)], "on_cycle"] = True
+    return out
 
 
 def novel(filings, window=NOVELTY_WINDOW, sample_start=START_DATE):
@@ -172,6 +204,8 @@ def main():
     by_year = events.groupby([events["date"].dt.year, "kind"]).size().unstack(fill_value=0)
     print("events by year:")
     print(by_year.to_string())
+    print(f"\nrobustness subsets: {int(events['narrow'].sum()):,} narrow unscheduled, "
+          f"{int(events['on_cycle'].sum()):,} scheduled on the quarterly cycle")
     print(f"\nwritten to {news_events_path()}")
 
 
