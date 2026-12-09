@@ -100,6 +100,22 @@ def with_flags(events):
     return events
 
 
+# An event is one filing about one stock. attach_permnos gives a filing to
+# every stock its company is linked to (two share classes, or a parent and a
+# listed subsidiary), so one accession can be several events, each with its own
+# baseline selection rate (Jarin's review of #15).
+EVENT_KEY = ["permno", "accession"]
+
+
+def event_ids(panel):
+    """One integer per (permno, accession) event."""
+    return panel.groupby(EVENT_KEY, sort=False).ngroup().to_numpy()
+
+
+def n_events(panel):
+    return int(panel[EVENT_KEY].drop_duplicates().shape[0])
+
+
 def group_rows(panel, group):
     """The panel rows that belong to an event group."""
     if group == "unscheduled_narrow":
@@ -202,11 +218,11 @@ def bucket_support(panel, buckets):
     of #15): how much each coefficient rests on. A bucket with no rows has no
     coefficient."""
     rows = [{"bucket": "h=0", "event_minutes": int((panel["h"] == 0).sum()),
-             "events": panel.loc[panel["h"] == 0, "accession"].nunique()}]
+             "events": n_events(panel[panel["h"] == 0])}]
     for name, (lo, hi) in buckets.items():
         inside = panel["h"].between(lo, hi)
         rows.append({"bucket": name, "event_minutes": int(inside.sum()),
-                     "events": panel.loc[inside, "accession"].nunique()})
+                     "events": n_events(panel[inside])})
     return pd.DataFrame(rows)
 
 
@@ -244,7 +260,7 @@ def regress(panel, buckets):
     if dummies.shape[1] == 0:
         raise ValueError("no event-time bucket has any observations")
 
-    events = panel["accession"].to_numpy()
+    events = event_ids(panel)
     y = panel["y"].astype(float)
     y = y - y.groupby(events).transform("mean")
     X = dummies - dummies.groupby(events).transform("mean")
@@ -257,7 +273,7 @@ def regress(panel, buckets):
     coefs = {name: (float(by_year.params[name]), float(by_year.bse[name]))
              for name in X.columns}
     info = {
-        "n_events": panel["accession"].nunique(), "n_obs": len(panel),
+        "n_events": n_events(panel), "n_obs": len(panel),
         "n_years": n_years, "n_days": n_days,
         "errors": (f"clustered by year ({n_years} clusters)" if n_years >= 2
                    else "robust (one year only, cannot cluster by year)"),
@@ -274,7 +290,7 @@ def estimate_all(panel):
     results = {}
     for group in GROUPS:
         part = group_rows(panel, group)
-        if part["accession"].nunique() < 2:
+        if n_events(part) < 2:
             continue
         for spec, buckets in (("fine", FINE), ("coarse", COARSE)):
             results[(group, spec)] = regress(part, buckets)
@@ -288,8 +304,8 @@ def overlap_report(events, panel):
     for group, (label, _) in GROUPS.items():
         rows.append({"group": label,
                      "events_2005_2012": len(group_rows(events, group)),
-                     "on_lasso_days": group_rows(panel, group)["accession"].nunique()})
-    targets = panel.groupby(["date", "h", "accession"])["targets"].first()
+                     "on_lasso_days": n_events(group_rows(panel, group))})
+    targets = panel.groupby(["date", "h"] + EVENT_KEY)["targets"].first()
     return pd.DataFrame(rows), float(targets.median()) if len(targets) else 0.0
 
 

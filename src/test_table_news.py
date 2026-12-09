@@ -266,3 +266,28 @@ def test_day_clustered_errors_and_cluster_counts_are_reported():
     assert info["n_years"] == 8 and info["n_days"] == 8
     assert set(info["se_day"]) == set(FINE)
     assert "8 clusters" in info["errors"]
+
+
+def test_one_filing_attached_to_two_stocks_is_two_events():
+    # One 8-K (accession "joint") belongs to two share classes with different
+    # baselines, and no true effect. Their windows differ: the first class has
+    # forecasts only before the filing, the second only from it on. Grouping
+    # fixed effects by accession alone would read the baseline gap as an effect.
+    rows = []
+    for permno, symbol, baseline, hs in [(1, "CLS_A", 1.0, range(-30, 1)),
+                                         (2, "CLS_B", 10.0, range(0, 31))]:
+        for h in hs:
+            rows.append({"accession": "joint", "permno": permno, "symbol": symbol,
+                         "kind": "unscheduled", "narrow": False, "on_cycle": False,
+                         "date": DAY, "year": 2010, "h": h, "selections": 0,
+                         "targets": 50, "y": baseline})
+    # A second, ordinary event so there is more than one cluster of data.
+    for h in range(-30, 31):
+        rows.append({"accession": "other", "permno": 3, "symbol": "C", "kind": "unscheduled",
+                     "narrow": False, "on_cycle": False, "date": DAY, "year": 2011,
+                     "h": h, "selections": 0, "targets": 50, "y": 5.0})
+    panel = pd.DataFrame(rows)
+    coefs, info = regress(panel, FINE)
+    assert info["n_events"] == 3
+    for name, (coef, _) in coefs.items():
+        assert abs(coef) < 1e-9, name

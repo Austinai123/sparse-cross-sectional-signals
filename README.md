@@ -211,7 +211,8 @@ scheduled news too.
 the LASSO uses the event stock to forecast in each minute from h = -30 to 30,
 scaled to selections out of 250 forecasts so coefficients read in the paper's
 units, and regresses that on event-time buckets (h = 0 omitted) with event fixed
-effects, so each event is compared with its own h = 0. Without them the
+effects, so each event (one filing about one stock: a filing attached to two
+share classes is two events) is compared with its own h = 0. Without them the
 unbalanced windows (events near the open lose negative h, near the close
 positive h) let an event's time of day masquerade as a change in event time.
 Standard errors are clustered by year as in the paper, and by day as a
