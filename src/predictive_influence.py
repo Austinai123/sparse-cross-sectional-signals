@@ -6,7 +6,16 @@ FORECAST_KEY = ["date", "symbol", "minute"]
 
 
 def daily_influence(forecasts, selected, candidates):
-    """Calculate selection frequency for each candidate stock."""
+    """Calculate selection frequency for each candidate stock.
+
+    Finite forecasts of other stocks are opportunities, including
+    forecasts that select no predictors. Missing forecasts and own
+    forecasts are excluded. Multiple lags of one predictor count once.
+
+    n_target_opportunities counts distinct other targets with at least
+    one finite forecast; n_targets_selected counts those reached.
+    Influence is missing when there are no forecast opportunities.
+    """
     symbols = pd.Index(candidates, name="symbol")
     if symbols.hasnans or not symbols.is_unique:
         raise ValueError("candidate symbols must be unique and non-missing")
@@ -52,6 +61,7 @@ def daily_influence(forecasts, selected, candidates):
     )
     own = valid.groupby("symbol").size().reindex(symbols, fill_value=0)
     opportunities = len(valid) - own
+    target_opportunities = valid["symbol"].nunique() - own.gt(0).astype(int)
 
     return pd.DataFrame({
         "date": fc["date"].iloc[0],
@@ -59,6 +69,7 @@ def daily_influence(forecasts, selected, candidates):
         "n_selected": counts.to_numpy(),
         "n_opportunities": opportunities.to_numpy(),
         "n_targets_selected": targets.to_numpy(),
+        "n_target_opportunities": target_opportunities.to_numpy(),
         "influence": counts.to_numpy() /
         opportunities.where(opportunities > 0).to_numpy(),
     })

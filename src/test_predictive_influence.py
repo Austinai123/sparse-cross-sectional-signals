@@ -115,3 +115,15 @@ def test_with_lasso_driver_parquet_outputs(tmp_path):
         ["date", "symbol", "minute", "predictor"]
     )
     assert out["n_selected"].sum() == len(distinct)
+
+
+def test_counts_eligible_other_targets_not_only_selected_targets():
+    fc = forecasts([("A", 0, 0.1), ("A", 1, 0.1),
+                    ("B", 0, 0.0), ("C", 0, np.nan)])
+    sel = selections([("A", 0, "D", 1)])
+    out = daily_influence(fc, sel, ["A", "B", "C", "D"]).set_index("symbol")
+    assert out["n_target_opportunities"].to_dict() == {
+        "A": 1, "B": 1, "C": 2, "D": 2
+    }
+    assert out.loc["D", "n_targets_selected"] == 1
+    assert out.loc["D", "n_opportunities"] == 3
