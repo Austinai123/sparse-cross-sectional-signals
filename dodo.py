@@ -368,3 +368,22 @@ def task_lasso_day():
             ],
             "clean": True,
         }
+
+
+def task_oos_fit():
+    """Tables I-II: out-of-sample fit of the LASSO and its gain over benchmarks.
+
+    Needs the LASSO forecast file of every day covered by lasso_day (settings.LASSO_DAYS):
+    produced by task lasso_day, or copied back from a cluster run into DATA_DIR/lasso.
+    replication_estimates.csv is a side output shared with other exhibits (see
+    update_estimates in table_oos_fit.py). It is deliberately not a doit target, so
+    `doit clean oos_fit` cannot delete other exhibits' rows.
+    """
+    forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in _lasso_dates()]
+    panel_files = [DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in _lasso_dates()]
+    return {
+        "actions": [f'python ./src/table_oos_fit.py --data-dir "{DATA_DIR}" --output-dir "{OUTPUT_DIR}"'],
+        "targets": [OUTPUT_DIR / "table_oos_fit.tex"],
+        "file_dep": ["./src/table_oos_fit.py", "./src/paper_values.py", *forecast_files, *panel_files],
+        "clean": True,
+    }
