@@ -56,6 +56,20 @@ date_col = "date"
 path = "./_data/minute_panel/coverage_20050103.parquet"
 
 
+[dataframes.predictive_influence]
+name = "Daily predictive influence"
+description = """One row per candidate symbol and sampled trading day, including never-selected stocks. Influence is the fraction of valid other-stock forecasts selecting the predictor, with multiple lags counted once."""
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from saved rolling LASSO forecasts, selections and daily return panels"
+tags = ["LASSO", "Extension", "Predictive influence"]
+date_col = "date"
+path = "./_data/predictive_influence.parquet"
+
+
 [charts]
 
 [charts.coverage]

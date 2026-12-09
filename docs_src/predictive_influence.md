@@ -21,3 +21,27 @@ Subsequent analysis will compare persistence against a shuffled baseline
 and examine its relationship with firm characteristics.
 
 This measures selection frequency, not causality.
+
+## Building the stock-day dataset
+
+The builder uses the columns of each day's original minute-return panel
+as its candidate universe. Missing input files raise errors rather than
+silently dropping days.
+
+To build from all available saved LASSO outputs without rerunning LASSO:
+
+    python src/build_predictive_influence.py --data-dir _data
+
+The output is `_data/predictive_influence.parquet`.
+
+The `predictive_influence` doit task uses the dates configured by
+`LASSO_DAYS`. The default demo contains three days. Running that task
+replaces the output with the configured sample.
+
+The historical build contains 129,106 stock-days over 96 days,
+with 5,556 zero-influence observations and no missing influence.
+Mean daily influence is 0.006577 (0.6577%).
+
+There are 2,097 distinct ticker symbols, not necessarily 2,097
+distinct securities. Before comparing influence across dates,
+we must link each date-symbol pair to a permanent security identifier.
