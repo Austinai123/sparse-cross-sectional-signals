@@ -194,6 +194,14 @@ PANEL_FREQUENCY = "monthly"
 # so the draw is identical for everyone building this commit.
 PANEL_SAMPLE_SEED = 20051203
 
+# Which sampled days the LASSO tasks (doit lasso_day) cover. "demo" runs the first
+# LASSO_DEMO_DAYS days, which takes minutes, so a plain `doit` from a clean clone
+# stays cheap. "all" runs every sampled day: about 47 core-hours, meant for a
+# cluster (see cluster/lasso_array.sbatch). Committed constants, not read from
+# .env, like START_DATE and PANEL_FREQUENCY.
+LASSO_DAYS = "demo"
+LASSO_DEMO_DAYS = 3
+
 
 ## File paths
 def if_relative_make_abs(path):

@@ -320,20 +320,54 @@ def task_run_pytest():
         "clean": True,
         "verbosity": 2,
     }
+def _lasso_dates():
+    """Days the LASSO tasks cover: a small demo, or every sampled day (settings.LASSO_DAYS)."""
+    from settings import LASSO_DAYS, LASSO_DEMO_DAYS
+
+    if LASSO_DAYS == "all":
+        return PANEL_DATES
+    return PANEL_DATES[:LASSO_DEMO_DAYS]
+
+
+def task_lasso_day():
+    """Run the rolling LASSO for one trading day, one task per day.
+
+    Days are independent, so they can run in parallel (`doit -n 8`) or as a
+    cluster job array. --force is needed because the driver otherwise skips a
+    day whose output already exists, even when the code or the panel changed.
+    By default only a small demo of days is covered (settings.LASSO_DAYS).
+    """
+    for date in _lasso_dates():
+        stamp = date.strftime("%Y%m%d")
+        yield {
+            "name": stamp,
+            "actions": [f"python ./src/run_lasso_day.py {date:%Y-%m-%d} --force"],
+            "targets": [
+                DATA_DIR / "lasso" / f"forecasts_{stamp}.parquet",
+                DATA_DIR / "lasso" / f"selected_{stamp}.parquet",
+            ],
+            "file_dep": [
+                "./src/settings.py",
+                "./src/lasso_engine.py",
+                "./src/run_lasso_day.py",
+                "./src/build_minute_panel.py",
+                DATA_DIR / "minute_panel" / f"returns_{stamp}.parquet",
+            ],
+            "clean": True,
+        }
 
 
 def task_oos_fit():
     """Tables I-II: out-of-sample fit of the LASSO and its gain over benchmarks.
 
-    Needs the LASSO forecast file of every sampled day: produced by task
-    lasso_day (once that task is in main), or copied back from a cluster run into
-    DATA_DIR/lasso. replication_estimates.csv is shared with other exhibits (see
-    update_estimates in table_oos_fit.py); doit allows one task per target, so when
-    a second exhibit is added, give each exhibit its own csv and merge them in a
-    final task.
+    Needs the LASSO forecast file of every day covered by lasso_day (settings.LASSO_DAYS):
+    produced by task lasso_day, or copied back from a cluster run into DATA_DIR/lasso.
+    replication_estimates.csv is shared with other exhibits (see update_estimates in
+    table_oos_fit.py); doit allows one task per target, so when a second exhibit is
+    added, give each exhibit its own csv and merge them in a final task.
     """
-    forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in PANEL_DATES]
-    panel_files = [DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in PANEL_DATES]
+    forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in _lasso_dates()]
+    panel_files = [DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in _lasso_dates()]
     return {
         "actions": [f'python ./src/table_oos_fit.py --data-dir "{DATA_DIR}" --output-dir "{OUTPUT_DIR}"'],
         "targets": [OUTPUT_DIR / "replication_estimates.csv", OUTPUT_DIR / "table_oos_fit.tex"],
