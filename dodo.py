@@ -28,9 +28,16 @@ OUTPUT_DIR = config("OUTPUT_DIR")
 OS_TYPE = config("OS_TYPE")
 USER = config("USER")
 
-# Trading days the panel covers. Derived from the exchange calendar, so doit
-# can build the task list before any data exists.
-PANEL_DATES = panel_dates()
+# Trading days the panel covers, per sample window. Derived from the exchange
+# calendar (or, for the update window, a committed list), so doit can build the
+# task list before any data exists.
+PANEL_DATES_BY_WINDOW = {
+    "paper": panel_dates(window="paper"),
+    "update": panel_dates(window="update"),
+}
+# Kept for callers that only mean the paper's sample.
+PANEL_DATES = PANEL_DATES_BY_WINDOW["paper"]
+ALL_PANEL_DATES = PANEL_DATES_BY_WINDOW["paper"] + PANEL_DATES_BY_WINDOW["update"]
 
 ## Helpers for handling Jupyter Notebook tasks
 environ["PYDEVD_DISABLE_FILE_VALIDATION"] = "1"
@@ -181,10 +188,11 @@ def task_minute_panel():
     of re-pulling the whole sample, and so the same tasks can be farmed out to
     a cluster job array.
     """
-    for date in PANEL_DATES:
+    for window, dates in PANEL_DATES_BY_WINDOW.items():
+      for date in dates:
         stamp = date.strftime("%Y%m%d")
         yield {
-            "name": stamp,
+            "name": f"{window}_{stamp}",
             "actions": [f"python ./src/run_minute_panel.py {date:%Y-%m-%d}"],
             "targets": [
                 DATA_DIR / "minute_panel" / f"returns_{stamp}.parquet",
@@ -203,23 +211,30 @@ def task_minute_panel():
 
 def task_panel_exhibits():
     """Summary tables and the coverage figure for the minute panel."""
-    coverage_files = [
-        DATA_DIR / "minute_panel" / f"coverage_{d:%Y%m%d}.parquet" for d in PANEL_DATES
-    ]
-    yield {
-        "name": "summary_table",
-        "actions": ["python ./src/table_panel_summary.py"],
-        "targets": [
-            OUTPUT_DIR / "table_panel_summary.tex",
-            OUTPUT_DIR / "table_universe_attrition.tex",
-        ],
-        "file_dep": [
-            "./src/table_panel_summary.py",
-            DATA_DIR / "universe_attrition.parquet",
-            *coverage_files,
-        ],
-        "clean": True,
-    }
+    for window in windows_with_data():
+        coverage_files = [
+            DATA_DIR / "minute_panel" / f"coverage_{d:%Y%m%d}.parquet"
+            for d in PANEL_DATES_BY_WINDOW[window]
+        ]
+        yield {
+            "name": f"summary_table_{window}",
+            "actions": ["python ./src/table_panel_summary.py --window " + window],
+            "targets": [
+                OUTPUT_DIR / windowed("table_panel_summary.tex", window),
+                # The attrition table comes from the universe build, which is
+                # not sampled by day, so it is not windowed and only the paper
+                # run writes it.
+                *([OUTPUT_DIR / "table_universe_attrition.tex"]
+                  if window == "paper" else []),
+            ],
+            "file_dep": [
+                "./src/table_panel_summary.py",
+                "./src/exhibits.py",
+                DATA_DIR / "universe_attrition.parquet",
+                *coverage_files,
+            ],
+            "clean": True,
+        }
     yield {
         "name": "staleness_sensitivity",
         "doc": "Measures what the stale-price cutoff costs the panel",
@@ -232,13 +247,14 @@ def task_panel_exhibits():
         ],
         "clean": True,
     }
-    yield {
-        "name": "coverage_figure",
-        "actions": ["python ./src/figure_coverage.py"],
-        "targets": [OUTPUT_DIR / "figure_coverage.png"],
-        "file_dep": ["./src/figure_coverage.py", *coverage_files],
-        "clean": True,
-    }
+    for window in windows_with_data():
+      yield {
+          "name": f"coverage_figure_{window}",
+          "actions": ["python ./src/figure_coverage.py --window " + window],
+          "targets": [OUTPUT_DIR / windowed("figure_coverage.png", window)],
+          "file_dep": ["./src/figure_coverage.py", *coverage_files],
+          "clean": True,
+      }
 
 
 def task_factors():
@@ -260,12 +276,16 @@ def task_spreads():
     panel_files = [
         DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in PANEL_DATES
     ]
-    return {
-        "actions": ["python ./src/build_spreads.py"],
-        "targets": [DATA_DIR / "spreads" / "spreads_daily.parquet"],
-        "file_dep": ["./src/build_spreads.py", *panel_files],
-        "clean": True,
-    }
+    for window in windows_with_data():
+        yield {
+            "name": window,
+            "actions": ["python ./src/build_spreads.py --window " + window],
+            "targets": [DATA_DIR / "spreads"
+                        / windowed("spreads_daily.parquet", window)],
+            "file_dep": ["./src/build_spreads.py", "./src/exhibits.py",
+                         *panel_files],
+            "clean": True,
+        }
 
 
 def task_characteristics():
@@ -288,9 +308,11 @@ def task_characteristics():
 
 def task_trade_frequency_exhibits():
     """Table V: how often the forecast-implied strategies trade."""
-    return {
-        "actions": ["python ./src/table_trade_frequency.py"],
-        "targets": [OUTPUT_DIR / "table_trade_frequency.tex"],
+    for window in windows_with_data():
+      yield {
+        "name": window,
+        "actions": ["python ./src/table_trade_frequency.py --window " + window],
+        "targets": [OUTPUT_DIR / windowed("table_trade_frequency.tex", window)],
         "file_dep": [
             "./src/table_trade_frequency.py",
             "./src/table_strategy.py",
@@ -326,9 +348,13 @@ def task_predictor_characteristics_exhibits():
     selected_files = [DATA_DIR / "lasso" / f"selected_{d:%Y%m%d}.parquet" for d in dates]
     forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in dates]
     panel_files = [DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in dates]
-    return {
-        "actions": ["python ./src/table_predictor_characteristics.py"],
-        "targets": [OUTPUT_DIR / "table_predictor_characteristics.tex"],
+    for window in windows_with_data():
+      yield {
+        "name": window,
+        "actions": ["python ./src/table_predictor_characteristics.py --window "
+                    + window],
+        "targets": [OUTPUT_DIR
+                    / windowed("table_predictor_characteristics.tex", window)],
         "file_dep": [
             "./src/table_predictor_characteristics.py",
             "./src/build_characteristics.py",
@@ -348,11 +374,13 @@ def task_predictor_characteristics_exhibits():
 
 def task_strategy_exhibits():
     """Table IV: forecast-implied strategy performance net of trading costs."""
-    return {
-        "actions": ["python ./src/table_strategy.py"],
+    for window in windows_with_data():
+      yield {
+        "name": window,
+        "actions": ["python ./src/table_strategy.py --window " + window],
         "targets": [
-            OUTPUT_DIR / "table_strategy.tex",
-            OUTPUT_DIR / "strategy_daily_returns.csv",
+            OUTPUT_DIR / windowed("table_strategy.tex", window),
+            OUTPUT_DIR / windowed("strategy_daily_returns.csv", window),
         ],
         "file_dep": [
             "./src/table_strategy.py",
@@ -495,6 +523,51 @@ def task_run_pytest():
         "clean": True,
         "verbosity": 2,
     }
+def windows_with_data():
+    """Sample windows we actually hold LASSO output for.
+
+    Always the paper window; the update window only when post-2012 forecasts
+    are on disk. The exhibits default to `--window paper`, so without this
+    doit would never rebuild the update-window tables the README quotes, and a
+    grader re-running the pipeline would get paper-window numbers printed
+    under out-of-sample headings.
+    """
+    import pandas as pd
+
+    import exhibits
+
+    stamps = [path.stem.removeprefix("forecasts_")
+              for path in Path(DATA_DIR / "lasso").glob("forecasts_*.parquet")]
+    dates = [pd.Timestamp(stamp) for stamp in stamps]
+    windows = ["paper"]
+    if dates and exhibits.select_window(dates, "update", quiet=True):
+        windows.append("update")
+    return windows
+
+
+def windowed(filename, window):
+    """`table.tex` -> `table_update_window.tex` for non-paper windows."""
+    import exhibits
+
+    return exhibits.windowed_name(filename, window)
+
+
+def _lasso_dates_by_window():
+    """LASSO days per window, honouring settings.LASSO_DAYS.
+
+    The update window is listed in full rather than truncated to
+    LASSO_DEMO_DAYS: it is twelve days, and a demo that covered only part of
+    it would leave the out-of-sample tables reading a different sample from
+    the one the README reports.
+    """
+    from settings import LASSO_DAYS, LASSO_DEMO_DAYS
+
+    paper = PANEL_DATES_BY_WINDOW["paper"]
+    if LASSO_DAYS != "all":
+        paper = paper[:LASSO_DEMO_DAYS]
+    return {"paper": paper, "update": PANEL_DATES_BY_WINDOW["update"]}
+
+
 def _lasso_dates():
     """Days the LASSO tasks cover: a small demo, or every sampled day (settings.LASSO_DAYS)."""
     from settings import LASSO_DAYS, LASSO_DEMO_DAYS
@@ -512,10 +585,11 @@ def task_lasso_day():
     day whose output already exists, even when the code or the panel changed.
     By default only a small demo of days is covered (settings.LASSO_DAYS).
     """
-    for date in _lasso_dates():
+    for window, dates in _lasso_dates_by_window().items():
+      for date in dates:
         stamp = date.strftime("%Y%m%d")
         yield {
-            "name": stamp,
+            "name": f"{window}_{stamp}",
             "actions": [f"python ./src/run_lasso_day.py {date:%Y-%m-%d} --force"],
             "targets": [
                 DATA_DIR / "lasso" / f"forecasts_{stamp}.parquet",
@@ -543,9 +617,11 @@ def task_oos_fit():
     """
     forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in _lasso_dates()]
     panel_files = [DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in _lasso_dates()]
-    return {
-        "actions": [f'python ./src/table_oos_fit.py --data-dir "{DATA_DIR}" --output-dir "{OUTPUT_DIR}"'],
-        "targets": [OUTPUT_DIR / "table_oos_fit.tex"],
+    for window in windows_with_data():
+      yield {
+        "name": window,
+        "actions": [f'python ./src/table_oos_fit.py --data-dir "{DATA_DIR}" --output-dir "{OUTPUT_DIR}" --window ' + window],
+        "targets": [OUTPUT_DIR / windowed("table_oos_fit.tex", window)],
         "file_dep": ["./src/table_oos_fit.py", "./src/paper_values.py", *forecast_files, *panel_files],
         "clean": True,
     }

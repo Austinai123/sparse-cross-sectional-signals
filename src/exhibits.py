@@ -19,6 +19,7 @@ That is what lets the exhibits run as independent doit tasks, in any order,
 without a full rebuild.
 """
 
+import pathlib
 from pathlib import Path
 
 import pandas as pd
@@ -47,21 +48,42 @@ def add_window_argument(parser, default="paper"):
     return parser
 
 
+def window_bounds(window):
+    """(start, end) of a named sample window, as Timestamps.
+
+    Both windows are bounded explicitly. Defining `update` as "not the paper
+    sample" would make it the complement of a range, which is unbounded on
+    both sides: a stray 2004 or 2018 day would land in what every caption
+    calls "the 2024 update window".
+    """
+    from settings import (PAPER_END_DATE, PAPER_START_DATE,
+                          UPDATE_END_DATE, UPDATE_START_DATE)
+
+    if window == "paper":
+        return pd.Timestamp(PAPER_START_DATE), pd.Timestamp(PAPER_END_DATE)
+    if window == "update":
+        return pd.Timestamp(UPDATE_START_DATE), pd.Timestamp(UPDATE_END_DATE)
+    raise ValueError(f"no bounds for window {window!r}")
+
+
 def paper_window_bounds():
     """(start, end) of the paper's sample, as Timestamps."""
-    from settings import PAPER_END_DATE, PAPER_START_DATE
-
-    return pd.Timestamp(PAPER_START_DATE), pd.Timestamp(PAPER_END_DATE)
+    return window_bounds("paper")
 
 
-def in_paper_window(dates):
-    """Boolean mask: which of `dates` fall inside the paper's sample."""
-    start, end = paper_window_bounds()
+def in_window(dates, window):
+    """Boolean mask: which of `dates` fall inside `window`."""
+    start, end = window_bounds(window)
     dates = pd.to_datetime(pd.Series(list(dates)))
     return (dates >= start) & (dates <= end)
 
 
-def select_window(dates, window):
+def in_paper_window(dates):
+    """Boolean mask: which of `dates` fall inside the paper's sample."""
+    return in_window(dates, "paper")
+
+
+def select_window(dates, window, quiet=False):
     """Keep the dates belonging to `window`, in order.
 
     Every exhibit here discovers its days by globbing `_data`, so it analyses
@@ -79,11 +101,21 @@ def select_window(dates, window):
     if window not in WINDOW_CHOICES:
         raise ValueError(f"window must be one of {WINDOW_CHOICES}, got {window!r}")
     ordered = sorted(pd.Timestamp(d) for d in dates)
+    if not ordered:
+        return []
     if window == "both":
-        return ordered
-    inside = in_paper_window(ordered).to_numpy()
-    keep = inside if window == "paper" else ~inside
-    return [d for d, flag in zip(ordered, keep) if flag]
+        # Still bounded: a day in neither window belongs to no sample we can
+        # name, and silently pooling it is the very thing this guards against.
+        keep = (in_window(ordered, "paper") | in_window(ordered, "update")).to_numpy()
+    else:
+        keep = in_window(ordered, window).to_numpy()
+    kept = [d for d, flag in zip(ordered, keep) if flag]
+    dropped = len(ordered) - len(kept)
+    if dropped and not quiet:
+        print(f"note: {dropped} day(s) fall outside the {window} window and "
+              "are excluded; widen PAPER_/UPDATE_ dates in settings.py to "
+              "include them")
+    return kept
 
 
 def window_suffix(window):
@@ -110,6 +142,22 @@ def describe_window(window, dates):
                 f"{span}. The paper makes no claim about this period.")
     return (f"The paper's sample and the update window pooled: {len(dates)} days, "
             f"{span}. The pooled figures describe neither sample on its own.")
+
+
+def windowed_name(filename, window):
+    """Insert the window suffix before a filename's extension.
+
+    `table_strategy.tex` stays itself for the paper window and becomes
+    `table_strategy_update_window.tex` for the update window, so running one
+    window never overwrites the other's output. Without this a rerun with
+    `--window update` silently replaces the historical tables with
+    out-of-sample ones that look identical.
+    """
+    suffix = window_suffix(window)
+    if not suffix:
+        return filename
+    path = pathlib.PurePosixPath(str(filename))
+    return f"{path.stem}{suffix}{path.suffix}"
 
 
 def suffix_rows(rows, window):

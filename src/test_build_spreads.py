@@ -171,3 +171,37 @@ def test_lagging_keeps_every_symbol_on_a_day():
     out = bs.lag_one_session(frame, sessions)
     assert set(out["symbol"]) == {"A", "B", "C"}
     assert len(out) == 3
+
+
+# ------------------------------ the lag must not cross a window boundary
+
+def test_the_lag_does_not_reach_across_the_window_gap():
+    """Pooling handed 2024-01-05 a spread measured on 2012-12-28.
+
+    Eleven years stale, and every table charging trading costs read it.
+    """
+    sessions = [pd.Timestamp("2012-12-20"), pd.Timestamp("2012-12-28"),
+                pd.Timestamp("2024-01-05"), pd.Timestamp("2024-02-13")]
+    frame = pd.DataFrame({"date": sessions, "symbol": "A",
+                          "spread": [1e-4, 2e-4, 3e-4, 4e-4],
+                          "source": "roll", "estimated_from": sessions})
+    out = bs.lag_within_windows(frame, sessions, "both").set_index("date")
+    assert out.loc[pd.Timestamp("2012-12-28"), "estimated_from"] == sessions[0]
+    assert out.loc[pd.Timestamp("2024-02-13"), "estimated_from"] == sessions[2]
+    # The first day of each window has no predecessor inside its own window.
+    assert pd.Timestamp("2024-01-05") not in out.index
+    assert pd.Timestamp("2012-12-20") not in out.index
+
+
+def test_a_single_window_lags_exactly_as_before():
+    sessions = [pd.Timestamp("2005-01-03"), pd.Timestamp("2005-01-04")]
+    frame = pd.DataFrame({"date": sessions, "symbol": "A", "spread": [1e-4, 2e-4],
+                          "source": "roll", "estimated_from": sessions})
+    out = bs.lag_within_windows(frame, sessions, "paper")
+    assert list(out["date"]) == [sessions[1]]
+
+
+def test_the_spread_file_is_named_per_window(tmp_path):
+    assert bs.spreads_path(tmp_path, "paper").name == "spreads_daily.parquet"
+    assert bs.spreads_path(tmp_path, "update").name == \
+        "spreads_daily_update_window.parquet"

@@ -242,7 +242,7 @@ def main(argv=None):
 
     import build_spreads
 
-    spreads_all = build_spreads.load_spreads(data_dir)
+    spreads_all = build_spreads.load_spreads(data_dir, args.window)
     characteristics_all = bc.load_characteristics(data_dir)
 
     lasso_days, ar3_days, target_counts = [], [], []
@@ -285,7 +285,7 @@ def main(argv=None):
     rows = summarize(lasso_days, ar3_days)
     exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME,
                               exhibits.suffix_rows(rows, args.window))
-    (output_dir / "table_trade_frequency.tex").write_text(
+    (output_dir / exhibits.windowed_name("table_trade_frequency.tex", args.window)).write_text(
         latex_table(rows, len(lasso_days), float(np.mean(target_counts))))
     print(f"{len(lasso_days)} days; wrote estimates and table to {output_dir}")
 

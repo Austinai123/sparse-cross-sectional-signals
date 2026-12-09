@@ -148,16 +148,30 @@ def plot_coverage(stats, path):
     return path
 
 
-def main():
-    """Build the coverage figure from whatever days are on disk."""
-    dates = available_panel_dates()
+def main(argv=None):
+    """Build the coverage figure for one sample window."""
+    import argparse
+
+    import exhibits
+
+    parser = argparse.ArgumentParser(description=__doc__.split(chr(10) + chr(10))[0])
+    exhibits.add_window_argument(parser)
+    args = parser.parse_args(argv)
+
+    # `available_panel_dates` globs the disk, so without this the figure mixes
+    # the paper's sample with the update window and describes neither.
+    dates = exhibits.select_window(available_panel_dates(), args.window)
     if not dates:
         raise SystemExit(
-            "No panel days found. Run build_minute_panel.py for some dates first."
+            f"No panel days in the {args.window} window. Run "
+            "build_minute_panel.py for some dates first."
         )
+    print(exhibits.describe_window(args.window, dates))
 
     stats = daily_coverage_stats(load_coverage(dates))
-    path = plot_coverage(stats, OUTPUT_DIR / "figure_coverage.png")
+    path = plot_coverage(
+        stats,
+        OUTPUT_DIR / exhibits.windowed_name("figure_coverage.png", args.window))
 
     print(f"{len(stats)} trading days plotted")
     print(stats.describe().round(1).to_string())

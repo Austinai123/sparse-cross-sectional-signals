@@ -135,8 +135,16 @@ class _Session:
 
 
 def _pull_in_chunks(build_query, date_col, start_date, end_date, months,
-                    wrds_username, db):
-    """Run `build_query(low, high)` for each window and concatenate the rows."""
+                    wrds_username, db, transform=None):
+    """Run `build_query(low, high)` for each window and concatenate the rows.
+
+    `transform` is applied to each window *before* the windows are joined.
+    That matters for the link table: it is the whole CRSP cross-section, so a
+    multi-year pull runs to tens of millions of rows, and a `.astype(str)` over
+    the concatenated frame materialises that many Python string objects at
+    once. Doing the same work per window keeps peak memory to one window's
+    worth. A full-span link pull died here with a MemoryError at 26.1M rows.
+    """
     session = _Session(wrds_username, db)
     frames = []
     try:
@@ -145,6 +153,8 @@ def _pull_in_chunks(build_query, date_col, start_date, end_date, months,
             frame = session.raw_sql(build_query(low, high), date_cols=[date_col])
             print(f"  window {number}/{len(windows)} "
                   f"{low.date()} to {high.date()}: {len(frame):,} rows")
+            if transform is not None and not frame.empty:
+                frame = transform(frame)
             frames.append(frame)
     finally:
         session.close()
@@ -230,10 +240,22 @@ def pull_taq_crsp_link(
     pandas.DataFrame
         Columns date, sym_root, sym_suffix, permno, ticker, match_lvl.
     """
-    df = _pull_in_chunks(
+    return _pull_in_chunks(
         build_link_query, "date", start_date, end_date, chunk_months,
-        wrds_username, db,
+        wrds_username, db, transform=_clean_link_symbols,
     )
+
+
+def _clean_link_symbols(df):
+    """Normalise one window of the link table: int permno and a TAQ `symbol`.
+
+    TAQ writes a root and an optional suffix; the paper's symbol is the two
+    joined and trimmed, so a stock with no suffix keeps its bare root. The
+    `fillna("")` before the join is load-bearing -- in pandas `"IBM" + " " +
+    NaN` is NaN, and most stocks have no suffix, so without it the majority of
+    symbols would come back missing rather than merely untidy.
+    """
+    df = df.copy()
     df["permno"] = df["permno"].astype("int64")
     df["sym_root"] = df["sym_root"].fillna("").astype(str).str.strip()
     df["sym_suffix"] = df["sym_suffix"].fillna("").astype(str).str.strip()
@@ -261,21 +283,49 @@ def load_taq_crsp_link(data_dir=DATA_DIR):
     return pd.read_parquet(taq_crsp_link_path(data_dir))
 
 
-def main():
+def main(argv=None):
     """Pull both tables and write them to DATA_DIR.
 
     Each pull opens and closes its own connection: a pull that had to reconnect
     leaves any shared connection object dead.
     """
-    for name, puller, path in [
-        ("CRSP daily", pull_crsp_daily, crsp_daily_path()),
-        ("CRSP-TAQ link", pull_taq_crsp_link, taq_crsp_link_path()),
-    ]:
-        print(f"Pulling {name} ...")
-        df = puller()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__.split(chr(10) + chr(10))[0])
+    parser.add_argument(
+        "--start-date", default=START_DATE,
+        help="first date to pull (default: settings.START_DATE)")
+    parser.add_argument(
+        "--end-date", default=END_DATE,
+        help="last date to pull. The link table is the whole CRSP "
+             "cross-section, so a full 2005-2025 span is tens of millions of "
+             "rows; narrow this to the days you actually analyse")
+    parser.add_argument(
+        "--only", choices=["daily", "link"], default=None,
+        help="pull just one of the two tables, so a failure in the second "
+             "does not mean re-pulling the first")
+    args = parser.parse_args(argv)
+
+    start = pd.Timestamp(args.start_date)
+    end = pd.Timestamp(args.end_date)
+
+    tables = [
+        ("daily", "CRSP daily", pull_crsp_daily, crsp_daily_path()),
+        ("link", "CRSP-TAQ link", pull_taq_crsp_link, taq_crsp_link_path()),
+    ]
+    for key, name, puller, path in tables:
+        if args.only is not None and key != args.only:
+            print(f"Skipping {name} (--only {args.only})")
+            continue
+        print(f"Pulling {name} from {start.date()} to {end.date()} ...")
+        df = puller(start_date=start, end_date=end)
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_parquet(path, index=False)
         print(f"{name}: {len(df):,} rows written to {path}")
+        # Release the frame before the next table. Both pulls are large, and
+        # holding the first while the second accumulates is what pushed a
+        # full-span run into a MemoryError.
+        del df
 
 
 if __name__ == "__main__":

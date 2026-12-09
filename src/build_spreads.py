@@ -215,14 +215,48 @@ def lag_one_session(frame, sessions):
     return out[out["date"].notna()].reset_index(drop=True)
 
 
-def spreads_path(data_dir):
-    """Path of the cached spread file."""
-    return Path(data_dir) / SPREAD_DIR / SPREADS_FILENAME
+def lag_within_windows(frame, sessions, window):
+    """Lag by one session, never across a gap between sample windows.
+
+    `lag_one_session` walks whatever days it is given, so pooling the paper
+    sample with the update window hands the first update day a spread measured
+    on the last paper day -- 2012-12-28 applied to 2024-01-05, eleven years
+    stale. Lagging each window separately and then combining keeps the lag
+    inside a sample, at the cost of dropping the first day of each window
+    rather than only the first day overall.
+    """
+    if window != "both":
+        return lag_one_session(frame, sessions)
+
+    pieces = []
+    for name in ("paper", "update"):
+        days = exhibits.select_window(sessions, name, quiet=True)
+        if not days:
+            continue
+        part = frame[frame["date"].isin(days)]
+        if part.empty:
+            continue
+        pieces.append(lag_one_session(part, days))
+    if not pieces:
+        return frame.iloc[0:0]
+    return pd.concat(pieces, ignore_index=True).sort_values(
+        ["date", "symbol"], ignore_index=True)
 
 
-def load_spreads(data_dir):
+def spreads_path(data_dir, window="paper"):
+    """Path of the cached spread file for one sample window.
+
+    The window is in the filename so that building the update window cannot
+    overwrite the paper window's costs. Every table that charges trading costs
+    reads this file, so an overwrite here would quietly change four exhibits.
+    """
+    return (Path(data_dir) / SPREAD_DIR
+            / exhibits.windowed_name(SPREADS_FILENAME, window))
+
+
+def load_spreads(data_dir, window="paper"):
     """Read the cached per-stock-day spreads for use by the exhibits."""
-    path = spreads_path(data_dir)
+    path = spreads_path(data_dir, window)
     if not path.exists():
         raise SystemExit(
             f"no spread file at {path}; run `python src/build_spreads.py` first")
@@ -231,14 +265,14 @@ def load_spreads(data_dir):
     return frame
 
 
-def describe_source(data_dir):
+def describe_source(data_dir, window="paper"):
     """A caption sentence naming the spread estimator actually used.
 
     Exhibits call this so the LaTeX they emit always states the trading-cost
     assumption, including the Roll fallback rate when that is what ran.
     """
     try:
-        frame = load_spreads(data_dir)
+        frame = load_spreads(data_dir, window)
     except SystemExit:
         return ""
     kinds = frame["source"].value_counts()
@@ -306,13 +340,13 @@ def main(argv=None):
     out = pd.concat(frames, ignore_index=True)
     if not args.same_day:
         sessions = [pd.Timestamp(p.stem.removeprefix("returns_")) for p in files]
-        out = lag_one_session(out, sessions)
+        out = lag_within_windows(out, sessions, args.window)
         if out.empty:
             raise SystemExit(
                 "lagging by one session left no spreads; at least two trading "
                 "days of minute panels are needed (or pass --same-day)")
 
-    path = spreads_path(data_dir)
+    path = spreads_path(data_dir, args.window)
     path.parent.mkdir(parents=True, exist_ok=True)
     out.to_parquet(path, index=False)
     counts = out["source"].value_counts().to_dict()

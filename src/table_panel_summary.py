@@ -77,20 +77,32 @@ def write_latex_table(df, path, caption, label, float_format="{:,.2f}".format):
     return path
 
 
-def main():
-    """Build both summary tables from whatever days are on disk."""
-    dates = available_panel_dates()
+def main(argv=None):
+    """Build both summary tables for one sample window."""
+    import argparse
+
+    import exhibits
+
+    parser = argparse.ArgumentParser(description=__doc__.split(chr(10) + chr(10))[0])
+    exhibits.add_window_argument(parser)
+    args = parser.parse_args(argv)
+
+    # The summary is reported by year, so pooling does not merely blur it: it
+    # appends 2024 rows to a table captioned as the paper's sample.
+    dates = exhibits.select_window(available_panel_dates(), args.window)
     if not dates:
         raise SystemExit(
-            "No panel days found. Run build_minute_panel.py for some dates first."
+            f"No panel days in the {args.window} window. Run "
+            "build_minute_panel.py for some dates first."
         )
+    print(exhibits.describe_window(args.window, dates))
 
     coverage = load_coverage(dates)
     summary = summarise_by_year(coverage)
 
     write_latex_table(
         summary,
-        OUTPUT_DIR / "table_panel_summary.tex",
+        OUTPUT_DIR / exhibits.windowed_name("table_panel_summary.tex", args.window),
         caption=(
             "One-minute return panel, by year. "
             "\\emph{Stocks/day} is the average number of NYSE stocks "

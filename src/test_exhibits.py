@@ -151,3 +151,92 @@ def test_the_window_flag_defaults_to_the_paper_sample():
     exhibits.add_window_argument(parser)
     assert parser.parse_args([]).window == "paper"
     assert parser.parse_args(["--window", "update"]).window == "update"
+
+
+# ------------------------------- windows are bounded on both sides
+
+def test_a_day_before_the_paper_sample_is_in_no_window():
+    """`update` was the complement of the paper range, so it caught 2004 too.
+
+    The complement of a range is unbounded on both sides, and every caption
+    calls this window "the 2024 update window", so a stray earlier day was
+    being pooled into an out-of-sample claim.
+    """
+    stray = pd.Timestamp("2004-11-15")
+    assert exhibits.select_window([stray], "paper", quiet=True) == []
+    assert exhibits.select_window([stray], "update", quiet=True) == []
+    assert exhibits.select_window([stray], "both", quiet=True) == []
+
+
+def test_a_day_between_the_windows_is_in_no_window():
+    gap = pd.Timestamp("2018-03-01")
+    assert exhibits.select_window([gap], "update", quiet=True) == []
+    assert exhibits.select_window([gap], "both", quiet=True) == []
+
+
+def test_both_keeps_only_days_in_a_named_window():
+    days = [pd.Timestamp("2004-11-15"), pd.Timestamp("2010-06-01"),
+            pd.Timestamp("2018-03-01"), pd.Timestamp("2024-01-05")]
+    assert exhibits.select_window(days, "both", quiet=True) == [days[1], days[3]]
+
+
+def test_excluded_days_are_reported(capsys):
+    """Silently dropping a day is the failure mode this guards against."""
+    exhibits.select_window([pd.Timestamp("2018-03-01")], "paper")
+    assert "fall outside the paper window" in capsys.readouterr().out
+
+
+# ------------------------------------------- per-window output filenames
+
+def test_windowed_name_leaves_the_paper_window_alone():
+    assert exhibits.windowed_name("table_strategy.tex", "paper") == "table_strategy.tex"
+
+
+def test_windowed_name_separates_the_other_windows():
+    assert exhibits.windowed_name("table_strategy.tex", "update") == \
+        "table_strategy_update_window.tex"
+    assert exhibits.windowed_name("spreads_daily.parquet", "both") == \
+        "spreads_daily_pooled.parquet"
+
+
+def test_window_bounds_rejects_the_pooled_pseudo_window():
+    with pytest.raises(ValueError, match="no bounds for window"):
+        exhibits.window_bounds("both")
+
+
+# ------------------------------- the update window is listed, not drawn
+
+def test_the_update_window_days_are_the_committed_list():
+    """A seeded draw cannot reproduce them, so they are pinned.
+
+    `panel_dates` consumes one RNG across months in order, so the days it
+    returns for a month depend on how many months precede it in the requested
+    range: asking for 2024 alone and asking for 2005-2025 give different 2024
+    days. Listing them is what makes the window reproducible.
+    """
+    from settings import UPDATE_PANEL_DATES
+    from trading_calendar import panel_dates
+
+    days = panel_dates(window="update")
+    assert [d.strftime("%Y-%m-%d") for d in days] == list(UPDATE_PANEL_DATES)
+    assert all(exhibits.in_window(days, "update"))
+
+
+def test_the_draw_is_range_dependent_which_is_why_update_is_listed():
+    """Pins the hazard itself, so a future change to the draw is noticed."""
+    import pandas as pd
+    from trading_calendar import panel_dates
+
+    full = panel_dates(start_date=pd.Timestamp("2005-01-01"),
+                       end_date=pd.Timestamp("2025-12-31"))
+    only = panel_dates(start_date=pd.Timestamp("2024-01-01"),
+                       end_date=pd.Timestamp("2024-12-31"))
+    full_2024 = [d for d in full if d.year == 2024]
+    assert full_2024 != only
+
+
+def test_an_unknown_panel_window_is_rejected():
+    from trading_calendar import panel_dates
+
+    with pytest.raises(ValueError, match="unknown window"):
+        panel_dates(window="whatever")

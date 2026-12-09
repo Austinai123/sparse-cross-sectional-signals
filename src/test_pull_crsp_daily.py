@@ -125,3 +125,77 @@ def test_close_survives_a_dead_connection():
     session = pcd._Session("", DeadDB())
     session.owns_db = True
     session.close()  # must not raise
+
+
+# ------------------------------------------ chunk-wise link normalisation
+
+def test_clean_link_symbols_joins_root_and_suffix():
+    frame = pd.DataFrame({"permno": [1.0, 2.0],
+                          "sym_root": ["IBM", "BRK"],
+                          "sym_suffix": [None, "B"]})
+    out = pcd._clean_link_symbols(frame)
+    assert list(out["symbol"]) == ["IBM", "BRK B"]
+    assert out["permno"].dtype == "int64"
+
+
+def test_a_missing_suffix_does_not_erase_the_symbol():
+    """`"IBM" + " " + NaN` is NaN in pandas, and most stocks have no suffix.
+
+    Without the fillna the majority of symbols would come back missing, which
+    would silently empty the universe rather than fail loudly.
+    """
+    frame = pd.DataFrame({"permno": [1.0], "sym_root": ["IBM"],
+                          "sym_suffix": [float("nan")]})
+    assert pcd._clean_link_symbols(frame)["symbol"].iloc[0] == "IBM"
+
+
+def test_clean_link_symbols_does_not_mutate_its_input():
+    frame = pd.DataFrame({"permno": [1.0], "sym_root": ["IBM"],
+                          "sym_suffix": [None]})
+    before = frame.copy()
+    pcd._clean_link_symbols(frame)
+    pd.testing.assert_frame_equal(frame, before)
+
+
+def test_the_transform_runs_per_window_not_on_the_joined_frame():
+    """Peak memory is one window, which is why the full-span pull died.
+
+    Recorded by counting calls: one per non-empty window, not one overall.
+    """
+    windows = []
+
+    def fake_sql(query, date_cols=None):
+        n = len(windows)
+        windows.append(query)
+        if n == 1:                       # one empty window in the middle
+            return pd.DataFrame({"date": [], "permno": [], "sym_root": [],
+                                 "sym_suffix": []})
+        return pd.DataFrame({"date": [pd.Timestamp("2005-01-03")],
+                             "permno": [1.0], "sym_root": ["IBM"],
+                             "sym_suffix": [None]})
+
+    calls = []
+
+    def counting_transform(frame):
+        calls.append(len(frame))
+        return pcd._clean_link_symbols(frame)
+
+    class FakeSession:
+        raw_sql = staticmethod(fake_sql)
+
+        def close(self):
+            pass
+
+    original = pcd._Session
+    pcd._Session = lambda *a, **k: FakeSession()
+    try:
+        out = pcd._pull_in_chunks(
+            lambda low, high: f"{low:%Y-%m-%d}", "date",
+            pd.Timestamp("2005-01-01"), pd.Timestamp("2005-09-30"), 3,
+            "user", None, transform=counting_transform)
+    finally:
+        pcd._Session = original
+
+    assert len(windows) == 3
+    assert calls == [1, 1]               # the empty window is not transformed
+    assert list(out["symbol"]) == ["IBM", "IBM"]

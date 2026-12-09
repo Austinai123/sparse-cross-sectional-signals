@@ -545,7 +545,7 @@ def main(argv=None):
     import pull_factors
 
     factors = pull_factors.load_factors(data_dir)
-    spreads_all = build_spreads.load_spreads(data_dir)
+    spreads_all = build_spreads.load_spreads(data_dir, args.window)
 
     records = []
     files = sorted((data_dir / "lasso").glob("forecasts_*.parquet"))
@@ -605,12 +605,13 @@ def main(argv=None):
     rows = summarize(daily, factors)
     exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME,
                               exhibits.suffix_rows(rows, args.window))
-    note = build_spreads.describe_source(data_dir)
+    note = build_spreads.describe_source(data_dir, args.window)
     trade_note = trade_rate_note(daily, spreads_all)
     print(trade_note.replace("\\%", "%"))
-    (output_dir / "table_strategy.tex").write_text(
+    (output_dir / exhibits.windowed_name("table_strategy.tex", args.window)).write_text(
         latex_table(rows, len(daily), note, trade_note))
-    daily.to_csv(output_dir / "strategy_daily_returns.csv")
+    daily.to_csv(output_dir / exhibits.windowed_name(
+        "strategy_daily_returns.csv", args.window))
     print(f"{len(daily)} days; wrote estimates and table to {output_dir}")
 
 

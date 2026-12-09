@@ -261,7 +261,7 @@ def main(argv=None):
     estimates, n_days, n_stock_days = summarize(stat_rows)
     update_estimates(output_dir / "replication_estimates.csv",
                      exhibits.suffix_rows(estimates, args.window))
-    (output_dir / "table_oos_fit.tex").write_text(latex_table(estimates, n_days, n_stock_days))
+    (output_dir / exhibits.windowed_name("table_oos_fit.tex", args.window)).write_text(latex_table(estimates, n_days, n_stock_days))
     print(f"{n_stock_days} stock-days over {n_days} days; wrote estimates and table to {output_dir}")
 
 

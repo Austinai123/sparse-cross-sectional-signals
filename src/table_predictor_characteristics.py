@@ -425,7 +425,7 @@ def main(argv=None):
           f"{counts['predictors']:,} predictor clusters")
     exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME,
                               exhibits.suffix_rows(rows, args.window))
-    (output_dir / "table_predictor_characteristics.tex").write_text(
+    (output_dir / exhibits.windowed_name("table_predictor_characteristics.tex", args.window)).write_text(
         latex_table(rows, counts))
     print(f"{len(pairs):,} pairs over {pairs['date'].nunique()} days; "
           f"wrote estimates and table to {output_dir}")

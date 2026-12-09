@@ -87,7 +87,8 @@ def trading_days(start_date, end_date, calendar_name=EXCHANGE_CALENDAR):
     return pd.Series(pd.DatetimeIndex(schedule.index).normalize())
 
 
-def panel_dates(frequency=None, start_date=None, end_date=None, seed=None):
+def panel_dates(frequency=None, start_date=None, end_date=None, seed=None,
+                window=None):
     """Trading days the minute panel is built for.
 
     Derived from the exchange calendar rather than from any pulled data, so the
@@ -103,6 +104,13 @@ def panel_dates(frequency=None, start_date=None, end_date=None, seed=None):
         Default to the paper's sample window.
     seed : int, optional
         Seed for the within-month draw. Defaults to PANEL_SAMPLE_SEED.
+    window : {'paper', 'update'}, optional
+        'update' returns the committed list of update-window days instead of
+        drawing any. Note the draw below is *range-dependent*: one RNG is
+        consumed across months in order, so the days returned for a given
+        month depend on how many months precede it in the requested range.
+        The paper's 96 days are stable only because the default bounds never
+        change.
 
     Returns
     -------
@@ -115,6 +123,15 @@ def panel_dates(frequency=None, start_date=None, end_date=None, seed=None):
     turn-of-the-month days, which carry a well-documented return and volume
     anomaly, and any statistic computed on the sample would inherit it.
     """
+    if window == "update":
+        # Listed rather than drawn; see UPDATE_PANEL_DATES in settings.py for
+        # why a seeded draw cannot reproduce this window.
+        from settings import UPDATE_PANEL_DATES
+
+        return [pd.Timestamp(day) for day in UPDATE_PANEL_DATES]
+    if window not in ("paper", None):
+        raise ValueError(f"unknown window {window!r}; use 'paper' or 'update'")
+
     frequency = PANEL_FREQUENCY if frequency is None else frequency
     start_date = PAPER_START_DATE if start_date is None else start_date
     end_date = PAPER_END_DATE if end_date is None else end_date
