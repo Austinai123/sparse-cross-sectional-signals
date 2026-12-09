@@ -1,0 +1,290 @@
+"""
+Table VII: change in the LASSO's selection rate around news about a company.
+
+Section 5.2 of the paper. For each novel revenue news event about stock n0 at
+minute t, count how many of the day's target stocks the LASSO uses n0 to
+forecast in each minute t + h, h = -30, ..., 30. Then regress that count on
+dummies for buckets of event time, with h = 0 as the omitted reference, and
+cluster standard errors by year. A positive coefficient for -10 <= h < 0 means
+n0 is selected more often in the ten minutes before its news than at the news.
+
+Inputs: the news events (`build_news_events.py`) and the LASSO output for the
+sampled days (`run_lasso_day.py`): `forecasts_YYYYMMDD.parquet`, one row per
+target and minute, and `selected_YYYYMMDD.parquet`, one row per selected
+predictor. Events are kept only on days with LASSO output, in the paper's
+sample (2005-2012).
+
+Choices the paper leaves open, or that our smaller design forces:
+
+ - Units. The paper's dependent variable is a count out of 250 targets. We
+   forecast fewer targets, so we count the share of targets that select n0
+   and multiply by 250. A coefficient then reads as in the paper: extra
+   selections per minute out of 250 forecasts.
+ - The event stock as its own target. If n0 is one of the day's targets, its
+   own lags are excluded: the question is whether *other* stocks' forecasts
+   use n0. Its own forecasts are left out of the denominator too.
+ - Several lags of n0 in one forecast count once: the paper counts forecasts
+   that use n0, not coefficients.
+ - Minutes with no forecasts (before 10:04 or after the close) are dropped, so
+   events near the open or close contribute fewer than 61 minutes, as in the
+   paper.
+ - Clustering by year needs at least two years; with one (a demo run), the
+   standard errors fall back to heteroskedasticity-robust, and the output says so.
+
+Outputs: `_data/news_selection_panel.parquet` (one row per event and minute),
+`_output/table_news.tex`, and the Table VII rows of
+`_output/replication_estimates.csv` that `test_replication.py` reads.
+"""
+
+import argparse
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+
+import paper_values as pv
+from build_news_events import load_news_events
+from settings import PAPER_END_DATE, PAPER_START_DATE, config
+
+DATA_DIR = Path(config("DATA_DIR"))
+OUTPUT_DIR = Path(config("OUTPUT_DIR"))
+
+HORIZON = 30
+PAPER_TARGETS = pv.SAMPLE["targets_per_day"]  # 250
+
+# Buckets of event time, named as in paper_values.py; h = 0 is the reference.
+FINE = {
+    "-30<=h<-20": (-30, -21), "-20<=h<-10": (-20, -11), "-10<=h<0": (-10, -1),
+    "10>=h>0": (1, 10), "20>=h>10": (11, 20), "30>=h>20": (21, 30),
+}
+COARSE = {"-30<=h<0": (-30, -1), "30>=h>0": (1, 30)}
+PAPER = {
+    ("scheduled", "fine"): pv.TABLE_VII_SCHEDULED_FINE,
+    ("unscheduled", "fine"): pv.TABLE_VII_UNSCHEDULED_FINE,
+    ("scheduled", "coarse"): pv.TABLE_VII_COARSE["scheduled"],
+    ("unscheduled", "coarse"): pv.TABLE_VII_COARSE["unscheduled"],
+}
+
+PANEL_COLUMNS = ["accession", "permno", "symbol", "kind", "date", "year", "h",
+                 "selections", "targets", "y"]
+
+
+# --------------------------------------------------------------------------
+# Counting selections around each event
+# --------------------------------------------------------------------------
+
+
+def selection_counts(selected):
+    """Number of distinct targets that use each predictor in each minute,
+    leaving out targets that select their own lags."""
+    other = selected[selected["symbol"] != selected["predictor"]]
+    counts = other.groupby(["minute", "predictor"])["symbol"].nunique()
+    return counts.rename("selections")
+
+
+def event_minutes(events, horizon=HORIZON):
+    """One row per event and event time h, with the minute t + h."""
+    h = pd.DataFrame({"h": np.arange(-horizon, horizon + 1)})
+    out = events.merge(h, how="cross")
+    out["minute"] = out["event_minute"] + pd.to_timedelta(out["h"], unit="min")
+    return out
+
+
+def day_panel(events, forecasts, selected, horizon=HORIZON):
+    """Selections of each event stock around its event, for one day."""
+    rows = event_minutes(events, horizon)
+    targets = forecasts.groupby("minute")["symbol"].nunique().rename("all_targets")
+    rows = rows.merge(targets, left_on="minute", right_index=True, how="inner")
+
+    # The event stock's own forecasts, if it is a target, leave the denominator.
+    own = forecasts[["minute", "symbol"]].drop_duplicates().assign(own_target=1)
+    rows = rows.merge(own, on=["minute", "symbol"], how="left")
+    rows["targets"] = rows["all_targets"] - rows["own_target"].fillna(0).astype(int)
+
+    counts = selection_counts(selected).reset_index()
+    rows = rows.merge(counts, left_on=["minute", "symbol"],
+                      right_on=["minute", "predictor"], how="left")
+    rows["selections"] = rows["selections"].fillna(0).astype(int)
+    rows = rows[rows["targets"] > 0].copy()
+    rows["y"] = PAPER_TARGETS * rows["selections"] / rows["targets"]
+    rows["year"] = rows["date"].dt.year
+    return rows[PANEL_COLUMNS]
+
+
+def lasso_paths(date, lasso_dir):
+    stamp = pd.Timestamp(date).strftime("%Y%m%d")
+    folder = Path(lasso_dir)
+    return folder / f"forecasts_{stamp}.parquet", folder / f"selected_{stamp}.parquet"
+
+
+def build_panel(events, lasso_dir):
+    """Stack day panels for every event day that has LASSO output.
+
+    Returns (panel, days_used, days_missing)."""
+    frames, used, missing = [], [], []
+    for date, day_events in events.groupby("date"):
+        fc_path, sel_path = lasso_paths(date, lasso_dir)
+        if not (fc_path.exists() and sel_path.exists()):
+            missing.append(date)
+            continue
+        frames.append(day_panel(day_events, pd.read_parquet(fc_path),
+                                pd.read_parquet(sel_path)))
+        used.append(date)
+    panel = (pd.concat(frames, ignore_index=True) if frames
+             else pd.DataFrame(columns=PANEL_COLUMNS))
+    return panel, used, missing
+
+
+# --------------------------------------------------------------------------
+# Regression
+# --------------------------------------------------------------------------
+
+
+def bucket_dummies(h, buckets):
+    """One 0/1 column per bucket; h = 0 is in none of them (the reference)."""
+    return pd.DataFrame(
+        {name: ((h >= lo) & (h <= hi)).astype(float) for name, (lo, hi) in buckets.items()},
+        index=h.index,
+    )
+
+
+def regress(panel, buckets):
+    """OLS of y on bucket dummies, standard errors clustered by year.
+
+    Returns {bucket: (coef, se)} plus a dict of facts about the fit."""
+    X = sm.add_constant(bucket_dummies(panel["h"], buckets))
+    model = sm.OLS(panel["y"].astype(float), X)
+    n_years = panel["year"].nunique()
+    if n_years >= 2:
+        fit = model.fit(cov_type="cluster", cov_kwds={"groups": panel["year"].to_numpy()})
+        errors = "clustered by year"
+    else:
+        fit = model.fit(cov_type="HC1")
+        errors = "robust (one year only, cannot cluster by year)"
+    coefs = {name: (float(fit.params[name]), float(fit.bse[name])) for name in buckets}
+    info = {"n_events": panel["accession"].nunique(), "n_obs": len(panel),
+            "n_years": n_years, "errors": errors,
+            "h0_mean": float(fit.params["const"])}
+    return coefs, info
+
+
+def estimate_all(panel):
+    """Fine and coarse regressions for scheduled and unscheduled news."""
+    results = {}
+    for kind in ("scheduled", "unscheduled"):
+        part = panel[panel["kind"] == kind]
+        for spec, buckets in (("fine", FINE), ("coarse", COARSE)):
+            if part["accession"].nunique() < 2:
+                continue
+            results[(kind, spec)] = regress(part, buckets)
+    return results
+
+
+# --------------------------------------------------------------------------
+# Outputs
+# --------------------------------------------------------------------------
+
+
+def update_estimates(path, new_rows):
+    """Merge rows into replication_estimates.csv, replacing rows with the same
+    key. Same contract as `update_estimates` in table_oos_fit.py (#10); once
+    both are merged they can share one helper."""
+    columns = ["table", "row", "column", "estimate", "se"]
+    new = pd.DataFrame(new_rows, columns=columns)
+    path = Path(path)
+    if path.exists():
+        old = pd.read_csv(path)
+        keys = set(map(tuple, new[["table", "row", "column"]].to_numpy()))
+        keep = [tuple(k) not in keys for k in old[["table", "row", "column"]].to_numpy()]
+        new = pd.concat([old[keep], new], ignore_index=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new.to_csv(path, index=False)
+    return new
+
+
+def replication_rows(results):
+    """The Table VII keys test_replication.py reads: the -10 <= h < 0
+    coefficient for each kind of news."""
+    rows = []
+    for kind in ("unscheduled", "scheduled"):
+        if (kind, "fine") in results:
+            coef, se = results[(kind, "fine")][0]["-10<=h<0"]
+            rows.append(("VII", f"{kind}_pre10", "coef", coef, se))
+    return rows
+
+
+def _cell(value, se):
+    return f"{value:.3f} ({se:.3f})"
+
+
+def latex_table(results):
+    """Our coefficients next to the paper's, one row per bucket."""
+    lines = [
+        "\\begin{table}[htbp]", "\\centering", "\\small",
+        "\\begin{tabular}{llrr}", "\\hline",
+        "News & Event time & Paper & Ours \\\\", "\\hline",
+    ]
+    for kind in ("scheduled", "unscheduled"):
+        for spec, buckets in (("coarse", COARSE), ("fine", FINE)):
+            paper = PAPER[(kind, spec)]
+            ours = results.get((kind, spec), ({}, {}))[0]
+            for name in buckets:
+                p = _cell(*paper[name])
+                o = _cell(*ours[name]) if name in ours else "--"
+                label = "$" + name.replace("<=", "\\le ").replace(">=", "\\ge ") + "$"
+                lines.append(f"{kind.capitalize()} & {label} & {p} & {o} \\\\")
+        lines.append("\\hline")
+    notes = []
+    for (kind, spec), (_, info) in sorted(results.items()):
+        if spec == "fine":
+            notes.append(f"{kind}: {info['n_events']:,} events, {info['n_years']} years")
+    errors = next(iter(results.values()))[1]["errors"] if results else "clustered by year"
+    lines += [
+        "\\end{tabular}",
+        "\\caption{Change in the LASSO's selection rate around 8-K news, relative to "
+        "the minute of the filing ($h=0$), in selections per minute out of 250 "
+        f"forecasts. Standard errors in parentheses, {errors}. Paper: Ravenpack news "
+        "flashes, 2005--2012, 250 targets per minute. Ours: 8-K filings on the "
+        "sampled LASSO days; " + "; ".join(notes) + ".}",
+        "\\label{tab:news}", "\\end{table}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def news_panel_path(data_dir=DATA_DIR):
+    return Path(data_dir) / "news_selection_panel.parquet"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--lasso-dir", type=Path, default=DATA_DIR / "lasso")
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
+    args = parser.parse_args(argv)
+
+    events = load_news_events()
+    in_sample = events["date"].between(pd.Timestamp(PAPER_START_DATE),
+                                       pd.Timestamp(PAPER_END_DATE))
+    panel, used, missing = build_panel(events[in_sample], args.lasso_dir)
+    print(f"LASSO output found for {len(used)} event days "
+          f"({len(missing)} event days in 2005-2012 have none)")
+    if panel.empty:
+        print("No events on days with LASSO output; nothing to estimate.")
+        return
+    panel.to_parquet(news_panel_path(), index=False)
+
+    results = estimate_all(panel)
+    for (kind, spec), (coefs, info) in sorted(results.items()):
+        print(f"\n{kind}, {spec}: {info['n_events']:,} events, {info['errors']}")
+        for name, (coef, se) in coefs.items():
+            paper = PAPER[(kind, spec)][name]
+            print(f"  {name:>11}: {coef:7.3f} ({se:.3f})   paper {paper[0]:7.3f} ({paper[1]:.3f})")
+
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    (args.output_dir / "table_news.tex").write_text(latex_table(results))
+    update_estimates(args.output_dir / "replication_estimates.csv", replication_rows(results))
+    print(f"\nwritten to {args.output_dir}")
+
+
+if __name__ == "__main__":
+    main()
