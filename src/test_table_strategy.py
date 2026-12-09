@@ -302,3 +302,64 @@ def test_summarize_reports_days_per_sharpe_column():
     rows = {(r[1], r[2]): r[3] for r in ts.summarize(daily, factors)}
     assert rows[("n_days", "LASSO")] == 50
     assert rows[("n_days", "SP500")] == 40
+
+
+# ------------------------------------------- the first sampled day has no spread
+
+def _one_day_of_forecasts(date="2005-02-01", n_minutes=30):
+    """Two stocks with forecasts that are perfectly right, so a traded day pays."""
+    minutes = pd.date_range(f"{date} 09:35", periods=n_minutes, freq="min")
+    rng = np.random.default_rng(0)
+    rows = []
+    for symbol in ("A", "B"):
+        realized = rng.normal(0.0, 0.002, len(minutes))
+        for minute, r in zip(minutes, realized):
+            rows.append({"symbol": symbol, "minute": minute,
+                         "forecast": r, "realized": r})
+    return pd.DataFrame(rows)
+
+
+def _lagged_spreads():
+    """What `build_spreads` writes: the first sampled session is already gone."""
+    return pd.DataFrame({
+        "date": [pd.Timestamp("2005-02-01")] * 2,
+        "symbol": ["A", "B"],
+        "spread": [1e-4, 1e-4],
+        "source": ["roll"] * 2,
+        "estimated_from": [pd.Timestamp("2005-01-04")] * 2,
+    })
+
+
+def test_spreads_for_date_picks_out_the_day():
+    out = ts.spreads_for_date(_lagged_spreads(), pd.Timestamp("2005-02-01"))
+    assert list(out["symbol"]) == ["A", "B"]
+    assert list(out.columns) == ["symbol", "spread"]
+
+
+def test_the_first_sampled_day_has_no_spreads_to_trade_on():
+    """The day dropped by the one-session lag must come back empty, not partial."""
+    out = ts.spreads_for_date(_lagged_spreads(), pd.Timestamp("2005-01-04"))
+    assert out.empty
+
+
+def test_a_day_with_no_spreads_would_fabricate_a_flat_zero():
+    """Why `main` skips such a day rather than running it.
+
+    With no spread rows every spread is NaN, the `|f| > sprd` screen is False
+    everywhere, and the day returns a well-formed zero with no trades. That is
+    indistinguishable from a real flat day once it is in the Sharpe ratio, so
+    the guard in `main` is load-bearing, not defensive.
+    """
+    forecasts = _one_day_of_forecasts()
+    spreads = _lagged_spreads()
+
+    traded = ts.run_day(forecasts, ts.spreads_for_date(spreads, "2005-02-01"))
+    assert traded["trades"] > 0
+    assert traded["net_return"] > 0
+
+    empty = ts.run_day(forecasts, ts.spreads_for_date(spreads, "2005-01-04"))
+    assert empty["trades"] == 0
+    assert empty["net_return"] == 0.0
+    # Same minute count as the real day, which is exactly what makes it
+    # invisible downstream: only the absent spread rows give it away.
+    assert empty["n_minutes"] == traded["n_minutes"]

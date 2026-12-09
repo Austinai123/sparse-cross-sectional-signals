@@ -48,11 +48,20 @@ No look-ahead
 A spread estimated from a whole day's returns and then applied to that same
 day's trades would let the `|f| > sprd` screen peek at the future: the
 strategy would decline to trade exactly the stocks that turned out noisy.
-Every estimate here is therefore **lagged one trading session**. The `date`
-column is the day the spread *applies to*; the estimate behind it comes from
-the previous session, named in `estimated_from`. This matches the convention
-already used in `build_universe.py`, where the $5 screen uses the previous
-close. The first day of any sample has no prior session and is dropped.
+Every estimate here is therefore **lagged by one sampled session**. The
+`date` column is the day the spread *applies to*; the estimate behind it
+comes from the previous session *present in the panel*, named in
+`estimated_from`.
+
+That lag is not one calendar day. `PANEL_FREQUENCY` is `monthly`, so the
+panel holds one randomly drawn trading day per month and the preceding
+sampled session is roughly a month earlier. The screen therefore uses a
+spread that is stale by about twenty-one sessions. This removes the
+look-ahead, which is the point, but it is a weaker claim than a
+previous-close lag and exhibits should say so rather than imply the spread
+was measured next door to the trade. Run with `--same-day` to measure what
+the lag costs. The first sampled day has no prior session and is dropped;
+`table_strategy.py` skips that day rather than scoring it as a flat zero.
 
 Schema of `_data/spreads/spreads_daily.parquet`:
     date, symbol, spread, source, estimated_from
@@ -167,12 +176,19 @@ def crsp_quoted_spreads(crsp):
 
 
 def lag_one_session(frame, sessions):
-    """Move each day's estimate forward to the next trading session.
+    """Move each day's estimate forward to the next session in `sessions`.
 
-    The estimate measured on session `d` becomes the spread used on session
-    `d + 1`, so no trade is screened by information from its own day. The
-    first session in `sessions` has no predecessor and is dropped; the last
-    session's estimate has nothing to apply to and is dropped too.
+    The estimate measured on one session becomes the spread used on the next
+    session *that exists in the panel*, so no trade is screened by
+    information from its own day. The first session in `sessions` has no
+    predecessor and is dropped; the last session's estimate has nothing to
+    apply to and is dropped too.
+
+    "Next session" means next sampled session, not next calendar session.
+    Under the committed `PANEL_FREQUENCY = "monthly"` the panel holds one day
+    per month, so the spread applied to a day was measured about a month
+    before it. Callers that describe this to a reader should say stale, not
+    merely lagged.
 
     Parameters
     ----------
@@ -180,7 +196,8 @@ def lag_one_session(frame, sessions):
         Rows with `date` equal to the session the spread was measured on.
     sessions : sequence of pandas.Timestamp
         The trading days present, in order. Calendar arithmetic is not used,
-        so a weekend or holiday gap is handled by whatever days exist.
+        so a weekend, a holiday, or a month-long sampling gap is handled by
+        whatever days exist.
 
     Returns
     -------

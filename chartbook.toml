@@ -57,7 +57,7 @@ path = "./_data/factors/factors_daily.parquet"
 
 [dataframes.spreads_daily]
 name = "Per-stock-day bid-ask spreads"
-description = """The round-trip trading cost used by the forecast-implied strategies, in decimals. NOT the paper's TAQ quoted spread: we pull the trades tape only, so there are no quotes and no high/low. These are Roll (1984) effective spreads estimated from the minute return panel and then lagged one trading session, so the trading rule never sees the day it is screening. The date column is the session the spread applies to; estimated_from is the session it was measured on. Rows where the Roll covariance was non-negative fall back to a flat assumed spread and are labelled roll_fallback."""
+description = """The round-trip trading cost used by the forecast-implied strategies, in decimals. NOT the paper's TAQ quoted spread: we pull the trades tape only, so there are no quotes and no high/low. These are Roll (1984) effective spreads estimated from the minute return panel and then lagged by one sampled session, so the trading rule never sees the day it is screening. The date column is the session the spread applies to; estimated_from is the session it was measured on. The lag is one sampled day, not one calendar day: the panel holds one trading day per month, so the spread used on a day was measured about a month earlier and is stale as well as estimated. Rows where the Roll covariance was non-negative fall back to a flat assumed spread and are labelled roll_fallback."""
 sources = ["NYSE TAQ (WRDS)"]
 providers = ["NYSE", "WRDS"]
 access_types = ["Subscription", "Subscription"]

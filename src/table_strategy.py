@@ -402,7 +402,11 @@ def latex_table(rows, n_days, spread_note, trade_note=""):
         sharpe_rows,
         ["Strategy", "Sharpe (paper)", "ours (s.e.)", "95\\% interval", "days"],
         "Annualized Sharpe ratios of the forecast-implied strategies, net of trading "
-        f"costs, over {n_days} sampled days. {spread_note}{trade_note} Standard "
+        f"costs, over {n_days} sampled days. {spread_note}{trade_note} The spread "
+        "applied to a day was estimated on the previous day in the sample, which "
+        "under monthly sampling is about a month earlier, so it is stale as well "
+        "as estimated; a day with no prior sampled session is excluded rather "
+        "than scored flat. Standard "
         "errors are the Lo (2002) iid approximation, which is optimistic for a "
         "compounded minute-level strategy, so treat them as a lower bound on the "
         f"true uncertainty.{precision} Only the \\emph{{sign}} and the "
@@ -444,6 +448,23 @@ def latex_table(rows, n_days, spread_note, trade_note=""):
         "rescales $\\alpha$ but not the loadings or the Sharpe ratio.",
         "tab:strategy_alpha")
     return sharpe + "\n" + alpha
+
+
+def spreads_for_date(spreads_all, date):
+    """The `symbol`/`spread` rows a given trading day is allowed to use.
+
+    Empty when the lagged spread file has nothing for that day, which happens
+    for the first sampled session: `build_spreads.lag_one_session` drops it
+    because there is no earlier session to estimate from.
+
+    An empty result must not be handed to `run_day`. Nothing would fail: every
+    spread would map to NaN, `|f| > sprd` would be False for every stock, and
+    the day would come back as a well-formed flat zero with no trades -- a
+    fabricated observation sitting inside the Sharpe ratio and dragging the
+    reported trade rate down. `main` skips such a day instead.
+    """
+    rows = spreads_all[spreads_all["date"] == pd.Timestamp(date)]
+    return rows[["symbol", "spread"]].reset_index(drop=True)
 
 
 def trade_rate_note(daily, spreads):
@@ -511,7 +532,15 @@ def main(argv=None):
         forecasts["ar3"] = [ar3[s].get(m, np.nan)
                             for s, m in zip(forecasts["symbol"], forecasts["minute"])]
 
-        day_spreads = spreads_all[spreads_all["date"] == date][["symbol", "spread"]]
+        day_spreads = spreads_for_date(spreads_all, date)
+        if day_spreads.empty:
+            # Spreads are lagged a session, so the first sampled day has none.
+            # Running it anyway would not fail: every spread would be NaN, the
+            # |f| > sprd screen would be False everywhere, and the day would
+            # come back as a well-formed flat zero with no trades -- a
+            # fabricated observation inside the Sharpe ratio. Drop it instead.
+            print(f"{date.date()}: no lagged spread available; skipping this day")
+            continue
         lasso = run_day(forecasts, day_spreads, "forecast", vol_window=args.vol_window)
         ar3_day = run_day(forecasts, day_spreads, "ar3", vol_window=args.vol_window)
         records.append({"date": date, "n_targets": forecasts["symbol"].nunique(),
