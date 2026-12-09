@@ -34,17 +34,29 @@ def make_selected(pairs):
                         columns=["date", "symbol", "predictor", "lag"])
 
 
+def build_pairs_for_test(selected, characteristics, targets, candidates=None, **kw):
+    """`build_pairs` with the candidate set named, as `main` always names it.
+
+    The bare default warns deliberately, because taking candidates from the
+    characteristics table is the bug this signature exists to prevent; tests
+    should be explicit rather than ride the fallback.
+    """
+    if candidates is None:
+        candidates = list(characteristics["symbol"])
+    return tp.build_pairs(selected, characteristics, targets,
+                          candidates=candidates, **kw)
+
 # ------------------------------------------------------------ build_pairs
 
 def test_every_target_candidate_pair_gets_a_row():
-    pairs = tp.build_pairs(make_selected([("S00", "S03")]),
+    pairs = build_pairs_for_test(make_selected([("S00", "S03")]),
                            make_characteristics(), targets=["S00", "S01"])
     assert len(pairs) == 2 * len(SYMBOLS)
     assert set(pairs["target"]) == {"S00", "S01"}
 
 
 def test_ever_selected_marks_only_the_chosen_pairs():
-    pairs = tp.build_pairs(make_selected([("S00", "S03"), ("S01", "S05")]),
+    pairs = build_pairs_for_test(make_selected([("S00", "S03"), ("S01", "S05")]),
                            make_characteristics(), targets=["S00", "S01"])
     chosen = pairs[pairs[tp.DEPENDENT] == 1]
     assert set(zip(chosen["target"], chosen["predictor"])) == {("S00", "S03"),
@@ -55,27 +67,27 @@ def test_three_lags_of_one_stock_collapse_to_one_indicator():
     """The paper summarises all 3 lags into a single 'ever used' dummy."""
     selected = pd.DataFrame([(DAY, "S00", "S03", lag) for lag in (1, 2, 3)],
                             columns=["date", "symbol", "predictor", "lag"])
-    pairs = tp.build_pairs(selected, make_characteristics(), targets=["S00"])
+    pairs = build_pairs_for_test(selected, make_characteristics(), targets=["S00"])
     assert pairs[tp.DEPENDENT].sum() == 1
 
 
 def test_a_predictor_chosen_in_one_minute_counts_for_the_whole_day():
     selected = pd.DataFrame(
         [(DAY, "S00", "S03", 1)] * 5, columns=["date", "symbol", "predictor", "lag"])
-    pairs = tp.build_pairs(selected, make_characteristics(), targets=["S00"])
+    pairs = build_pairs_for_test(selected, make_characteristics(), targets=["S00"])
     assert pairs[tp.DEPENDENT].sum() == 1
 
 
 def test_a_target_that_selected_nothing_still_contributes_zeros():
     """Targets come from the forecast file, so an empty target is not dropped."""
-    pairs = tp.build_pairs(make_selected([("S00", "S03")]),
+    pairs = build_pairs_for_test(make_selected([("S00", "S03")]),
                            make_characteristics(), targets=["S00", "S01"])
     assert (pairs[pairs["target"] == "S01"][tp.DEPENDENT] == 0).all()
     assert len(pairs[pairs["target"] == "S01"]) == len(SYMBOLS)
 
 
 def test_same_industry_uses_three_digit_sic():
-    pairs = tp.build_pairs(make_selected([]), make_characteristics(),
+    pairs = build_pairs_for_test(make_selected([]), make_characteristics(),
                            targets=["S00"])
     same = pairs.set_index("predictor")["same_industry"]
     assert bool(same["S01"])     # 2011 and 2011 share 201
@@ -84,7 +96,7 @@ def test_same_industry_uses_three_digit_sic():
 
 def test_same_industry_separates_codes_that_two_digits_would_merge():
     characteristics = make_characteristics(siccd=[6021, 6099, 6082, 6021, 3714, 2011])
-    pairs = tp.build_pairs(make_selected([]), characteristics, targets=["S00"])
+    pairs = build_pairs_for_test(make_selected([]), characteristics, targets=["S00"])
     same = pairs.set_index("predictor")["same_industry"]
     assert bool(same["S03"])      # 6021 and 6021 -> 602
     assert not bool(same["S01"])  # 6099 -> 609, same 2-digit but not 3-digit
@@ -92,7 +104,7 @@ def test_same_industry_separates_codes_that_two_digits_would_merge():
 
 
 def test_a_stock_is_in_its_own_industry():
-    pairs = tp.build_pairs(make_selected([]), make_characteristics(),
+    pairs = build_pairs_for_test(make_selected([]), make_characteristics(),
                            targets=["S00"])
     assert bool(pairs.set_index("predictor")["same_industry"]["S00"])
 
@@ -100,7 +112,7 @@ def test_a_stock_is_in_its_own_industry():
 def test_missing_sic_gives_a_missing_same_industry():
     characteristics = make_characteristics()
     characteristics.loc[1, "siccd"] = None
-    pairs = tp.build_pairs(make_selected([]), characteristics, targets=["S00"])
+    pairs = build_pairs_for_test(make_selected([]), characteristics, targets=["S00"])
     assert pd.isna(pairs.set_index("predictor")["same_industry"]["S01"])
 
 
@@ -108,7 +120,7 @@ def test_a_candidate_with_missing_characteristics_keeps_its_row():
     characteristics = make_characteristics()
     characteristics["mktcap_high"] = characteristics["mktcap_high"].astype("boolean")
     characteristics.loc[2, "mktcap_high"] = pd.NA
-    pairs = tp.build_pairs(make_selected([("S00", "S02")]), characteristics,
+    pairs = build_pairs_for_test(make_selected([("S00", "S02")]), characteristics,
                            targets=["S00"])
     row = pairs[pairs["predictor"] == "S02"].iloc[0]
     assert row[tp.DEPENDENT] == 1       # the selection is not lost
@@ -230,9 +242,114 @@ def test_summarize_is_empty_when_nothing_is_identified():
 
 def test_latex_reports_the_paper_s_significant_industry_coefficient():
     pairs = with_all_regressors(planted_pairs())
-    out = tp.latex_table(tp.summarize(pairs), n_days=12, n_observations=len(pairs),
-                         selection_rate=0.3)
+    out = tp.latex_table(tp.summarize(pairs), tp.sample_counts(pairs))
     assert "-0.046" in out        # the paper's same-industry log-odds
     assert "1.15\\%" in out       # and its marginal effect
     assert "3-digit SIC" in out
     assert out.count("\\begin{table}") == 1
+
+
+# ------------------------------------------- candidates come from the panel
+
+def test_candidates_come_from_the_panel_not_the_characteristics_table():
+    """A stock with no minute data was never selectable and must not appear.
+
+    The characteristics table is built from `universe.parquet`, the CRSP
+    cross-section, which is strictly larger than any day's minute panel.
+    Pairs for the extra stocks are zero by construction.
+    """
+    characteristics = make_characteristics()          # S00..S05
+    panel_symbols = ["S00", "S01", "S02", "S03"]      # S04, S05 have no minute data
+    pairs = tp.build_pairs(make_selected([("S00", "S02")]), characteristics,
+                           targets=["S00"], candidates=panel_symbols)
+    assert set(pairs["predictor"]) == set(panel_symbols)
+    assert "S04" not in set(pairs["predictor"])
+    assert len(pairs) == 4
+
+
+def test_the_omitted_candidates_would_have_been_structural_zeros():
+    """Shows the bias the fix removes, rather than only asserting the fix."""
+    characteristics = make_characteristics()
+    selected = make_selected([("S00", "S02")])
+    panel_symbols = ["S00", "S01", "S02", "S03"]
+
+    narrow = tp.build_pairs(selected, characteristics, targets=["S00"],
+                            candidates=panel_symbols)
+    wide = tp.build_pairs(selected, characteristics, targets=["S00"],
+                          candidates=list(characteristics["symbol"]))
+    # The extra rows are all zeros, so they can only dilute the rate.
+    assert wide[tp.DEPENDENT].sum() == narrow[tp.DEPENDENT].sum()
+    assert wide[tp.DEPENDENT].mean() < narrow[tp.DEPENDENT].mean()
+
+
+def test_falling_back_to_the_characteristics_table_warns():
+    """The old behaviour is still reachable, but it cannot happen silently."""
+    with pytest.warns(RuntimeWarning, match="minute-panel"):
+        tp.build_pairs(make_selected([("S00", "S02")]), make_characteristics(),
+                       targets=["S00"])
+
+
+def test_duplicate_candidates_do_not_duplicate_pairs():
+    pairs = tp.build_pairs(make_selected([]), make_characteristics(),
+                           targets=["S00"], candidates=["S01", "S01", "S02"])
+    assert len(pairs) == 2
+
+
+# ------------------------------------------------------- the sample counts
+
+def test_sample_counts_report_the_cluster_dimensions():
+    pairs = with_all_regressors(planted_pairs())
+    counts = tp.sample_counts(pairs)
+    assert counts["pairs"] == len(pairs)
+    assert counts["days"] == pairs["date"].nunique()
+    assert counts["predictors"] == pairs["predictor"].nunique()
+    assert counts["target_days"] == pairs.groupby("date")["target"].nunique().sum()
+    assert 0.0 <= counts["selection_rate"] <= 1.0
+
+
+def test_the_caption_reports_the_cluster_counts_not_just_the_rows():
+    """The clusters are the binding constraint, so they have to be printed."""
+    pairs = with_all_regressors(planted_pairs())
+    counts = tp.sample_counts(pairs)
+    out = tp.latex_table(tp.summarize(pairs), counts)
+    assert f"{counts['days']} day clusters" in out
+    assert f"{counts['predictors']:,} predictor clusters" in out
+    assert "target-days" in out
+    assert "minute panel" in out
+
+
+# --------------------------------------------- targets with no live forecast
+
+def _forecast_frame(rows):
+    return pd.DataFrame(rows, columns=["symbol", "forecast"])
+
+
+def test_a_target_with_no_valid_forecast_is_dropped():
+    forecasts = _forecast_frame([("S00", 0.001), ("S00", np.nan),
+                                 ("S01", np.nan), ("S01", np.nan)])
+    targets, dropped = tp.usable_targets(forecasts)
+    assert list(targets) == ["S00"]
+    assert dropped == 1
+
+
+def test_a_target_with_one_valid_forecast_is_kept():
+    """One usable minute is enough: the LASSO did get a chance to select."""
+    forecasts = _forecast_frame([("S00", np.nan)] * 50 + [("S00", 0.0004)])
+    targets, dropped = tp.usable_targets(forecasts)
+    assert list(targets) == ["S00"]
+    assert dropped == 0
+
+
+def test_dropping_dead_targets_removes_only_zero_rows():
+    """The dropped rows cannot contain a selection, so the count is unchanged."""
+    characteristics = make_characteristics()
+    selected = make_selected([("S00", "S02")])
+    panel = ["S00", "S01", "S02", "S03"]
+    forecasts = _forecast_frame([("S00", 0.001), ("S01", np.nan)])
+    targets, dropped = tp.usable_targets(forecasts)
+    assert dropped == 1
+
+    kept = tp.build_pairs(selected, characteristics, targets, candidates=panel)
+    both = tp.build_pairs(selected, characteristics, ["S00", "S01"], candidates=panel)
+    assert kept[tp.DEPENDENT].sum() == both[tp.DEPENDENT].sum()
+    assert len(kept) < len(both)

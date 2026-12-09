@@ -70,7 +70,7 @@ REGRESSORS = ["mktcap_high", "volume_high", "volatility_high", "spread_low",
 DEPENDENT = "ever_selected"
 
 
-def build_pairs(selected, characteristics, targets, industry=None):
+def build_pairs(selected, characteristics, targets, industry=None, candidates=None):
     """One row per (target, candidate predictor) for a single day.
 
     Parameters
@@ -90,6 +90,18 @@ def build_pairs(selected, characteristics, targets, industry=None):
     industry : pandas.Series, optional
         Symbol -> industry code. Defaults to 3-digit SIC from
         `characteristics`.
+    candidates : sequence of str, optional
+        The stocks the LASSO could have selected from on this day, which is
+        the columns of that day's minute panel. This must not default to the
+        characteristics table: that is built from `universe.parquet`, the CRSP
+        cross-section, and a stock with no minute data was never a candidate
+        at all. Including those stocks would add rows that are zero by
+        construction, and they are not a random sample -- a stock absent from
+        the panel is typically small, thin and wide-spread, which is precisely
+        what the regressors measure, so the structural zeros would load onto
+        the coefficients and not merely the intercept. Defaults to the
+        characteristics index with a warning, which is wrong for real data and
+        exists only so a caller can build a pairs frame without a panel.
 
     Returns
     -------
@@ -104,7 +116,15 @@ def build_pairs(selected, characteristics, targets, industry=None):
     if industry is None:
         industry = pd.Series(bc.industry_code(characteristics).to_numpy(),
                              index=characteristics["symbol"])
-    candidates = list(flags.index)
+    if candidates is None:
+        warnings.warn(
+            "build_pairs got no candidate list and is falling back to the "
+            "characteristics table; pass the day's minute-panel columns, "
+            "because a stock with no minute data was never selectable",
+            RuntimeWarning, stacklevel=2)
+        candidates = list(flags.index)
+    else:
+        candidates = list(dict.fromkeys(candidates))
 
     frame = pd.DataFrame(
         [(t, p) for t in targets for p in candidates],
@@ -219,7 +239,40 @@ def summarize(pairs, regressors=REGRESSORS):
     return rows
 
 
-def latex_table(rows, n_days, n_observations, selection_rate):
+def usable_targets(forecasts):
+    """Targets with at least one finite forecast on the day.
+
+    A target the LASSO never produced a usable forecast for was not really a
+    target: it had no opportunity to select a predictor, so all of its rows
+    are zeros that carry no information about which stocks the LASSO prefers,
+    while still counting towards the pair total and diluting the selection
+    rate.
+
+    Returns the usable targets and how many were dropped, so the caller can
+    report the drop rather than let the sample shrink quietly.
+    """
+    usable = forecasts.dropna(subset=["forecast"])["symbol"].unique()
+    dropped = forecasts["symbol"].nunique() - len(usable)
+    return usable, dropped
+
+
+def sample_counts(pairs):
+    """The sample sizes a reader needs to judge the two-way clustered errors.
+
+    A logit on hundreds of thousands of rows looks precise until you notice the
+    clusters: the standard errors lean on the number of days and the number of
+    distinct predictors, not on the row count, and our day count is 96 against
+    the paper's 2,013. Reported so nobody reads our standard errors as if they
+    rested on the rows.
+    """
+    return {"pairs": len(pairs),
+            "target_days": int(pairs.groupby("date")["target"].nunique().sum()),
+            "days": int(pairs["date"].nunique()),
+            "predictors": int(pairs["predictor"].nunique()),
+            "selection_rate": float(pairs[DEPENDENT].mean())}
+
+
+def latex_table(rows, counts):
     """Compare our log-odds and marginal effects to the paper's, column by column."""
     ours = exhibits.estimate_lookup(rows)
     body = []
@@ -242,9 +295,17 @@ def latex_table(rows, n_days, n_observations, selection_rate):
         "parentheses are standard errors clustered by day and by predictor; square "
         "brackets are average marginal effects in percent. \\texttt{single} is a "
         "one-variable regression, \\texttt{joint} includes all five. Industries are "
-        f"3-digit SIC, as in the paper. Sample: {n_observations:,} target-predictor "
-        f"pairs over {n_days} days, of which {100 * selection_rate:.2f}\\% were ever "
-        "selected, against the paper's 547,750 pairs per day over 2,013 days. The "
+        f"3-digit SIC, as in the paper. Candidate predictors are the columns of "
+        "that day's minute panel, which is the set the LASSO could actually "
+        "select from; stocks in the CRSP universe with no minute data were never "
+        f"candidates and are excluded. Sample: {counts['pairs']:,} target-predictor "
+        f"pairs from {counts['target_days']:,} target-days over {counts['days']} "
+        f"days, of which {100 * counts['selection_rate']:.2f}\\% were ever "
+        "selected, against the paper's 547,750 pairs per day over 2,013 days (250 "
+        "targets against 2,191 candidates). The two-way clustered standard errors "
+        f"rest on {counts['days']} day clusters and {counts['predictors']:,} "
+        "predictor clusters, not on the pair count, which is the binding "
+        "constraint on precision here. The "
         "paper's one significant coefficient is \\texttt{same industry}, which is "
         "negative: the LASSO is less likely to pick a stock from the target's own "
         "industry, so it is not simply recovering the Hou (2007) intra-industry "
@@ -278,9 +339,29 @@ def main(argv=None):
         selected = pd.read_parquet(path)
         forecast_file = data_dir / "lasso" / f"forecasts_{stamp}.parquet"
         if forecast_file.exists():
-            targets = pd.read_parquet(forecast_file, columns=["symbol"])["symbol"].unique()
+            # A target the LASSO never produced a usable forecast for was
+            # never really a target: it cannot select a predictor, so every
+            # one of its rows is a zero that says nothing about which stocks
+            # the LASSO prefers. Keep only targets with at least one finite
+            # forecast on the day.
+            forecasts = pd.read_parquet(forecast_file, columns=["symbol", "forecast"])
+            targets, dropped = usable_targets(forecasts)
+            if dropped:
+                print(f"{date.date()}: dropped {dropped} target(s) with no valid "
+                      "forecast all day")
         else:
             targets = selected["symbol"].unique()
+        if len(targets) == 0:
+            print(f"{date.date()}: no target had a valid forecast, skipped")
+            continue
+
+        panel_file = data_dir / "minute_panel" / f"returns_{stamp}.parquet"
+        if not panel_file.exists():
+            raise SystemExit(
+                f"no minute panel at {panel_file}; the panel's columns are the "
+                "set of stocks the LASSO could have selected from, so the pairs "
+                "cannot be built without it")
+        candidates = pd.read_parquet(panel_file).columns
 
         day_characteristics = characteristics_all[characteristics_all["date"] == date]
         if day_characteristics.empty:
@@ -289,7 +370,8 @@ def main(argv=None):
         industry = pd.Series(
             bc.industry_code(day_characteristics, digits=args.sic_digits).to_numpy(),
             index=day_characteristics["symbol"])
-        pairs = build_pairs(selected, day_characteristics, targets, industry=industry)
+        pairs = build_pairs(selected, day_characteristics, targets,
+                            industry=industry, candidates=candidates)
         pairs["date"] = date
         frames.append(pairs)
         print(f"{date.date()}: {len(pairs):,} pairs, "
@@ -304,10 +386,20 @@ def main(argv=None):
         raise SystemExit(
             "the logit could not be identified; with few targets the dependent "
             "variable may never vary. Check the 'ever selected' rate printed above.")
+    counts = sample_counts(pairs)
+    # Plausibility check asked for in review: the paper's marginal effects
+    # divided by p(1-p) = 0.25 imply a candidate is ever selected in roughly
+    # 40-50% of target-day pairs. A rate far outside that band means the two
+    # logits are not describing comparable experiments, whatever the
+    # coefficients look like.
+    rate = 100 * counts["selection_rate"]
+    print(f"ever-selected rate {rate:.2f}% against the paper's implied 40-50%"
+          + ("" if 40.0 <= rate <= 50.0 else "  <-- OUTSIDE the implied band"))
+    print(f"{counts['target_days']:,} target-days, {counts['days']} day clusters, "
+          f"{counts['predictors']:,} predictor clusters")
     exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME, rows)
     (output_dir / "table_predictor_characteristics.tex").write_text(
-        latex_table(rows, pairs["date"].nunique(), len(pairs),
-                    float(pairs[DEPENDENT].mean())))
+        latex_table(rows, counts))
     print(f"{len(pairs):,} pairs over {pairs['date'].nunique()} days; "
           f"wrote estimates and table to {output_dir}")
 
