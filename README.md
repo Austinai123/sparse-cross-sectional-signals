@@ -55,6 +55,7 @@ That runs, in order:
 | `pull:crsp_daily` | CRSP daily stock file and the CRSP-TAQ symbol link | 3 min |
 | `pull:edgar_8k` | permno-to-CIK link, then every 8-K's acceptance time from SEC EDGAR | 1 hour the first time, seconds after |
 | `universe` | Applies the paper's sample screens, day by day | 1 min |
+| `news_events` | 8-Ks screened into the paper's news events (Table VII) | seconds |
 | `minute_panel` | TAQ trades to one-minute returns, one task per trading day | 45 s per day |
 | `panel_exhibits` | Summary tables and the coverage figure | seconds |
 | `run_pytest` | Unit tests and data validation | seconds |
@@ -181,6 +182,27 @@ overshoots the paper; the narrower screen lands on 2,015. We treat the count the
 paper reports as better evidence of its sample than our own reading of which
 security types it must have included. The screen is a single dict,
 `SECURITY_TYPE_FILTERS`, at the top of `src/build_universe.py`.
+
+**News events (Table VII).** The paper uses Ravenpack news flashes about a
+firm's revenues; we use 8-K filings, screened the same way in
+`src/build_news_events.py`. Scheduled news is item 2.02 (results of
+operations); unscheduled is 1.01, 1.02, 2.01, 2.05, 2.06, 7.01 and 8.01;
+other items are not revenue news and are dropped. This revenue screen is loose:
+it removes only about 20% of 8-Ks, because 7.01 and 8.01 are catch-alls that
+also carry dividends, investor presentations and conference notices, while the
+paper's finding is about unscheduled news on *revenues*. So each event also
+carries a `narrow` flag (unscheduled with 1.01, 1.02, 2.01, 2.05 or 2.06) and an
+`on_cycle` flag (a 2.02 filed 70 to 110 days after the stock's previous one,
+i.e. on its quarterly pattern), and Table VII is re-estimated on both subsets.
+Calling every 2.02 scheduled is a limitation: an off-cycle 2.02 (a restatement,
+a preliminary result) may not be. A filing is stale if its stock (permno) had
+another revenue-related 8-K in the previous 5 calendar days (5 x 24 hours) at
+any hour, and only filings from 10:04 to 15:59 are kept. What each screen removes is in
+`_data/news_event_attrition.parquet`. One caution for reading the results: a
+news flash can lag an unscheduled announcement by minutes, which is the paper's
+explanation for selections rising before h = 0, while an 8-K often lags the
+company's own press release, so with 8-Ks a rise before h = 0 can appear for
+scheduled news too.
 
 ## Caching
 
