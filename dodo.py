@@ -286,6 +286,22 @@ def task_trade_frequency_exhibits():
     }
 
 
+def task_predictor_characteristics_exhibits():
+    """Table VI: what the LASSO's selected predictors look like."""
+    return {
+        "actions": ["python ./src/table_predictor_characteristics.py"],
+        "targets": [OUTPUT_DIR / "table_predictor_characteristics.tex"],
+        "file_dep": [
+            "./src/table_predictor_characteristics.py",
+            "./src/build_characteristics.py",
+            "./src/exhibits.py",
+            "./src/paper_values.py",
+            DATA_DIR / "characteristics" / "characteristics_daily.parquet",
+        ],
+        "clean": True,
+    }
+
+
 def task_strategy_exhibits():
     """Table IV: forecast-implied strategy performance net of trading costs."""
     return {
