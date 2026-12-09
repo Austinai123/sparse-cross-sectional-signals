@@ -231,3 +231,74 @@ def test_summarize_puts_the_alpha_on_the_paper_s_scale():
                             "mom": rng.normal(scale=0.01, size=n)}, index=dates)
     rows = {(r[1], r[2]): r[3] for r in ts.summarize(daily, factors)}
     assert rows[("market", "alpha")] == pytest.approx(2.719, abs=0.5)
+
+
+# --------------------------------- precision diagnostics (review point 3-4)
+
+def test_sharpe_standard_error_is_large_on_a_short_sample():
+    """With ~96 days the Sharpe is barely distinguishable from zero."""
+    rng = np.random.default_rng(10)
+    excess = pd.Series(rng.normal(loc=1e-4, scale=1e-3, size=96))
+    se = ts.sharpe_standard_error(excess)
+    assert 1.0 < se < 2.5
+    # The paper's own 1.791 would sit near one standard error from zero here.
+    assert 1.791 / se < 2.0
+
+
+def test_sharpe_standard_error_shrinks_with_more_days():
+    rng = np.random.default_rng(11)
+    short = pd.Series(rng.normal(loc=1e-4, scale=1e-3, size=96))
+    long = pd.Series(rng.normal(loc=1e-4, scale=1e-3, size=2013))
+    assert ts.sharpe_standard_error(long) < ts.sharpe_standard_error(short)
+
+
+def test_sharpe_standard_error_matches_the_lo_formula():
+    rng = np.random.default_rng(12)
+    x = pd.Series(rng.normal(loc=1e-4, scale=1e-3, size=200))
+    sr_period = x.mean() / x.std(ddof=1)
+    expected = np.sqrt((1 + sr_period ** 2 / 2) / len(x)) * np.sqrt(252)
+    assert ts.sharpe_standard_error(x) == pytest.approx(expected)
+
+
+def test_factor_regression_reports_t_statistic_and_r_squared():
+    rng = np.random.default_rng(13)
+    n = 500
+    dates = pd.date_range("2005-01-03", periods=n, freq="B")
+    factors = pd.DataFrame({"mkt": rng.normal(scale=0.01, size=n)}, index=dates)
+    y = pd.Series(0.02 / 252 + 0.3 * factors["mkt"], index=dates)
+    fit = ts.factor_regression(y, factors, ["mkt"])
+    assert fit["r_squared"] == pytest.approx(1.0, abs=1e-9)  # noiseless
+    assert fit["n_days"] == n
+    assert np.isfinite(fit["alpha_t"])
+
+
+def test_the_t_statistic_does_not_depend_on_the_scaling():
+    """Scaling to the S&P's mean excess return must not manufacture significance."""
+    rng = np.random.default_rng(14)
+    n = 300
+    dates = pd.date_range("2005-01-03", periods=n, freq="B")
+    factors = pd.DataFrame({"mkt": rng.normal(scale=0.01, size=n)}, index=dates)
+    y = pd.Series(rng.normal(loc=3e-5, scale=1e-4, size=n), index=dates)
+    plain = ts.factor_regression(y, factors, ["mkt"])
+    scaled = ts.factor_regression(y * 37.0, factors, ["mkt"])
+    assert scaled["alpha_t"] == pytest.approx(plain["alpha_t"])
+    assert scaled["alpha"] != pytest.approx(plain["alpha"])
+
+
+def test_summarize_reports_days_per_sharpe_column():
+    """The three columns can rest on different samples; the table must say so."""
+    rng = np.random.default_rng(15)
+    n = 50
+    dates = pd.date_range("2005-01-03", periods=n, freq="B")
+    daily = pd.DataFrame({"lasso": rng.normal(scale=1e-4, size=n),
+                          "ar3": rng.normal(scale=1e-4, size=n),
+                          "sp500": rng.normal(scale=0.01, size=n),
+                          "rf": np.full(n, 1e-5)}, index=dates)
+    daily.loc[dates[:10], "sp500"] = np.nan   # index return missing early on
+    factors = pd.DataFrame({"mkt": rng.normal(scale=0.01, size=n),
+                            "smb": rng.normal(scale=0.01, size=n),
+                            "hml": rng.normal(scale=0.01, size=n),
+                            "mom": rng.normal(scale=0.01, size=n)}, index=dates)
+    rows = {(r[1], r[2]): r[3] for r in ts.summarize(daily, factors)}
+    assert rows[("n_days", "LASSO")] == 50
+    assert rows[("n_days", "SP500")] == 40

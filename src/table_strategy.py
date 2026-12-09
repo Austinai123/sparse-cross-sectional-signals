@@ -236,6 +236,28 @@ def annualized_sharpe(excess_returns, trading_days=TRADING_DAYS):
     return float(x.mean() / x.std(ddof=1) * np.sqrt(trading_days))
 
 
+def sharpe_standard_error(excess_returns, trading_days=TRADING_DAYS):
+    """Lo (2002) standard error of an annualized Sharpe ratio, assuming iid returns.
+
+    `se(SR) = sqrt((1 + SR^2 / 2) / T)` on the per-period Sharpe, scaled up by
+    `sqrt(trading_days)`. The paper reports no standard error for its Sharpe
+    ratios because its 2,013 days make one unnecessary; at our sample size it
+    is the whole story. With 96 days the standard error is about 1.6, so even
+    the paper's own 1.791 would sit near one standard error from zero -- which
+    is why tolerance rule 4 tests only sign and ordering.
+
+    The iid assumption is optimistic for a minute-level strategy compounded to
+    daily returns, so treat this as a lower bound on the true uncertainty.
+    """
+    x = np.asarray(excess_returns, dtype="float64")
+    x = x[np.isfinite(x)]
+    if len(x) < 2 or x.std(ddof=1) == 0:
+        return np.nan
+    sharpe_per_period = x.mean() / x.std(ddof=1)
+    variance = (1.0 + 0.5 * sharpe_per_period ** 2) / len(x)
+    return float(np.sqrt(variance) * np.sqrt(trading_days))
+
+
 def scale_to_target(excess_returns, target_annual_pct=pv.SP500_EXCESS_RETURN_PCT_PER_YEAR,
                     trading_days=TRADING_DAYS):
     """Scale factor making the mean annualized excess return hit the paper's target.
@@ -287,8 +309,16 @@ def factor_regression(excess_returns, factors, columns, trading_days=TRADING_DAY
     cov = sigma2 * np.linalg.inv(X.T @ X)
     se = np.sqrt(np.diag(cov))
 
+    total = ((y - y.mean()) ** 2).sum()
+    r_squared = float(1.0 - (resid @ resid) / total) if total > 0 else np.nan
+
     out = {"alpha": float(beta[0] * trading_days * 100.0),
-           "alpha_se": float(se[0] * trading_days * 100.0)}
+           "alpha_se": float(se[0] * trading_days * 100.0),
+           # Scaling cancels in the ratio, so the t-statistic is the honest
+           # read on whether there is any alpha at all.
+           "alpha_t": float(beta[0] / se[0]) if se[0] > 0 else np.nan,
+           "r_squared": r_squared,
+           "n_days": int(len(joined))}
     for i, name in enumerate(columns, start=1):
         out[name] = float(beta[i])
         out[f"{name}_se"] = float(se[i])
@@ -321,7 +351,13 @@ def summarize(daily, factors, trading_days=TRADING_DAYS):
     })
     for name in ("SP500", "LASSO", "AR3"):
         rows.append(("IV", "sharpe", name,
-                     annualized_sharpe(excess[name], trading_days), np.nan))
+                     annualized_sharpe(excess[name], trading_days),
+                     sharpe_standard_error(excess[name], trading_days)))
+        # The three columns can rest on different numbers of days if the
+        # index return or the riskless rate is missing somewhere; say so
+        # rather than letting the reader assume they match.
+        rows.append(("IV", "n_days", name,
+                     float(np.isfinite(excess[name]).sum()), np.nan))
 
     scale = scale_to_target(excess["LASSO"], trading_days=trading_days)
     scaled = excess["LASSO"] * (scale if np.isfinite(scale) else 1.0)
@@ -330,27 +366,51 @@ def summarize(daily, factors, trading_days=TRADING_DAYS):
         if not fit:
             continue
         rows.append(("IV", spec, "alpha", fit["alpha"], fit["alpha_se"]))
+        rows.append(("IV", spec, "alpha_t", fit["alpha_t"], np.nan))
+        rows.append(("IV", spec, "r_squared", fit["r_squared"], np.nan))
+        rows.append(("IV", spec, "n_days", float(fit["n_days"]), np.nan))
         for name in columns:
             rows.append(("IV", spec, name, fit[name], fit[f"{name}_se"]))
     return rows
 
 
-def latex_table(rows, n_days, spread_note):
+def latex_table(rows, n_days, spread_note, trade_note=""):
     """A self-contained LaTeX table comparing our Table IV numbers to the paper's."""
     ours = exhibits.estimate_lookup(rows)
 
     sharpe_rows = []
     for name, label in (("SP500", "S\\&P 500"), ("LASSO", "LASSO"), ("AR3", "AR(3)")):
         paper = pv.TABLE_IV_SHARPE[name]
-        estimate = ours.get(("IV", "sharpe", name), (np.nan, np.nan))[0]
-        sharpe_rows.append([label, f"{paper:.3f}", exhibits.format_estimate(estimate)])
+        estimate, se = ours.get(("IV", "sharpe", name), (np.nan, np.nan))
+        days = ours.get(("IV", "n_days", name), (np.nan, np.nan))[0]
+        interval = "--"
+        if not pd.isna(estimate) and not pd.isna(se):
+            interval = f"[{estimate - 1.96 * se:.2f}, {estimate + 1.96 * se:.2f}]"
+        sharpe_rows.append([label, f"{paper:.3f}",
+                            exhibits.format_estimate(estimate, se),
+                            interval,
+                            "--" if pd.isna(days) else f"{days:.0f}"])
+    lasso_se = ours.get(("IV", "sharpe", "LASSO"), (np.nan, np.nan))[1]
+    precision = ""
+    if not pd.isna(lasso_se) and lasso_se > 0:
+        precision = (f" The standard error on our LASSO Sharpe ratio is "
+                     f"{lasso_se:.2f}, so the paper's own "
+                     f"{pv.TABLE_IV_SHARPE['LASSO']} would sit about "
+                     f"{pv.TABLE_IV_SHARPE['LASSO'] / lasso_se:.1f} standard errors "
+                     "from zero at this sample size.")
     sharpe = exhibits.latex_table(
         sharpe_rows,
-        ["Strategy", "Sharpe (paper)", "ours"],
+        ["Strategy", "Sharpe (paper)", "ours (s.e.)", "95\\% interval", "days"],
         "Annualized Sharpe ratios of the forecast-implied strategies, net of trading "
-        f"costs, over {n_days} sampled days. {spread_note} Sharpe ratios are "
-        "scale-invariant, so they do not depend on the size of the initial investment. "
-        "Per tolerance rule 4 only the sign and the ordering are tested, not the level.",
+        f"costs, over {n_days} sampled days. {spread_note}{trade_note} Standard "
+        "errors are the Lo (2002) iid approximation, which is optimistic for a "
+        "compounded minute-level strategy, so treat them as a lower bound on the "
+        f"true uncertainty.{precision} Only the \\emph{{sign}} and the "
+        "\\emph{ordering} of these ratios are interpretable at our sample size, "
+        "per tolerance rule 4; the levels are not. Sharpe ratios are scale-invariant, "
+        "so they do not depend on the size of the initial investment. The days "
+        "column is reported per row because a missing index return or riskless rate "
+        "can leave the three strategies on different samples.",
         "tab:strategy_sharpe")
 
     alpha_rows = []
@@ -365,6 +425,15 @@ def latex_table(rows, n_days, spread_note):
                 spec, key,
                 exhibits.format_estimate(paper_estimate, paper_se),
                 exhibits.format_estimate(estimate, se)])
+        t_statistic = ours.get(("IV", spec, "alpha_t"), (np.nan, np.nan))[0]
+        r_squared = ours.get(("IV", spec, "r_squared"), (np.nan, np.nan))[0]
+        days = ours.get(("IV", spec, "n_days"), (np.nan, np.nan))[0]
+        alpha_rows.append([spec, "alpha t-stat", "--",
+                           exhibits.format_estimate(t_statistic, decimals=2)])
+        alpha_rows.append([spec, "$R^2$", "--",
+                           exhibits.format_estimate(r_squared, decimals=4)])
+        alpha_rows.append([spec, "days", "--",
+                           "--" if pd.isna(days) else f"{days:.0f}"])
     alpha = exhibits.latex_table(
         alpha_rows,
         ["Model", "Coefficient", "Paper (s.e.)", "Ours (s.e.)"],
@@ -375,6 +444,35 @@ def latex_table(rows, n_days, spread_note):
         "rescales $\\alpha$ but not the loadings or the Sharpe ratio.",
         "tab:strategy_alpha")
     return sharpe + "\n" + alpha
+
+
+def trade_rate_note(daily, spreads):
+    """A caption sentence giving the realised trade rate and the spread level.
+
+    The paper's LASSO strategy trades 8.624 of 250 target stocks per minute,
+    or 3.45%. Our rate should be the same order of magnitude; if it is not,
+    the spread level is the first thing to suspect, so the two numbers are
+    reported together as a plausibility check rather than left to the reader.
+    """
+    if "lasso_trades" not in daily or "minutes" not in daily:
+        return ""
+    possible = (daily["minutes"] * daily.get("n_targets", np.nan)).sum()
+    if not np.isfinite(possible) or possible <= 0:
+        traded = daily["lasso_trades"].sum()
+        minutes = daily["minutes"].sum()
+        rate = traded / minutes if minutes else np.nan
+        rate_text = ("" if not np.isfinite(rate)
+                     else f" We trade {rate:.2f} stocks per minute.")
+    else:
+        rate_text = (f" We trade {100 * daily['lasso_trades'].sum() / possible:.2f}\\% "
+                     "of target stocks per minute.")
+    paper_rate = 100 * pv.TABLE_V_AGGREGATE["trades"]["LASSO"] / pv.SAMPLE["targets_per_day"]
+    mean_bps = spreads["spread"].mean() * 10_000 if len(spreads) else np.nan
+    spread_text = ("" if not np.isfinite(mean_bps)
+                   else f" The mean estimated spread is {mean_bps:.2f} basis points.")
+    return (f"{rate_text}{spread_text} The paper trades {paper_rate:.2f}\\% of its "
+            "250 targets per minute, so a rate far from that points at the spread "
+            "level rather than at the forecasts.")
 
 
 def main(argv=None):
@@ -416,7 +514,8 @@ def main(argv=None):
         day_spreads = spreads_all[spreads_all["date"] == date][["symbol", "spread"]]
         lasso = run_day(forecasts, day_spreads, "forecast", vol_window=args.vol_window)
         ar3_day = run_day(forecasts, day_spreads, "ar3", vol_window=args.vol_window)
-        records.append({"date": date, "lasso": lasso["net_return"],
+        records.append({"date": date, "n_targets": forecasts["symbol"].nunique(),
+                        "lasso": lasso["net_return"],
                         "ar3": ar3_day["net_return"],
                         "lasso_trades": lasso["trades"],
                         "lasso_buy_orders": lasso["buy_orders"],
@@ -428,10 +527,18 @@ def main(argv=None):
 
     daily = pd.DataFrame(records).set_index("date").sort_index()
     daily = daily.join(factors[["sp500", "rf"]], how="left")
+    missing = int(daily["sp500"].isna().sum() + daily["rf"].isna().sum())
+    if missing:
+        print(f"WARNING: {missing} day-values missing from the factor file; those "
+              "days drop out of the Sharpe and the regressions")
+
     rows = summarize(daily, factors)
     exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME, rows)
     note = build_spreads.describe_source(data_dir)
-    (output_dir / "table_strategy.tex").write_text(latex_table(rows, len(daily), note))
+    trade_note = trade_rate_note(daily, spreads_all)
+    print(trade_note.replace("\\%", "%"))
+    (output_dir / "table_strategy.tex").write_text(
+        latex_table(rows, len(daily), note, trade_note))
     daily.to_csv(output_dir / "strategy_daily_returns.csv")
     print(f"{len(daily)} days; wrote estimates and table to {output_dir}")
 

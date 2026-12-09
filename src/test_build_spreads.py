@@ -114,3 +114,60 @@ def test_describe_source_mentions_that_these_are_not_quoted_spreads(tmp_path):
     assert "Roll" in note
     assert "not TAQ quoted spreads" in note
     assert "fall back" in note
+
+
+# ------------------------------------------- no look-ahead (review point 1)
+
+def test_the_spread_used_on_a_day_comes_from_the_previous_session():
+    """The screen |f| > sprd must not see the day it is screening.
+
+    Same shape as the no-look-ahead tests for sigma and the rolling OLS:
+    destroy a session and confirm only the *following* session's spread moves.
+    """
+    sessions = [pd.Timestamp(f"2005-01-0{d}") for d in (3, 4, 5)]
+    frame = pd.DataFrame({
+        "date": sessions,
+        "symbol": ["A"] * 3,
+        "spread": [1e-4, 2e-4, 3e-4],
+        "source": ["roll"] * 3,
+        "estimated_from": sessions,
+    })
+    out = bs.lag_one_session(frame, sessions).set_index("date")
+    # The spread measured on the 3rd is the one used on the 4th.
+    assert out.loc[sessions[1], "spread"] == pytest.approx(1e-4)
+    assert out.loc[sessions[1], "estimated_from"] == sessions[0]
+    assert out.loc[sessions[2], "spread"] == pytest.approx(2e-4)
+
+
+def test_the_first_session_has_no_spread():
+    """There is no prior session to estimate from, so it must be dropped."""
+    sessions = [pd.Timestamp(f"2005-01-0{d}") for d in (3, 4, 5)]
+    frame = pd.DataFrame({
+        "date": sessions, "symbol": ["A"] * 3, "spread": [1e-4, 2e-4, 3e-4],
+        "source": ["roll"] * 3, "estimated_from": sessions})
+    out = bs.lag_one_session(frame, sessions)
+    assert sessions[0] not in set(out["date"])
+    assert len(out) == 2
+
+
+def test_lagging_skips_weekends_without_calendar_arithmetic():
+    """Friday's estimate applies to Monday; no non-trading day is invented."""
+    sessions = [pd.Timestamp("2005-01-07"), pd.Timestamp("2005-01-10")]
+    frame = pd.DataFrame({
+        "date": sessions, "symbol": ["A"] * 2, "spread": [1e-4, 2e-4],
+        "source": ["roll"] * 2, "estimated_from": sessions})
+    out = bs.lag_one_session(frame, sessions)
+    assert list(out["date"]) == [pd.Timestamp("2005-01-10")]
+    assert list(out["estimated_from"]) == [pd.Timestamp("2005-01-07")]
+
+
+def test_lagging_keeps_every_symbol_on_a_day():
+    sessions = [pd.Timestamp("2005-01-03"), pd.Timestamp("2005-01-04")]
+    frame = pd.DataFrame({
+        "date": [sessions[0]] * 3 + [sessions[1]] * 3,
+        "symbol": ["A", "B", "C"] * 2,
+        "spread": [1e-4] * 6, "source": ["roll"] * 6,
+        "estimated_from": [sessions[0]] * 3 + [sessions[1]] * 3})
+    out = bs.lag_one_session(frame, sessions)
+    assert set(out["symbol"]) == {"A", "B", "C"}
+    assert len(out) == 3

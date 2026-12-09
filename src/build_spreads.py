@@ -43,10 +43,22 @@ None of these is the paper's measure. Whichever is used is recorded in the
 output file and printed into the LaTeX caption, so no table can quietly imply
 we had quote data.
 
+No look-ahead
+-------------
+A spread estimated from a whole day's returns and then applied to that same
+day's trades would let the `|f| > sprd` screen peek at the future: the
+strategy would decline to trade exactly the stocks that turned out noisy.
+Every estimate here is therefore **lagged one trading session**. The `date`
+column is the day the spread *applies to*; the estimate behind it comes from
+the previous session, named in `estimated_from`. This matches the convention
+already used in `build_universe.py`, where the $5 screen uses the previous
+close. The first day of any sample has no prior session and is dropped.
+
 Schema of `_data/spreads/spreads_daily.parquet`:
-    date, symbol, spread, source
+    date, symbol, spread, source, estimated_from
 where `spread` is the round-trip proportional cost in decimals (0.0005 = 5
-basis points), on the same scale as a one-minute return.
+basis points), on the same scale as a one-minute return, and `date` is the
+session the spread is used in, not the session it was measured on.
 """
 
 import argparse
@@ -60,7 +72,7 @@ SPREADS_FILENAME = "spreads_daily.parquet"
 
 DEFAULT_FALLBACK_BPS = 5.0
 MIN_RETURNS_FOR_ROLL = 60   # a day with fewer usable minutes gets no Roll estimate
-COLUMNS = ["date", "symbol", "spread", "source"]
+COLUMNS = ["date", "symbol", "spread", "source", "estimated_from"]
 
 SOURCE_NOTES = {
     "roll": ("Spreads are Roll (1984) effective spreads estimated from the minute "
@@ -114,9 +126,11 @@ def spreads_from_panel(panel, date, fallback_bps=DEFAULT_FALLBACK_BPS,
     for symbol in panel.columns:
         estimate = roll_spread(panel[symbol].to_numpy(), min_obs=min_obs)
         if np.isfinite(estimate):
-            rows.append((pd.Timestamp(date), symbol, estimate, "roll"))
+            rows.append((pd.Timestamp(date), symbol, estimate, "roll",
+                         pd.Timestamp(date)))
         else:
-            rows.append((pd.Timestamp(date), symbol, fallback, "roll_fallback"))
+            rows.append((pd.Timestamp(date), symbol, fallback, "roll_fallback",
+                         pd.Timestamp(date)))
     return pd.DataFrame(rows, columns=COLUMNS)
 
 
@@ -124,7 +138,8 @@ def constant_spreads(symbols, date, bps):
     """A flat spread for every symbol on one day."""
     return pd.DataFrame({
         "date": pd.Timestamp(date), "symbol": list(symbols),
-        "spread": bps / 10_000.0, "source": "constant"})
+        "spread": bps / 10_000.0, "source": "constant",
+        "estimated_from": pd.Timestamp(date)})
 
 
 def crsp_quoted_spreads(crsp):
@@ -146,8 +161,39 @@ def crsp_quoted_spreads(crsp):
     spread = (ask - bid) / midpoint
     out = pd.DataFrame({
         "date": pd.to_datetime(crsp["dlycaldt"]), "symbol": crsp["symbol"],
-        "spread": spread, "source": "crsp_quoted"})
+        "spread": spread, "source": "crsp_quoted",
+        "estimated_from": pd.to_datetime(crsp["dlycaldt"])})
     return out[np.isfinite(out["spread"]) & (out["spread"] > 0)].reset_index(drop=True)
+
+
+def lag_one_session(frame, sessions):
+    """Move each day's estimate forward to the next trading session.
+
+    The estimate measured on session `d` becomes the spread used on session
+    `d + 1`, so no trade is screened by information from its own day. The
+    first session in `sessions` has no predecessor and is dropped; the last
+    session's estimate has nothing to apply to and is dropped too.
+
+    Parameters
+    ----------
+    frame : pandas.DataFrame
+        Rows with `date` equal to the session the spread was measured on.
+    sessions : sequence of pandas.Timestamp
+        The trading days present, in order. Calendar arithmetic is not used,
+        so a weekend or holiday gap is handled by whatever days exist.
+
+    Returns
+    -------
+    pandas.DataFrame
+        The same rows with `date` advanced to the following session and
+        `estimated_from` holding the session the estimate came from.
+    """
+    sessions = sorted(pd.Timestamp(d) for d in sessions)
+    next_session = {d: sessions[i + 1] for i, d in enumerate(sessions[:-1])}
+    out = frame.copy()
+    out["estimated_from"] = out["date"]
+    out["date"] = out["estimated_from"].map(next_session)
+    return out[out["date"].notna()].reset_index(drop=True)
 
 
 def spreads_path(data_dir):
@@ -195,6 +241,9 @@ def main(argv=None):
     parser.add_argument("--fallback-bps", type=float, default=DEFAULT_FALLBACK_BPS,
                         help="spread used where the Roll estimate is undefined")
     parser.add_argument("--constant-bps", type=float, default=DEFAULT_FALLBACK_BPS)
+    parser.add_argument("--same-day", action="store_true",
+                        help="do NOT lag by a session; introduces look-ahead and "
+                             "is for measuring what the lag costs, not for results")
     args = parser.parse_args(argv)
 
     if args.data_dir:
@@ -218,13 +267,26 @@ def main(argv=None):
             frames.append(spreads_from_panel(panel, date,
                                              fallback_bps=args.fallback_bps))
     out = pd.concat(frames, ignore_index=True)
+    if not args.same_day:
+        sessions = [pd.Timestamp(p.stem.removeprefix("returns_")) for p in files]
+        out = lag_one_session(out, sessions)
+        if out.empty:
+            raise SystemExit(
+                "lagging by one session left no spreads; at least two trading "
+                "days of minute panels are needed (or pass --same-day)")
 
     path = spreads_path(data_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
     out.to_parquet(path, index=False)
     counts = out["source"].value_counts().to_dict()
+    fallback = 100.0 * counts.get("roll_fallback", 0) / len(out)
     print(f"wrote {len(out)} stock-day spreads to {path}")
-    print(f"median spread {out['spread'].median() * 10_000:.1f} bps; sources {counts}")
+    print(f"mean {out['spread'].mean() * 10_000:.2f} bps, "
+          f"median {out['spread'].median() * 10_000:.2f} bps, "
+          f"fallback {fallback:.1f}%; sources {counts}")
+    if args.same_day:
+        print("WARNING: --same-day spreads use the same session they screen, "
+              "which lets the trading rule see the future. Diagnostics only.")
 
 
 if __name__ == "__main__":
