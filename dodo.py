@@ -347,7 +347,26 @@ def task_predictor_characteristics_exhibits():
 
 
 def task_selection_figures():
-    """Figures 5-7: the LASSO's penalty, predictor duration and sparsity."""
+    """Figures 5-7: the LASSO's penalty, predictor duration and sparsity.
+
+    The per-day inputs are named from `_lasso_dates()` rather than globbed, as
+    in `task_oos_fit` and `task_predictor_characteristics_exhibits`. An
+    expected path that does not exist yet is a target of `task_lasso_day`, so
+    doit builds the LASSO output first; a glob of existing files is empty
+    before the first LASSO run and leaves this task with nothing to depend on.
+
+    Scope is `settings.LASSO_DAYS`, so with the default `demo` these are three
+    days while `_data/lasso` may hold more, and `main` globs every file it
+    finds. The same mismatch as the other two exhibits; consistent rather than
+    correct.
+
+    Only the paper-window figures are targets. The `*_update_window` files
+    exist only when the data covers days after 2012, which a pure replication
+    run does not, and naming them would make the task fail in that case.
+    """
+    dates = _lasso_dates()
+    forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in dates]
+    selected_files = [DATA_DIR / "lasso" / f"selected_{d:%Y%m%d}.parquet" for d in dates]
     return {
         "actions": ["python ./src/figures_selection.py"],
         "targets": [
@@ -361,9 +380,8 @@ def task_selection_figures():
             "./src/paper_values.py",
             # Read directly: the forecasts carry alpha and n_selected for
             # Figures 5 and 7, the selections give the runs behind Figure 6.
-            # Without these a re-run of the LASSO leaves stale figures.
-            *day_files("lasso", "forecasts_"),
-            *day_files("lasso", "selected_"),
+            *forecast_files,
+            *selected_files,
         ],
         "clean": True,
     }
@@ -387,19 +405,6 @@ def task_strategy_exhibits():
         ],
         "clean": True,
     }
-
-
-def day_files(subdir, prefix):
-    """Per-day input files under `DATA_DIR`, for a task's `file_dep`.
-
-    doit needs concrete paths, so this glob runs when dodo.py is imported, not
-    when the task runs. The consequence is worth knowing: if the files do not
-    exist yet, the dependency list is empty and the task will not re-run when
-    they later appear. A second `doit` picks them up. The alternative, naming
-    the directory, is not something doit tracks at all, so this is the lesser
-    of the two.
-    """
-    return sorted(Path(DATA_DIR / subdir).glob(f"{prefix}*.parquet"))
 
 
 notebook_tasks = {}
