@@ -320,14 +320,24 @@ def task_run_pytest():
         "clean": True,
         "verbosity": 2,
     }
+def _lasso_dates():
+    """Days the LASSO tasks cover: a small demo, or every sampled day (settings.LASSO_DAYS)."""
+    from settings import LASSO_DAYS, LASSO_DEMO_DAYS
+
+    if LASSO_DAYS == "all":
+        return PANEL_DATES
+    return PANEL_DATES[:LASSO_DEMO_DAYS]
+
+
 def task_lasso_day():
     """Run the rolling LASSO for one trading day, one task per day.
 
     Days are independent, so they can run in parallel (`doit -n 8`) or as a
     cluster job array. --force is needed because the driver otherwise skips a
     day whose output already exists, even when the code or the panel changed.
+    By default only a small demo of days is covered (settings.LASSO_DAYS).
     """
-    for date in PANEL_DATES:
+    for date in _lasso_dates():
         stamp = date.strftime("%Y%m%d")
         yield {
             "name": stamp,
