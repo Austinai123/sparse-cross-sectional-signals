@@ -353,3 +353,27 @@ def test_dropping_dead_targets_removes_only_zero_rows():
     both = tp.build_pairs(selected, characteristics, ["S00", "S01"], candidates=panel)
     assert kept[tp.DEPENDENT].sum() == both[tp.DEPENDENT].sum()
     assert len(kept) < len(both)
+
+
+# ------------------------------------------- the forecast file is required
+
+def test_main_refuses_to_run_without_the_forecast_file(tmp_path, capsys):
+    """Inferring targets from `selected` would drop zero-selection targets.
+
+    Those are the targets whose dependent variable is entirely zero, so
+    dropping them biases the selection rate upward -- the mirror image of the
+    candidate-set bias, and just as hard to see in the output.
+    """
+    lasso = tmp_path / "lasso"
+    lasso.mkdir()
+    make_selected([("S00", "S02")]).to_parquet(lasso / "selected_20050103.parquet")
+    characteristics = tmp_path / "characteristics"
+    characteristics.mkdir()
+    frame = make_characteristics()
+    frame.to_parquet(characteristics / "characteristics_daily.parquet")
+
+    with pytest.raises(SystemExit) as excinfo:
+        tp.main(["--data-dir", str(tmp_path), "--output-dir", str(tmp_path / "out")])
+    message = str(excinfo.value)
+    assert "no forecast file" in message
+    assert "bias the selection rate upward" in message

@@ -297,6 +297,13 @@ def task_predictor_characteristics_exhibits():
             "./src/exhibits.py",
             "./src/paper_values.py",
             DATA_DIR / "characteristics" / "characteristics_daily.parquet",
+            # The exhibit reads these directly: the selections are the
+            # dependent variable, the forecasts define which stocks were
+            # targets, and the panel's columns are the candidate predictors.
+            # Without them a re-run of the LASSO leaves a stale table behind.
+            *day_files("lasso", "selected_"),
+            *day_files("lasso", "forecasts_"),
+            *day_files("minute_panel", "returns_"),
         ],
         "clean": True,
     }
@@ -320,6 +327,19 @@ def task_strategy_exhibits():
         ],
         "clean": True,
     }
+
+
+def day_files(subdir, prefix):
+    """Per-day input files under `DATA_DIR`, for a task's `file_dep`.
+
+    doit needs concrete paths, so this glob runs when dodo.py is imported, not
+    when the task runs. The consequence is worth knowing: if the files do not
+    exist yet, the dependency list is empty and the task will not re-run when
+    they later appear. A second `doit` picks them up. The alternative, naming
+    the directory, is not something doit tracks at all, so this is the lesser
+    of the two.
+    """
+    return sorted(Path(DATA_DIR / subdir).glob(f"{prefix}*.parquet"))
 
 
 notebook_tasks = {}

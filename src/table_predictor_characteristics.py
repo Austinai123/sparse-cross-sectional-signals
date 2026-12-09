@@ -337,20 +337,29 @@ def main(argv=None):
         stamp = path.stem.removeprefix("selected_")
         date = pd.Timestamp(stamp)
         selected = pd.read_parquet(path)
+        # The forecast file is required, not optional. Falling back to the
+        # symbols present in `selected` would silently drop any target that
+        # selected nothing all day -- and a target that chose no predictor is
+        # a real observation about what the LASSO does, not an absent one.
+        # Dropping exactly the targets whose dependent variable is all zeros
+        # would bias the selection rate upward, which is the opposite of the
+        # candidate-set bias fixed above and just as invisible.
         forecast_file = data_dir / "lasso" / f"forecasts_{stamp}.parquet"
-        if forecast_file.exists():
-            # A target the LASSO never produced a usable forecast for was
-            # never really a target: it cannot select a predictor, so every
-            # one of its rows is a zero that says nothing about which stocks
-            # the LASSO prefers. Keep only targets with at least one finite
-            # forecast on the day.
-            forecasts = pd.read_parquet(forecast_file, columns=["symbol", "forecast"])
-            targets, dropped = usable_targets(forecasts)
-            if dropped:
-                print(f"{date.date()}: dropped {dropped} target(s) with no valid "
-                      "forecast all day")
-        else:
-            targets = selected["symbol"].unique()
+        if not forecast_file.exists():
+            raise SystemExit(
+                f"no forecast file at {forecast_file}. It defines which stocks "
+                "were targets on this day; inferring targets from the selection "
+                "file instead would drop every target that selected nothing and "
+                "bias the selection rate upward. Run the LASSO driver for this "
+                "day, or remove its selection file.")
+        # A target the LASSO never produced a usable forecast for was never
+        # really a target: it had no opportunity to select, so its rows are
+        # zeros that say nothing about which stocks the LASSO prefers.
+        forecasts = pd.read_parquet(forecast_file, columns=["symbol", "forecast"])
+        targets, dropped = usable_targets(forecasts)
+        if dropped:
+            print(f"{date.date()}: dropped {dropped} target(s) with no valid "
+                  "forecast all day")
         if len(targets) == 0:
             print(f"{date.date()}: no target had a valid forecast, skipped")
             continue
