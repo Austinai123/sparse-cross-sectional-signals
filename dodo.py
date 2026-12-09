@@ -359,6 +359,11 @@ def task_selection_figures():
             "./src/figures_selection.py",
             "./src/exhibits.py",
             "./src/paper_values.py",
+            # Read directly: the forecasts carry alpha and n_selected for
+            # Figures 5 and 7, the selections give the runs behind Figure 6.
+            # Without these a re-run of the LASSO leaves stale figures.
+            *day_files("lasso", "forecasts_"),
+            *day_files("lasso", "selected_"),
         ],
         "clean": True,
     }
@@ -382,6 +387,19 @@ def task_strategy_exhibits():
         ],
         "clean": True,
     }
+
+
+def day_files(subdir, prefix):
+    """Per-day input files under `DATA_DIR`, for a task's `file_dep`.
+
+    doit needs concrete paths, so this glob runs when dodo.py is imported, not
+    when the task runs. The consequence is worth knowing: if the files do not
+    exist yet, the dependency list is empty and the task will not re-run when
+    they later appear. A second `doit` picks them up. The alternative, naming
+    the directory, is not something doit tracks at all, so this is the lesser
+    of the two.
+    """
+    return sorted(Path(DATA_DIR / subdir).glob(f"{prefix}*.parquet"))
 
 
 notebook_tasks = {}

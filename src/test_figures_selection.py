@@ -450,3 +450,50 @@ def test_an_empty_window_renders_nothing():
     assert fs.render_window(empty, runs, out, "_update_window",
                             minutes_per_month=8190, is_paper=False) == []
     assert not list(out.glob("*.png"))
+
+
+# ------------------------------- a run covering only the update window
+
+def test_a_run_with_no_paper_window_days_still_reports(capsys):
+    """Regression: the headline print assumed the paper-window keys exist.
+
+    A data directory holding only update-window days is a legitimate run --
+    the 2024 panels on their own -- and produces no paper-window rows at all.
+    Looking the bare keys up unconditionally raised KeyError, and it did so
+    *after* the figures and the estimates csv had already been written, so the
+    run looked half-successful.
+    """
+    dates = pd.date_range("2024-01-03", periods=4, freq="B")
+    rows = [("n_predictors_selected_update_window", "mean", 11.0),
+            ("lambda_pct_per_month_update_window", "mean", 264.0),
+            ("duration_minutes_update_window", "p95", 5.0)]
+    ours = {(row, column): value for row, column, value in rows}
+    forecasts = pd.DataFrame({"date": dates, "n_selected": 11.0})
+    runs = pd.DataFrame({"date": dates, "length": 2})
+
+    fs.print_headline(ours, forecasts, runs, "_update_window", "update window")
+    out = capsys.readouterr().out
+    assert "update window" in out
+    assert "11.00" in out
+    assert "no claim about this window" in out
+
+
+def test_the_paper_window_headline_has_no_orientation_caveat(capsys):
+    dates = pd.date_range("2005-01-03", periods=4, freq="B")
+    ours = {("n_predictors_selected", "mean"): 8.92,
+            ("lambda_pct_per_month", "mean"): 332.2}
+    forecasts = pd.DataFrame({"date": dates, "n_selected": 9.0})
+    runs = pd.DataFrame({"date": dates, "length": 2})
+
+    fs.print_headline(ours, forecasts, runs, "", "paper window")
+    out = capsys.readouterr().out
+    assert "8.92" in out
+    assert "no claim about this window" not in out
+
+
+def test_print_headline_skips_statistics_it_has_no_row_for():
+    """Figure 6 is skipped when no selection files were present."""
+    dates = pd.date_range("2005-01-03", periods=2, freq="B")
+    forecasts = pd.DataFrame({"date": dates, "n_selected": 9.0})
+    runs = pd.DataFrame({"date": [], "length": []})
+    fs.print_headline({}, forecasts, runs, "", "paper window")   # must not raise

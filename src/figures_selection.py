@@ -588,6 +588,34 @@ def render_window(forecasts, runs, output_dir, suffix, minutes_per_month,
     return rows
 
 
+def print_headline(ours, forecasts, runs, suffix, label):
+    """Print one window's headline numbers beside the paper's.
+
+    `suffix` selects that window's estimate keys, which is why this is
+    parameterised rather than inlined: the paper-window keys are absent
+    entirely from a run that covers only the update window.
+    """
+    print(f"{len(forecasts):,} forecasts and {len(runs):,} predictor spells "
+          f"in the {label} ({forecasts['date'].nunique()} days)")
+    lam = ours.get((f"lambda_pct_per_month{suffix}", "mean"))
+    if lam is not None:
+        print(f"  lambda {lam:.3f}%/month "
+              f"(paper {pv.FIGURES['penalty_lambda_pct_per_month_mean']}; "
+              "our unit conversion, not a test)")
+    selected = ours.get((f"n_predictors_selected{suffix}", "mean"))
+    if selected is not None:
+        print(f"  predictors {selected:.2f} "
+              f"(paper {pv.FIGURES['n_predictors_selected_mean']})")
+    for name in ("p80", "p95", "p99"):
+        key = f"duration_minutes_{name}"
+        value = ours.get((f"duration_minutes{suffix}", name))
+        if value is not None and key in pv.FIGURES:
+            print(f"  duration {name} {value:.1f} min (paper {pv.FIGURES[key]})")
+    if suffix:
+        print("  (the paper makes no claim about this window; its numbers are "
+              "shown for orientation only)")
+
+
 def main(argv=None):
     """Read LASSO output, write the three figures and their headline numbers."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -658,23 +686,17 @@ def main(argv=None):
     exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME, rows)
 
     ours = {(r[1], r[2]): r[3] for r in rows}
-    # Every figure below the first line is the paper window only, so report
-    # that count here rather than the pooled one; they differ by the update
-    # window and quoting the pooled total next to a paper-window mean is how
-    # the two samples got conflated in the first place.
-    print(f"{len(paper):,} forecasts and {len(paper_runs):,} predictor spells "
-          f"in the paper window ({paper['date'].nunique()} days); "
-          "headline numbers below are that window only")
-    print(f"lambda {ours[('lambda_pct_per_month', 'mean')]:.3f}%/month "
-          f"(paper {pv.FIGURES['penalty_lambda_pct_per_month_mean']}; "
-          "our unit conversion, not a test)")
-    print(f"predictors {ours[('n_predictors_selected', 'mean')]:.2f} "
-          f"(paper {pv.FIGURES['n_predictors_selected_mean']})")
-    for name in ("p80", "p95", "p99"):
-        key = f"duration_minutes_{name}"
-        if key in pv.FIGURES:
-            print(f"duration {name} {ours[('duration_minutes', name)]:.1f} min "
-                  f"(paper {pv.FIGURES[key]})")
+    # Report each window that actually produced rows. A data directory holding
+    # only update-window days is a legitimate run -- the 2024 panels alone, say
+    # -- and it has no paper-window keys at all, so looking the bare keys up
+    # unconditionally raises KeyError after the figures have already been
+    # written.
+    for frame, window_runs, suffix, label in (
+            (paper, paper_runs, "", "paper window"),
+            (update, update_runs, "_update_window", "update window")):
+        if not len(frame):
+            continue
+        print_headline(ours, frame, window_runs, suffix, label)
     print(f"wrote figures and estimates to {output_dir}")
 
 
