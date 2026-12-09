@@ -171,3 +171,78 @@ def test_latex_shows_the_paper_count_and_both_shares():
     assert f"{8.624 / 250:.4f}" in out  # the implied paper share
     assert "tolerance rule 3" in out
     assert out.count("\\begin{table}") == 2
+
+
+# ------------- missing vs zero, all the way to the table (review follow-up)
+
+def all_na_characteristics(column="spread_low", symbols=SYMBOLS):
+    """What build_characteristics emits when `column` was constant that day.
+
+    `median_split` refuses to split a constant characteristic, so every stock
+    gets pd.NA rather than being swept into one half.
+    """
+    flags = pd.DataFrame({"symbol": symbols})
+    for name in tf.CHARACTERISTICS:
+        flags[name] = pd.Series([True, True, False, False][:len(symbols)],
+                                dtype="boolean")
+    flags[column] = pd.Series([pd.NA] * len(symbols), dtype="boolean")
+    return flags
+
+
+def test_an_all_na_indicator_gives_an_undefined_count_not_zero():
+    """The whole point: "we could not tell" must not read as "never happened"."""
+    day = tf.day_counts(make_forecasts(), make_spreads(), all_na_characteristics())
+    assert day["trades"] > 0                       # the day did trade
+    assert np.isnan(day["trades__spread_low"])     # but the split is undefined
+    assert day["trades__mktcap_high"] > 0          # other splits are unaffected
+
+
+def test_a_partially_missing_indicator_still_counts():
+    """One unclassified stock is not the same as an undefined split."""
+    flags = make_characteristics(high=("S02", "S03"))
+    flags["mktcap_high"] = pd.Series([True, pd.NA, True, False], dtype="boolean")
+    day = tf.day_counts(make_forecasts(), make_spreads(), flags)
+    assert day["trades__mktcap_high"] > 0
+    assert not np.isnan(day["trades__mktcap_high"])
+
+
+def test_undefined_counts_stay_undefined_through_the_shares():
+    day = tf.day_counts(make_forecasts(), make_spreads(), all_na_characteristics())
+    shares = tf.per_minute_shares(day)
+    assert np.isnan(shares["trades__spread_low"])
+    assert shares["trades"] > 0
+
+
+def test_summarize_reports_an_undefined_group_as_missing():
+    day = tf.per_minute_shares(
+        tf.day_counts(make_forecasts(), make_spreads(), all_na_characteristics()))
+    rows = {(r[1], r[2]): r[3] for r in tf.summarize([day] * 3, [day] * 3)}
+    assert np.isnan(rows[("trades", "spread_low")])
+    assert rows[("trades", "mktcap_high")] > 0
+
+
+def test_a_day_with_no_split_drops_out_of_the_average():
+    """A defined day and an undefined day must average to the defined one."""
+    good = tf.per_minute_shares(
+        tf.day_counts(make_forecasts(), make_spreads(), make_characteristics()))
+    bad = tf.per_minute_shares(
+        tf.day_counts(make_forecasts(), make_spreads(), all_na_characteristics()))
+    rows = {(r[1], r[2]): r[3] for r in tf.summarize([good, bad], [good, bad])}
+    assert rows[("trades", "spread_low")] == pytest.approx(
+        good["trades__spread_low"])
+
+
+def test_the_rendered_table_shows_a_dash_not_a_zero():
+    """End to end: an undefined group must print as -- in the LaTeX output."""
+    day = tf.per_minute_shares(
+        tf.day_counts(make_forecasts(), make_spreads(), all_na_characteristics()))
+    out = tf.latex_table(tf.summarize([day] * 3, [day] * 3), n_days=3, n_targets=4.0)
+    spread_lines = [line for line in out.splitlines()
+                    if line.startswith("trades & spread low")]
+    assert len(spread_lines) == 1
+    assert spread_lines[0].rstrip(" \\").endswith("--")
+    assert "0.0000" not in spread_lines[0]
+    # and a defined group on the same table still prints a number
+    mktcap_line = [line for line in out.splitlines()
+                   if line.startswith("trades & mktcap high")][0]
+    assert not mktcap_line.rstrip(" \\").endswith("--")

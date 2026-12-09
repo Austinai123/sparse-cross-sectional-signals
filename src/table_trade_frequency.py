@@ -83,8 +83,25 @@ def day_counts(forecasts, spreads, characteristics, forecast_column="forecast",
                           s.to_numpy(), window=vol_window)))
     frame["spread"] = frame["symbol"].map(spread_by_symbol)
 
+    # Two different kinds of missing indicator, which must not be conflated:
+    #
+    #   * the whole column is NA for this day, because the characteristic was
+    #     constant and `build_characteristics.median_split` refused to invent a
+    #     split. There is no group to count, so the count is undefined (NaN)
+    #     and the day drops out of the cross-day mean.
+    #   * a single stock is NA, because it is absent from the characteristics
+    #     file or lacks that input. It belongs to no group, but the group count
+    #     is still meaningful, so it is treated as False below.
+    #
+    # Returning 0 in the first case would report a confident "the LASSO never
+    # trades liquid stocks" when the truth is "we could not tell which stocks
+    # were liquid". `build_spreads.py --method constant` produces exactly that.
+    usable = {c: c in flags.columns and bool(flags[c].notna().any())
+              for c in CHARACTERISTICS}
+
     totals = {metric: 0 for metric in METRICS}
-    by_group = {f"{m}__{c}": 0 for m in METRICS for c in CHARACTERISTICS}
+    by_group = {f"{m}__{c}": (0 if usable[c] else np.nan)
+                for m in METRICS for c in CHARACTERISTICS}
     minutes = 0
 
     for _, group in frame.groupby("minute", sort=True):
@@ -104,10 +121,11 @@ def day_counts(forecasts, spreads, characteristics, forecast_column="forecast",
             is_success = np.isfinite(payoff) & (payoff > 0)
             symbols = group["symbol"].to_numpy()
             for characteristic in CHARACTERISTICS:
-                if characteristic not in flags.columns:
+                if not usable[characteristic]:
                     continue
-                # Reindex yields NA for a symbol absent from the characteristics
-                # file; such a stock is in no group but still counts in the total.
+                # Here NA means this one stock is unclassified, not that the
+                # split is undefined, so it belongs to no group and the count
+                # stands. The all-NA case was excluded by `usable` above.
                 membership = (flags[characteristic].reindex(symbols)
                               .astype("boolean").fillna(False))
                 member = traded & membership.to_numpy(dtype=bool)
