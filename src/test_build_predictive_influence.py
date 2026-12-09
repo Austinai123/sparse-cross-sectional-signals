@@ -126,3 +126,45 @@ def test_extra_unestimated_minute_panel_day_is_not_included(tmp_path):
     out = build_influence_panel(tmp_path)
 
     assert out.date.nunique() == 1
+
+
+def test_discovery_does_not_pool_update_window(tmp_path):
+    write_day(tmp_path, "2005-01-05")
+    write_day(tmp_path, "2024-01-05")
+
+    out = build_influence_panel(tmp_path)
+
+    assert out.date.unique().tolist() == [pd.Timestamp("2005-01-05")]
+
+
+def test_default_cli_matches_configured_dates(tmp_path, monkeypatch):
+    import build_predictive_influence as builder
+
+    write_day(tmp_path, "2005-01-05")
+    write_day(tmp_path, "2005-02-11")
+
+    monkeypatch.setattr(
+        builder, "configured_dates",
+        lambda: [pd.Timestamp("2005-01-05")],
+        raising=False
+    )
+
+    main(["--data-dir", str(tmp_path)])
+
+    out = pd.read_parquet(tmp_path / "predictive_influence.parquet")
+
+    assert out.date.unique().tolist() == [pd.Timestamp("2005-01-05")]
+
+
+def test_all_missing_predictor_is_not_an_opportunity(tmp_path):
+    write_day(tmp_path, "2005-01-05", ("A", "B", "C", "D"))
+
+    path = tmp_path / "minute_panel" / "returns_20050105.parquet"
+    panel = pd.read_parquet(path)
+    panel["D"] = float("nan")
+    panel.to_parquet(path)
+
+    out = build_influence_panel(tmp_path).set_index("symbol")
+
+    assert "D" not in out.index
+    assert out.loc["C", "influence"] == 0

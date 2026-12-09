@@ -58,7 +58,7 @@ path = "./_data/minute_panel/coverage_20050103.parquet"
 
 [dataframes.predictive_influence]
 name = "Daily predictive influence"
-description = """One row per candidate symbol and sampled trading day, including never-selected stocks. Influence is the fraction of valid other-stock forecasts selecting the predictor, with multiple lags counted once."""
+description = """One row per eligible candidate symbol with finite minute returns in the 2005-2012 sample, including never-selected stocks. Influence is the fraction of valid other-stock forecasts selecting the predictor, with multiple lags counted once."""
 sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
 providers = ["NYSE", "CRSP"]
 access_types = ["Subscription", "Subscription"]

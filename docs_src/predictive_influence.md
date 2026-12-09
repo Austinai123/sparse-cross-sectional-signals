@@ -24,24 +24,12 @@ This measures selection frequency, not causality.
 
 ## Building the stock-day dataset
 
-The builder uses the columns of each day's original minute-return panel
-as its candidate universe. Missing input files raise errors rather than
-silently dropping days.
+Stocks without finite minute returns are excluded. The CLI and doit use the same configured dates by default.
 
-To build from all available saved LASSO outputs without rerunning LASSO:
+To build the complete historical sample:
 
-    python src/build_predictive_influence.py --data-dir _data
+    python src/build_predictive_influence.py --data-dir _data --full-paper
 
-The output is `_data/predictive_influence.parquet`.
+The revised dataset contains 128,833 stock-days across 96 sampled days (2005-2012). The 2024 sample is excluded.
 
-The `predictive_influence` doit task uses the dates configured by
-`LASSO_DAYS`. The default demo contains three days. Running that task
-replaces the output with the configured sample.
-
-The historical build contains 129,106 stock-days over 96 days,
-with 5,556 zero-influence observations and no missing influence.
-Mean daily influence is 0.006577 (0.6577%).
-
-There are 2,097 distinct ticker symbols, not necessarily 2,097
-distinct securities. Before comparing influence across dates,
-we must link each date-symbol pair to a permanent security identifier.
+Persistence measures general predictor influence across changing target sets, not persistence of individual stock pairs.
