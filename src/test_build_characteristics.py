@@ -147,20 +147,37 @@ def test_build_keeps_stocks_with_no_spread_estimate():
 
 # --------------------------------------------------------------- industry
 
-def test_same_industry_defaults_to_two_digit_sic():
-    out = bc.same_industry(make_universe())
-    assert out.tolist() == [20.0, 20.0, 37.0, 60.0, 60.0]
+def test_industry_defaults_to_three_digit_sic():
+    """The Table 7 note (p. 34) says 3-digit SIC, not the more usual 2-digit."""
+    out = bc.industry_code(make_universe())
+    assert out.tolist() == [201.0, 201.0, 371.0, 602.0, 602.0]
 
 
-def test_four_digit_sic_is_available():
-    out = bc.same_industry(make_universe(), two_digit=False)
-    assert out.tolist() == [2011.0, 2013.0, 3714.0, 6021.0, 6022.0]
+def test_three_digit_sic_separates_what_two_digit_merges():
+    universe = make_universe()
+    universe["siccd"] = [6021, 6021, 6099, 6099, 6082]
+    three = bc.industry_code(universe, digits=3)
+    two = bc.industry_code(universe, digits=2)
+    assert two.nunique() == 1          # all "62" at two digits
+    assert three.nunique() == 3        # 602, 609, 621 at three
+
+
+def test_other_sic_granularities_are_available():
+    assert bc.industry_code(make_universe(), digits=4).tolist() == [
+        2011.0, 2013.0, 3714.0, 6021.0, 6022.0]
+    assert bc.industry_code(make_universe(), digits=2).tolist() == [
+        20.0, 20.0, 37.0, 60.0, 60.0]
+
+
+def test_a_bad_sic_granularity_is_rejected():
+    with pytest.raises(ValueError, match="digits must be"):
+        bc.industry_code(make_universe(), digits=5)
 
 
 def test_missing_sic_stays_missing():
     universe = make_universe()
     universe.loc[0, "siccd"] = None
-    assert pd.isna(bc.same_industry(universe).iloc[0])
+    assert pd.isna(bc.industry_code(universe).iloc[0])
 
 
 # ------------------------------------------------------------------- disk

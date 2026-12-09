@@ -154,17 +154,22 @@ def build(universe, volatility, spreads, within="universe", subset_symbols=None)
     return frame[COLUMNS].sort_values(["date", "symbol"]).reset_index(drop=True)
 
 
-def same_industry(characteristics, two_digit=True):
+SIC_DIGITS = 3  # the paper's Table 7 note: "the same 3-digit SIC industry"
+
+
+def industry_code(characteristics, digits=SIC_DIGITS):
     """Map each stock-day to its industry code, for Table VI's same-industry dummy.
 
-    The paper does not say how finely it defines an industry. Two-digit SIC is
-    the usual convention and is the default; `two_digit=False` keeps the full
-    four-digit code.
+    The paper is explicit in the Table 7 note (p. 34): two stocks are in the
+    same industry when they share a **3-digit** SIC code. CRSP's `siccd` is
+    four digits, so the default drops the last one. `digits=4` keeps the full
+    code and `digits=2` gives the coarser division, for sensitivity.
     """
     siccd = pd.to_numeric(characteristics["siccd"], errors="coerce")
-    if two_digit:
-        siccd = (siccd // 100).where(siccd.notna())
-    return siccd
+    if digits not in (2, 3, 4):
+        raise ValueError(f"digits must be 2, 3 or 4, got {digits!r}")
+    divisor = 10 ** (4 - digits)
+    return (siccd // divisor).where(siccd.notna())
 
 
 def characteristics_path(data_dir):

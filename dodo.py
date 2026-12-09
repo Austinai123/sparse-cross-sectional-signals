@@ -305,6 +305,47 @@ def task_trade_frequency_exhibits():
     }
 
 
+def task_predictor_characteristics_exhibits():
+    """Table VI: what the LASSO's selected predictors look like.
+
+    The per-day inputs are named from `_lasso_dates()` rather than globbed, as
+    in `task_oos_fit`. The difference matters: an expected path that does not
+    exist yet is a target of `task_lasso_day`, so doit builds the LASSO output
+    first and rebuilds this table when a day changes. A glob of existing files
+    would be empty before the first LASSO run and would silently leave this
+    task with nothing to depend on.
+
+    The scope is `settings.LASSO_DAYS`, so with the default `demo` these are
+    three days while `_data/lasso` may hold many more. `main` globs every file
+    it finds, so doit's view of the inputs is narrower than the exhibit's: edit
+    a day outside the demo and the table is not rebuilt. `task_oos_fit` has the
+    same mismatch, so this is consistent rather than correct -- fixing it means
+    deciding project-wide whether the exhibits should read only LASSO_DAYS.
+    """
+    dates = _lasso_dates()
+    selected_files = [DATA_DIR / "lasso" / f"selected_{d:%Y%m%d}.parquet" for d in dates]
+    forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in dates]
+    panel_files = [DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in dates]
+    return {
+        "actions": ["python ./src/table_predictor_characteristics.py"],
+        "targets": [OUTPUT_DIR / "table_predictor_characteristics.tex"],
+        "file_dep": [
+            "./src/table_predictor_characteristics.py",
+            "./src/build_characteristics.py",
+            "./src/exhibits.py",
+            "./src/paper_values.py",
+            DATA_DIR / "characteristics" / "characteristics_daily.parquet",
+            # The exhibit reads these directly: the selections are the
+            # dependent variable, the forecasts define which stocks were
+            # targets, and the panel's columns are the candidate predictors.
+            *selected_files,
+            *forecast_files,
+            *panel_files,
+        ],
+        "clean": True,
+    }
+
+
 def task_strategy_exhibits():
     """Table IV: forecast-implied strategy performance net of trading costs."""
     return {
