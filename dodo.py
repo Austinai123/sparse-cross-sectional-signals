@@ -222,6 +222,53 @@ def task_panel_exhibits():
     }
 
 
+def task_factors():
+    """Pull the daily risk factors, riskless rate and S&P 500 return (Table IV)."""
+    return {
+        "actions": ["python ./src/pull_factors.py"],
+        "targets": [DATA_DIR / "factors" / "factors_daily.parquet"],
+        "file_dep": ["./src/pull_factors.py"],
+        "clean": True,
+    }
+
+
+def task_spreads():
+    """Estimate the per-stock-day bid-ask spread used as the trading cost.
+
+    NOT the paper's TAQ quoted spread, which needs a quote pull we do not
+    have; see the docstring of src/build_spreads.py for what is used instead.
+    """
+    panel_files = [
+        DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in PANEL_DATES
+    ]
+    return {
+        "actions": ["python ./src/build_spreads.py"],
+        "targets": [DATA_DIR / "spreads" / "spreads_daily.parquet"],
+        "file_dep": ["./src/build_spreads.py", *panel_files],
+        "clean": True,
+    }
+
+
+def task_strategy_exhibits():
+    """Table IV: forecast-implied strategy performance net of trading costs."""
+    return {
+        "actions": ["python ./src/table_strategy.py"],
+        "targets": [
+            OUTPUT_DIR / "table_strategy.tex",
+            OUTPUT_DIR / "strategy_daily_returns.csv",
+        ],
+        "file_dep": [
+            "./src/table_strategy.py",
+            "./src/benchmarks.py",
+            "./src/exhibits.py",
+            "./src/paper_values.py",
+            DATA_DIR / "factors" / "factors_daily.parquet",
+            DATA_DIR / "spreads" / "spreads_daily.parquet",
+        ],
+        "clean": True,
+    }
+
+
 notebook_tasks = {}
 
 
