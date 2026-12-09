@@ -104,6 +104,19 @@ def task_pull():
         "file_dep": ["./src/settings.py", "./src/pull_crsp_daily.py"],
         "clean": True,
     }
+    yield {
+        "name": "edgar_8k",
+        "doc": "permno-to-CIK link (WRDS) and 8-K filing timestamps (SEC EDGAR)",
+        "actions": ["python ./src/pull_edgar_8k.py"],
+        "targets": [
+            DATA_DIR / "cik_link.parquet",
+            DATA_DIR / "edgar_8k.parquet",
+            DATA_DIR / "edgar_8k_by_permno.parquet",
+            DATA_DIR / "edgar_timestamp_check.parquet",
+        ],
+        "file_dep": ["./src/settings.py", "./src/pull_edgar_8k.py"],
+        "clean": True,
+    }
 
 
 def task_universe():
