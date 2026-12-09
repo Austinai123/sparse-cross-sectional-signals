@@ -206,7 +206,10 @@ def main(argv=None):
     import build_spreads
 
     universe = pd.read_parquet(data_dir / "universe.parquet")
-    spreads = build_spreads.load_spreads(data_dir)
+    # Every window's spreads, not just the paper's: this output is keyed by
+    # date and the exhibits each take their own window from it, so it has to
+    # cover every day it has inputs for.
+    spreads = build_spreads.load_all_spreads(data_dir)
 
     rows = []
     for path in sorted((data_dir / "minute_panel").glob("returns_*.parquet")):

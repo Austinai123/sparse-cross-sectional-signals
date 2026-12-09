@@ -240,3 +240,47 @@ def test_an_unknown_panel_window_is_rejected():
 
     with pytest.raises(ValueError, match="unknown window"):
         panel_dates(window="whatever")
+
+
+# ---------------------- each window's doit tasks read only that window
+
+def _dodo():
+    import importlib
+    import sys
+
+    sys.path.insert(0, ".")
+    return importlib.import_module("dodo")
+
+
+def _deps(task):
+    return [str(d).replace("\\\\", "/") for d in task["file_dep"]]
+
+
+def test_update_window_tasks_depend_on_no_paper_files():
+    """They referenced the paper's forecasts, panels and spreads before.
+
+    So doit could not tell when an update-window table was stale, and would
+    not build the update spreads before the update strategy table.
+    """
+    dodo = _dodo()
+    for factory in (dodo.task_spreads, dodo.task_strategy_exhibits,
+                    dodo.task_trade_frequency_exhibits,
+                    dodo.task_predictor_characteristics_exhibits,
+                    dodo.task_oos_fit):
+        for task in factory():
+            deps = _deps(task)
+            paper_days = [d for d in deps
+                          if any(f"_{year}" in d for year in range(2005, 2013))]
+            if task["name"] == "update":
+                assert not paper_days, (factory.__name__, paper_days[:3])
+            else:
+                assert not any("_2024" in d for d in deps), factory.__name__
+
+
+def test_each_window_charges_its_own_spread_file():
+    dodo = _dodo()
+    for task in dodo.task_strategy_exhibits():
+        spread = [d for d in _deps(task) if "spreads_daily" in d]
+        expected = ("spreads_daily_update_window.parquet" if task["name"] == "update"
+                    else "spreads_daily.parquet")
+        assert len(spread) == 1 and spread[0].endswith(expected)

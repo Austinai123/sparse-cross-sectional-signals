@@ -265,6 +265,37 @@ def load_spreads(data_dir, window="paper"):
     return frame
 
 
+def load_all_spreads(data_dir):
+    """Every window's spreads in one frame, for date-keyed builders.
+
+    An exhibit reads one window's file. A builder whose output is keyed by date
+    -- `build_characteristics` -- needs every day it covers, and reading only
+    the paper file leaves the update window's days with no spread. The
+    liquidity split then comes out missing for the whole of 2024, because
+    `median_split` will not invent a split on a day where every value is NaN.
+
+    The windows are disjoint by construction, so a (date, symbol) appearing in
+    two files would mean the windows overlap; that raises rather than keeping
+    one copy silently.
+    """
+    frames = []
+    for window in ("paper", "update"):
+        path = spreads_path(data_dir, window)
+        if path.exists():
+            frame = pd.read_parquet(path)
+            frame["date"] = pd.to_datetime(frame["date"])
+            frames.append(frame)
+    if not frames:
+        raise SystemExit(
+            f"no spread files under {Path(data_dir) / SPREAD_DIR}; run "
+            "`python src/build_spreads.py` first")
+    out = pd.concat(frames, ignore_index=True)
+    if out.duplicated(["date", "symbol"]).any():
+        raise ValueError("spread files from different windows share a "
+                         "(date, symbol); the sample windows overlap")
+    return out
+
+
 def describe_source(data_dir, window="paper"):
     """A caption sentence naming the spread estimator actually used.
 

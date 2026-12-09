@@ -273,10 +273,8 @@ def task_spreads():
     NOT the paper's TAQ quoted spread, which needs a quote pull we do not
     have; see the docstring of src/build_spreads.py for what is used instead.
     """
-    panel_files = [
-        DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in PANEL_DATES
-    ]
     for window in windows_with_data():
+        panel_files = window_panel_files(window)
         yield {
             "name": window,
             "actions": ["python ./src/build_spreads.py --window " + window],
@@ -290,16 +288,21 @@ def task_spreads():
 
 def task_characteristics():
     """Per-stock-day firm characteristics and median splits (Tables V and VI)."""
-    panel_files = [
-        DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in PANEL_DATES
-    ]
+    # Not windowed: the output is keyed by date, so it covers every day it has
+    # inputs for and each exhibit takes its own window from it. But it must
+    # *read* every window's spreads and panels, or the days outside the paper
+    # sample come out with no liquidity characteristic at all.
+    windows = windows_with_data()
+    panel_files = [f for w in windows for f in window_panel_files(w)]
+    spread_files = [window_spread_file(w) for w in windows]
     return {
         "actions": ["python ./src/build_characteristics.py"],
         "targets": [DATA_DIR / "characteristics" / "characteristics_daily.parquet"],
         "file_dep": [
             "./src/build_characteristics.py",
+            "./src/build_spreads.py",
             DATA_DIR / "universe.parquet",
-            DATA_DIR / "spreads" / "spreads_daily.parquet",
+            *spread_files,
             *panel_files,
         ],
         "clean": True,
@@ -321,7 +324,8 @@ def task_trade_frequency_exhibits():
             "./src/exhibits.py",
             "./src/paper_values.py",
             DATA_DIR / "characteristics" / "characteristics_daily.parquet",
-            DATA_DIR / "spreads" / "spreads_daily.parquet",
+            window_spread_file(window),
+            *window_lasso_files(window, "forecasts"),
         ],
         "clean": True,
     }
@@ -344,11 +348,12 @@ def task_predictor_characteristics_exhibits():
     same mismatch, so this is consistent rather than correct -- fixing it means
     deciding project-wide whether the exhibits should read only LASSO_DAYS.
     """
-    dates = _lasso_dates()
-    selected_files = [DATA_DIR / "lasso" / f"selected_{d:%Y%m%d}.parquet" for d in dates]
-    forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in dates]
-    panel_files = [DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in dates]
     for window in windows_with_data():
+      dates = _lasso_dates_by_window()[window]
+      selected_files = window_lasso_files(window, "selected")
+      forecast_files = window_lasso_files(window, "forecasts")
+      panel_files = [DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet"
+                     for d in dates]
       yield {
         "name": window,
         "actions": ["python ./src/table_predictor_characteristics.py --window "
@@ -388,7 +393,8 @@ def task_strategy_exhibits():
             "./src/exhibits.py",
             "./src/paper_values.py",
             DATA_DIR / "factors" / "factors_daily.parquet",
-            DATA_DIR / "spreads" / "spreads_daily.parquet",
+            window_spread_file(window),
+            *window_lasso_files(window, "forecasts"),
         ],
         "clean": True,
     }
@@ -545,6 +551,23 @@ def windows_with_data():
     return windows
 
 
+def window_panel_files(window):
+    """The minute-panel files one sample window reads."""
+    return [DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet"
+            for d in PANEL_DATES_BY_WINDOW[window]]
+
+
+def window_lasso_files(window, kind):
+    """`kind` is 'forecasts' or 'selected': one window's LASSO output files."""
+    return [DATA_DIR / "lasso" / f"{kind}_{d:%Y%m%d}.parquet"
+            for d in _lasso_dates_by_window()[window]]
+
+
+def window_spread_file(window):
+    """The spread file one sample window charges trading costs from."""
+    return DATA_DIR / "spreads" / windowed("spreads_daily.parquet", window)
+
+
 def windowed(filename, window):
     """`table.tex` -> `table_update_window.tex` for non-paper windows."""
     import exhibits
@@ -615,9 +638,10 @@ def task_oos_fit():
     update_estimates in table_oos_fit.py). It is deliberately not a doit target, so
     `doit clean oos_fit` cannot delete other exhibits' rows.
     """
-    forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in _lasso_dates()]
-    panel_files = [DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in _lasso_dates()]
     for window in windows_with_data():
+      forecast_files = window_lasso_files(window, "forecasts")
+      panel_files = [DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet"
+                     for d in _lasso_dates_by_window()[window]]
       yield {
         "name": window,
         "actions": [f'python ./src/table_oos_fit.py --data-dir "{DATA_DIR}" --output-dir "{OUTPUT_DIR}" --window ' + window],
