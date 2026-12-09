@@ -44,7 +44,7 @@ Choices the paper does not pin down
   * `sigma_{n,t}`, the "forecast volatility", is never defined. We use the
     trailing standard deviation of that stock's own forecast series over the
     previous `VOL_WINDOW` minutes of the same day, which uses no future data.
-    Set by `--vol-window`; the exhibit records the value it used.
+    Set by `--vol-window`.
   * Minute returns are compounded within a day to a daily return, and the
     riskless rate is subtracted once per day, matching the paper's "borrow $1
     at the riskless rate prior to the beginning of each trading day".
@@ -265,15 +265,23 @@ def scale_to_target(excess_returns, target_annual_pct=pv.SP500_EXCESS_RETURN_PCT
     The LASSO strategy is zero-cost, so the paper is free to choose the size
     of the initial investment; it picks the size that matches the S&P 500's
     2.719% average annual excess return (p. 30) before reporting alphas.
-    Returns NaN if the mean excess return is zero or the wrong sign, in which
-    case the alphas cannot be put on the paper's scale and are reported
-    unscaled.
+    Returns NaN unless the mean excess return is positive, in which case the
+    alphas cannot be put on the paper's scale and `summarize` reports them
+    unscaled. A non-positive mean matters more than it sounds: `target /
+    mean_annual` would be *negative*, and multiplying the return series by it
+    reverses the sign of every daily return, so a strategy that lost money on
+    every single day would be reported with an alpha of exactly +2.719% per
+    year -- the target itself -- and with all its factor loadings flipped. The
+    t-statistic would flip with them, so the one diagnostic meant to catch a
+    worthless strategy would read positive too. There is no size of a losing
+    position that earns the S&P 500's excess return; the scaling is simply
+    undefined, and saying so is the only honest answer.
     """
     x = np.asarray(excess_returns, dtype="float64")
     x = x[np.isfinite(x)]
     mean_annual = x.mean() * trading_days
     target = target_annual_pct / 100.0
-    if mean_annual == 0 or not np.isfinite(mean_annual):
+    if not np.isfinite(mean_annual) or mean_annual <= 0:
         return np.nan
     return float(target / mean_annual)
 
@@ -340,8 +348,10 @@ def summarize(daily, factors, trading_days=TRADING_DAYS):
     Returns
     -------
     list of tuple
-        Rows of (table, row, column, estimate, se). Sharpe ratios carry no
-        standard error (NaN), matching the paper and tolerance rule 4.
+        Rows of (table, row, column, estimate, se). Sharpe ratios carry the
+        Lo (2002) standard error; the paper prints none, but at 96 days it is
+        the whole story, so tolerance rule 4 still tests only sign and
+        ordering.
     """
     rows = []
     excess = pd.DataFrame({
@@ -360,6 +370,11 @@ def summarize(daily, factors, trading_days=TRADING_DAYS):
                      float(np.isfinite(excess[name]).sum()), np.nan))
 
     scale = scale_to_target(excess["LASSO"], trading_days=trading_days)
+    # NaN means the strategy's mean excess return was not positive, so the
+    # paper's rescaling is undefined and the alphas below are raw. Recorded as
+    # a row rather than left implicit: a raw alpha and a rescaled one are not
+    # comparable, so the table has to be able to say which one it is showing.
+    rows.append(("IV", "alpha_scale", "LASSO", scale, np.nan))
     scaled = excess["LASSO"] * (scale if np.isfinite(scale) else 1.0)
     for spec, columns in FACTOR_COLUMNS.items():
         fit = factor_regression(scaled, factors, columns, trading_days=trading_days)
@@ -438,14 +453,32 @@ def latex_table(rows, n_days, spread_note, trade_note=""):
                            exhibits.format_estimate(r_squared, decimals=4)])
         alpha_rows.append([spec, "days", "--",
                            "--" if pd.isna(days) else f"{days:.0f}"])
+    scale = ours.get(("IV", "alpha_scale", "LASSO"), (np.nan, np.nan))[0]
+    if pd.isna(scale):
+        scaling_note = (
+            "Unlike the paper, $\\alpha$ here is \\emph{not} rescaled. The paper "
+            "chooses the size of the initial investment so the strategy's average "
+            "excess return equals the S\\&P 500's "
+            f"{pv.SP500_EXCESS_RETURN_PCT_PER_YEAR}\\% per year, but our strategy's "
+            "mean excess return is not positive, so no size of the position "
+            "achieves that and the rescaling is undefined. Rescaling anyway would "
+            "take a negative factor, reversing the sign of every daily return and "
+            "manufacturing a positive $\\alpha$ out of a loss. The $\\alpha$ below "
+            "is therefore in the strategy's own units and its level is not "
+            "comparable to the paper's; the t-statistic, $R^2$ and the loadings "
+            "are scale-free and remain comparable.")
+    else:
+        scaling_note = (
+            "As in the paper, the size of the initial investment is chosen so the "
+            "strategy's average excess return equals the S\\&P 500's "
+            f"{pv.SP500_EXCESS_RETURN_PCT_PER_YEAR}\\% per year (a factor of "
+            f"{scale:.4g}), which rescales $\\alpha$ but not the loadings, the "
+            "t-statistic or the Sharpe ratio.")
     alpha = exhibits.latex_table(
         alpha_rows,
         ["Model", "Coefficient", "Paper (s.e.)", "Ours (s.e.)"],
-        "Abnormal returns of the LASSO-implied strategy. $\\alpha$ is in percent per "
-        "year, factor loadings are dimensionless. As in the paper, the size of the "
-        "initial investment is chosen so the strategy's average excess return equals "
-        f"the S\\&P 500's {pv.SP500_EXCESS_RETURN_PCT_PER_YEAR}\\% per year, which "
-        "rescales $\\alpha$ but not the loadings or the Sharpe ratio.",
+        "Abnormal returns of the LASSO-implied strategy. $\\alpha$ is in percent "
+        f"per year, factor loadings are dimensionless. {scaling_note}",
         "tab:strategy_alpha")
     return sharpe + "\n" + alpha
 

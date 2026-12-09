@@ -363,3 +363,99 @@ def test_a_day_with_no_spreads_would_fabricate_a_flat_zero():
     # Same minute count as the real day, which is exactly what makes it
     # invisible downstream: only the absent spread rows give it away.
     assert empty["n_minutes"] == traded["n_minutes"]
+
+
+# ----------------------------------------- the rescaling must refuse a loss
+
+def test_scale_to_target_refuses_a_losing_strategy():
+    """A negative mean has no valid scale: no position size earns +2.719%.
+
+    The dangerous answer is not an exception, it is a negative factor, which
+    would reverse the sign of every daily return.
+    """
+    assert np.isnan(ts.scale_to_target(pd.Series(np.full(100, -0.002))))
+
+
+def test_scale_to_target_refuses_a_flat_strategy():
+    assert np.isnan(ts.scale_to_target(pd.Series(np.zeros(100))))
+
+
+def test_a_losing_strategy_does_not_get_a_positive_alpha():
+    """End to end: the sign of the reported alpha must follow the returns.
+
+    Scaling a loss by `target / mean` would report +2.719% per year -- the
+    target itself -- on a strategy that lost money every day, with the factor
+    loadings and the t-statistic flipped to match.
+    """
+    rng = np.random.default_rng(11)
+    n = 200
+    dates = pd.date_range("2005-01-03", periods=n, freq="B")
+    factors = pd.DataFrame({"mkt": rng.normal(scale=0.01, size=n),
+                            "smb": rng.normal(scale=0.01, size=n),
+                            "hml": rng.normal(scale=0.01, size=n),
+                            "mom": rng.normal(scale=0.01, size=n),
+                            "rf": np.full(n, 0.00008),
+                            "sp500": rng.normal(0.0002, 0.01, size=n)}, index=dates)
+    # Noisy, not constant: a constant return series has zero residual variance,
+    # which makes every standard error and t-statistic NaN and would let this
+    # test pass for the wrong reason.
+    daily = pd.DataFrame({
+        "lasso": rng.normal(-0.002, 0.001, size=n),   # loses on average
+        "ar3": rng.normal(-0.001, 0.001, size=n),
+        "sp500": factors["sp500"],
+        "rf": factors["rf"],
+    }, index=dates)
+    assert daily["lasso"].mean() < 0
+
+    lookup = {(t, r, c): (e, s) for t, r, c, e, s in ts.summarize(daily, factors)}
+    assert np.isnan(lookup[("IV", "alpha_scale", "LASSO")][0])
+    for spec in ("market", "3factor", "4factor"):
+        assert lookup[("IV", spec, "alpha")][0] < 0
+        assert lookup[("IV", spec, "alpha_t")][0] < 0
+
+
+def test_a_winning_strategy_is_still_scaled_to_the_paper_s_target():
+    """The guard must not disable the rescaling when it is well defined."""
+    rng = np.random.default_rng(12)
+    n = 200
+    dates = pd.date_range("2005-01-03", periods=n, freq="B")
+    factors = pd.DataFrame({"mkt": rng.normal(scale=0.01, size=n),
+                            "smb": rng.normal(scale=0.01, size=n),
+                            "hml": rng.normal(scale=0.01, size=n),
+                            "mom": rng.normal(scale=0.01, size=n),
+                            "rf": np.full(n, 0.00008),
+                            "sp500": rng.normal(0.0002, 0.01, size=n)}, index=dates)
+    daily = pd.DataFrame({
+        "lasso": np.full(n, 0.0005),
+        "ar3": np.full(n, 0.0001),
+        "sp500": factors["sp500"],
+        "rf": factors["rf"],
+    }, index=dates)
+
+    lookup = {(t, r, c): (e, s) for t, r, c, e, s in ts.summarize(daily, factors)}
+    scale = lookup[("IV", "alpha_scale", "LASSO")][0]
+    assert scale > 0
+    scaled_mean_annual_pct = (0.0005 - 0.00008) * scale * 252 * 100
+    assert scaled_mean_annual_pct == pytest.approx(2.719, rel=1e-9)
+
+
+def test_the_caption_says_when_the_alpha_is_unscaled():
+    """A reader must be able to tell a raw alpha from a rescaled one."""
+    rng = np.random.default_rng(13)
+    n = 200
+    dates = pd.date_range("2005-01-03", periods=n, freq="B")
+    factors = pd.DataFrame({"mkt": rng.normal(scale=0.01, size=n),
+                            "smb": rng.normal(scale=0.01, size=n),
+                            "hml": rng.normal(scale=0.01, size=n),
+                            "mom": rng.normal(scale=0.01, size=n),
+                            "rf": np.full(n, 0.00008),
+                            "sp500": rng.normal(0.0002, 0.01, size=n)}, index=dates)
+    losing = pd.DataFrame({"lasso": np.full(n, -0.002), "ar3": np.full(n, -0.001),
+                           "sp500": factors["sp500"], "rf": factors["rf"]}, index=dates)
+    winning = losing.assign(lasso=np.full(n, 0.0005))
+
+    unscaled = ts.latex_table(ts.summarize(losing, factors), n, "")
+    assert "not} rescaled" in unscaled
+
+    scaled = ts.latex_table(ts.summarize(winning, factors), n, "")
+    assert "As in the paper, the size of the initial investment" in scaled
