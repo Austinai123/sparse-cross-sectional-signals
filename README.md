@@ -56,6 +56,7 @@ That runs, in order:
 | `pull:edgar_8k` | permno-to-CIK link, then every 8-K's acceptance time from SEC EDGAR | 1 hour the first time, seconds after |
 | `universe` | Applies the paper's sample screens, day by day | 1 min |
 | `news_events` | 8-Ks screened into the paper's news events (Table VII) | seconds |
+| `table_news` | Table VII: selection rate around news, from the LASSO output | seconds |
 | `minute_panel` | TAQ trades to one-minute returns, one task per trading day | 45 s per day |
 | `panel_exhibits` | Summary tables and the coverage figure | seconds |
 | `lasso_day` | Rolling LASSO, one task per sampled day; only the first 3 days by default (`LASSO_DAYS` in `src/settings.py`) | minutes for the demo; about 47 core-hours for all 96 days |
@@ -205,6 +206,28 @@ news flash can lag an unscheduled announcement by minutes, which is the paper's
 explanation for selections rising before h = 0, while an 8-K often lags the
 company's own press release, so with 8-Ks a rise before h = 0 can appear for
 scheduled news too.
+
+`src/table_news.py` then counts, for each event, how many of the day's targets
+the LASSO uses the event stock to forecast in each minute from h = -30 to 30,
+scaled to selections out of 250 forecasts so coefficients read in the paper's
+units, and regresses that on event-time buckets (h = 0 omitted) with event fixed
+effects, so each event (one filing about one stock: a filing attached to two
+share classes is two events) is compared with its own h = 0. Without them the
+unbalanced windows (events near the open lose negative h, near the close
+positive h) let an event's time of day masquerade as a change in event time.
+Standard errors are clustered by year as in the paper, and by day as a
+robustness check, since 8 year clusters are too few to trust. Forecasts the
+LASSO could not make (NaN, about 3% of rows) leave the denominator. The count at h is for the LASSO's forecasts *of*
+minute t + h, matching how `run_lasso_day.py` labels its output, so at h = 0 only
+the event stock's returns from before the filing minute can be selected. Minutes
+with forecasts but no selection are zeros; minutes with no forecasts (before
+10:04, after the close) are left out. The script prints how many events survive
+onto the LASSO days before it regresses, and repeats Table VII on the `narrow`
+and `on_cycle` subsets. Expect wide confidence intervals: the 96 sampled days
+hold about 1,260 events (950 unscheduled), roughly a twentieth of the paper's
+sample, and we forecast fewer targets, so our standard errors should be several
+times the paper's. That is why `TOLERANCES.md` tests Table VII only for the
+paper's qualitative claim.
 
 ## Caching
 

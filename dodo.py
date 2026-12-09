@@ -155,6 +155,25 @@ def task_news_events():
     }
 
 
+def task_table_news():
+    """Table VII: the LASSO's selection rate around 8-K news.
+
+    Reads whatever LASSO output exists (the demo days by default), so it
+    always reruns; it takes seconds.
+    """
+    return {
+        "actions": ["python ./src/table_news.py"],
+        "file_dep": [
+            "./src/settings.py",
+            "./src/paper_values.py",
+            "./src/table_news.py",
+            DATA_DIR / "news_events.parquet",
+        ],
+        "uptodate": [False],
+        "verbosity": 2,
+    }
+
+
 def task_minute_panel():
     """Build the one-minute return panel, one task per trading day.
 
