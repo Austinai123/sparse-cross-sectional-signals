@@ -27,6 +27,106 @@ ESTIMATE_COLUMNS = ["table", "row", "column", "estimate", "se"]
 ESTIMATES_FILENAME = "replication_estimates.csv"
 
 
+WINDOW_CHOICES = ("paper", "update", "both")
+UPDATE_SUFFIX = "_update_window"
+
+
+def add_window_argument(parser, default="paper"):
+    """Add the `--window` flag every date-reading exhibit should accept.
+
+    The default is `paper`, not `both`, deliberately. An exhibit that silently
+    analyses whatever days happen to be in `_data` reports a number against a
+    paper covering 2005-2012 while mixing in days from the update window, and
+    does so without saying so anywhere in its output.
+    """
+    parser.add_argument(
+        "--window", choices=list(WINDOW_CHOICES), default=default,
+        help="which sample to analyse: the paper's 2005-2012 days, the update "
+             "window after it, or both pooled (not recommended; see "
+             "exhibits.select_window)")
+    return parser
+
+
+def paper_window_bounds():
+    """(start, end) of the paper's sample, as Timestamps."""
+    from settings import PAPER_END_DATE, PAPER_START_DATE
+
+    return pd.Timestamp(PAPER_START_DATE), pd.Timestamp(PAPER_END_DATE)
+
+
+def in_paper_window(dates):
+    """Boolean mask: which of `dates` fall inside the paper's sample."""
+    start, end = paper_window_bounds()
+    dates = pd.to_datetime(pd.Series(list(dates)))
+    return (dates >= start) & (dates <= end)
+
+
+def select_window(dates, window):
+    """Keep the dates belonging to `window`, in order.
+
+    Every exhibit here discovers its days by globbing `_data`, so it analyses
+    whatever windows are present rather than a sample it chose. With both the
+    paper's 96 sampled days and the 12-day 2024 update window on disk, a
+    glob yields 108 days and the exhibit reports a pooled figure against a
+    paper that covers 2005-2012 only. The pooling is small but not neutral:
+    on our data it moved the mean predictor count from 8.92 to 9.16, i.e.
+    *towards* the paper's 12.7, so it flatters the replication.
+
+    `table_news.py` already filtered on `PAPER_START_DATE`/`PAPER_END_DATE`;
+    this is that idea made shared, so a new exhibit cannot reintroduce the
+    problem by writing one more glob.
+    """
+    if window not in WINDOW_CHOICES:
+        raise ValueError(f"window must be one of {WINDOW_CHOICES}, got {window!r}")
+    ordered = sorted(pd.Timestamp(d) for d in dates)
+    if window == "both":
+        return ordered
+    inside = in_paper_window(ordered).to_numpy()
+    keep = inside if window == "paper" else ~inside
+    return [d for d, flag in zip(ordered, keep) if flag]
+
+
+def window_suffix(window):
+    """Estimate-key suffix for `window`.
+
+    The paper window keeps the bare keys, so a tolerance test comparing
+    against `paper_values` can only ever read paper-window numbers. Anything
+    else is suffixed and therefore cannot be mistaken for a replication
+    result, which is the convention `figures_selection.py` established.
+    """
+    return "" if window == "paper" else UPDATE_SUFFIX if window == "update" else "_pooled"
+
+
+def describe_window(window, dates):
+    """One sentence naming the sample, for a caption or a log line."""
+    dates = sorted(pd.Timestamp(d) for d in dates)
+    if not dates:
+        return f"No days in the {window} window."
+    span = f"{dates[0]:%Y-%m-%d} to {dates[-1]:%Y-%m-%d}"
+    if window == "paper":
+        return f"The paper's sample: {len(dates)} sampled days, {span}."
+    if window == "update":
+        return (f"The update window after the paper's sample: {len(dates)} days, "
+                f"{span}. The paper makes no claim about this period.")
+    return (f"The paper's sample and the update window pooled: {len(dates)} days, "
+            f"{span}. The pooled figures describe neither sample on its own.")
+
+
+def suffix_rows(rows, window):
+    """Tag estimate rows with the window they came from.
+
+    The paper window keeps its keys untouched, so a tolerance test reading
+    `paper_values` can only ever match paper-window numbers. Rows from any
+    other window are renamed, which is what stops a pooled or out-of-sample
+    figure from being silently compared against the paper.
+    """
+    suffix = window_suffix(window)
+    if not suffix:
+        return list(rows)
+    return [(table, f"{row}{suffix}", column, estimate, se)
+            for table, row, column, estimate, se in rows]
+
+
 def update_estimates(path, new_rows):
     """Merge estimate rows into the shared csv, replacing rows with the same key.
 

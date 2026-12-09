@@ -76,6 +76,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import exhibits
+
 SPREAD_DIR = "spreads"
 SPREADS_FILENAME = "spreads_daily.parquet"
 
@@ -258,6 +260,7 @@ def main(argv=None):
     parser.add_argument("--fallback-bps", type=float, default=DEFAULT_FALLBACK_BPS,
                         help="spread used where the Roll estimate is undefined")
     parser.add_argument("--constant-bps", type=float, default=DEFAULT_FALLBACK_BPS)
+    exhibits.add_window_argument(parser)
     parser.add_argument("--same-day", action="store_true",
                         help="do NOT lag by a session; introduces look-ahead and "
                              "is for measuring what the lag costs, not for results")
@@ -272,6 +275,23 @@ def main(argv=None):
     files = sorted((data_dir / "minute_panel").glob("returns_*.parquet"))
     if not files:
         raise SystemExit(f"no minute panels in {data_dir / 'minute_panel'}")
+
+    # Restrict to one sample window before lagging. Pooling matters more here
+    # than in an exhibit that merely averages two samples together: the lag
+    # walks whichever days are present, so with the paper's sample and the
+    # 2024 update window in one list the first update day is handed a spread
+    # estimated on the last paper day -- eleven years stale -- and every table
+    # that charges trading costs inherits that row.
+    wanted = set(exhibits.select_window(
+        [pd.Timestamp(p.stem.removeprefix("returns_")) for p in files], args.window))
+    files = [p for p in files
+             if pd.Timestamp(p.stem.removeprefix("returns_")) in wanted]
+    if not files:
+        raise SystemExit(
+            f"no minute panels inside the {args.window} window; "
+            "pass --window to choose a different sample")
+    print(exhibits.describe_window(
+        args.window, [pd.Timestamp(p.stem.removeprefix("returns_")) for p in files]))
 
     frames = []
     for path in files:

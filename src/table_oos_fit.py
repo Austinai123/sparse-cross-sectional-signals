@@ -36,6 +36,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import exhibits
+
 import paper_values as pv
 
 WINDOW = 30
@@ -223,6 +225,7 @@ def main(argv=None):
     """Read forecast and panel files, write estimates and the LaTeX table."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-dir", default=None, help="folder with minute_panel/ and lasso/")
+    exhibits.add_window_argument(parser)
     parser.add_argument("--output-dir", default=None, help="folder for csv and tex output")
     args = parser.parse_args(argv)
 
@@ -239,6 +242,13 @@ def main(argv=None):
 
     stat_rows = []
     files = sorted((data_dir / "lasso").glob("forecasts_*.parquet"))
+    wanted = set(exhibits.select_window(
+        [pd.Timestamp(p.stem.removeprefix("forecasts_")) for p in files], args.window))
+    files = [p for p in files
+             if pd.Timestamp(p.stem.removeprefix("forecasts_")) in wanted]
+    print(exhibits.describe_window(
+        args.window,
+        [pd.Timestamp(p.stem.removeprefix("forecasts_")) for p in files]))
     if not files:
         raise SystemExit(f"no forecast files in {data_dir / 'lasso'}")
     for path in files:
@@ -249,7 +259,8 @@ def main(argv=None):
         print(f"{date.date()}: {len(stat_rows)} stock-day-benchmark rows so far")
 
     estimates, n_days, n_stock_days = summarize(stat_rows)
-    update_estimates(output_dir / "replication_estimates.csv", estimates)
+    update_estimates(output_dir / "replication_estimates.csv",
+                     exhibits.suffix_rows(estimates, args.window))
     (output_dir / "table_oos_fit.tex").write_text(latex_table(estimates, n_days, n_stock_days))
     print(f"{n_stock_days} stock-days over {n_days} days; wrote estimates and table to {output_dir}")
 
