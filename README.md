@@ -208,8 +208,13 @@ scheduled news too.
 `src/table_news.py` then counts, for each event, how many of the day's targets
 the LASSO uses the event stock to forecast in each minute from h = -30 to 30,
 scaled to selections out of 250 forecasts so coefficients read in the paper's
-units, and regresses that on event-time buckets (h = 0 omitted) with standard
-errors clustered by year. The count at h is for the LASSO's forecasts *of*
+units, and regresses that on event-time buckets (h = 0 omitted) with event fixed
+effects, so each event is compared with its own h = 0. Without them the
+unbalanced windows (events near the open lose negative h, near the close
+positive h) let an event's time of day masquerade as a change in event time.
+Standard errors are clustered by year as in the paper, and by day as a
+robustness check, since 8 year clusters are too few to trust. Forecasts the
+LASSO could not make (NaN, about 3% of rows) leave the denominator. The count at h is for the LASSO's forecasts *of*
 minute t + h, matching how `run_lasso_day.py` labels its output, so at h = 0 only
 the event stock's returns from before the filing minute can be selected. Minutes
 with forecasts but no selection are zeros; minutes with no forecasts (before

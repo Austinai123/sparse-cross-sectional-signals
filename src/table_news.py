@@ -4,8 +4,9 @@ Table VII: change in the LASSO's selection rate around news about a company.
 Section 5.2 of the paper. For each novel revenue news event about stock n0 at
 minute t, count how many of the day's target stocks the LASSO uses n0 to
 forecast in each minute t + h, h = -30, ..., 30. Then regress that count on
-dummies for buckets of event time, with h = 0 as the omitted reference, and
-cluster standard errors by year. A positive coefficient for -10 <= h < 0 means
+dummies for buckets of event time, with h = 0 as the omitted reference and
+event fixed effects (see `regress` for why), and cluster standard errors by
+year, as the paper does, and by day as a robustness check. A positive coefficient for -10 <= h < 0 means
 n0 is selected more often in the ten minutes before its news than at the news.
 
 Inputs: the news events (`build_news_events.py`) and the LASSO output for the
@@ -130,7 +131,16 @@ def event_minutes(events, horizon=HORIZON):
 
 
 def day_panel(events, forecasts, selected, horizon=HORIZON):
-    """Selections of each event stock around its event, for one day."""
+    """Selections of each event stock around its event, for one day.
+
+    A forecast the LASSO could not make (NaN, about 3% of rows in 2005-2012)
+    is not a forecast that declined to use the event stock, so it leaves the
+    denominator, and any selections recorded with it are ignored.
+    """
+    if "forecast" in forecasts.columns:
+        forecasts = forecasts[forecasts["forecast"].notna()]
+    valid = forecasts[["minute", "symbol"]].drop_duplicates()
+    selected = selected.merge(valid, on=["minute", "symbol"], how="inner")
     rows = event_minutes(with_flags(events), horizon)
     targets = forecasts.groupby("minute")["symbol"].nunique().rename("all_targets")
     rows = rows.merge(targets, left_on="minute", right_index=True, how="inner")
@@ -187,23 +197,75 @@ def bucket_dummies(h, buckets):
     )
 
 
-def regress(panel, buckets):
-    """OLS of y on bucket dummies, standard errors clustered by year.
+def bucket_support(panel, buckets):
+    """Event-minutes and events behind h = 0 and each bucket (Spyros's review
+    of #15): how much each coefficient rests on. A bucket with no rows has no
+    coefficient."""
+    rows = [{"bucket": "h=0", "event_minutes": int((panel["h"] == 0).sum()),
+             "events": panel.loc[panel["h"] == 0, "accession"].nunique()}]
+    for name, (lo, hi) in buckets.items():
+        inside = panel["h"].between(lo, hi)
+        rows.append({"bucket": name, "event_minutes": int(inside.sum()),
+                     "events": panel.loc[inside, "accession"].nunique()})
+    return pd.DataFrame(rows)
 
-    Returns {bucket: (coef, se)} plus a dict of facts about the fit."""
-    X = sm.add_constant(bucket_dummies(panel["h"], buckets))
-    model = sm.OLS(panel["y"].astype(float), X)
-    n_years = panel["year"].nunique()
-    if n_years >= 2:
-        fit = model.fit(cov_type="cluster", cov_kwds={"groups": panel["year"].to_numpy()})
-        errors = "clustered by year"
-    else:
-        fit = model.fit(cov_type="HC1")
-        errors = "robust (one year only, cannot cluster by year)"
-    coefs = {name: (float(fit.params[name]), float(fit.bse[name])) for name in buckets}
-    info = {"n_events": panel["accession"].nunique(), "n_obs": len(panel),
-            "n_years": n_years, "errors": errors,
-            "h0_mean": float(fit.params["const"])}
+
+def _clustered(y, X, groups):
+    """OLS standard errors clustered on `groups`; robust if only one group."""
+    model = sm.OLS(y, X)
+    if pd.Series(groups).nunique() >= 2:
+        return model.fit(cov_type="cluster", cov_kwds={"groups": np.asarray(groups)})
+    return model.fit(cov_type="HC1")
+
+
+def regress(panel, buckets):
+    """y on event-time bucket dummies with event fixed effects.
+
+    Why fixed effects (Austin's review of #15): windows are unbalanced, since
+    events near the open lose negative h and events near the close lose
+    positive h. Pooled OLS then compares each bucket with an h = 0 averaged
+    over a *different* set of events, so any link between an event's place in
+    the session and its baseline selection rate shows up as a spurious slope in
+    event time. Demeaning y and the dummies within each event compares every
+    event only with its own h = 0, which is what Table VII means.
+
+    Buckets with no observations are dropped up front and reported, rather
+    than left in a rank-deficient design that statsmodels would solve with a
+    pseudo-inverse and return nonsense for. Standard errors are clustered by
+    year, as in the paper, and also by day as a robustness check, since with
+    at most 8 year clusters the year-clustered errors are unreliable.
+
+    Returns {bucket: (coef, se_year)} and a dict of facts about the fit,
+    including the day-clustered errors and any empty buckets.
+    """
+    dummies = bucket_dummies(panel["h"], buckets)
+    empty = [name for name in buckets if dummies[name].sum() == 0]
+    dummies = dummies.drop(columns=empty)
+    if dummies.shape[1] == 0:
+        raise ValueError("no event-time bucket has any observations")
+
+    events = panel["accession"].to_numpy()
+    y = panel["y"].astype(float)
+    y = y - y.groupby(events).transform("mean")
+    X = dummies - dummies.groupby(events).transform("mean")
+    if np.linalg.matrix_rank(X.to_numpy()) < X.shape[1]:
+        raise ValueError(f"event-time buckets {list(X.columns)} are collinear within events")
+
+    by_year = _clustered(y, X, panel["year"])
+    by_day = _clustered(y, X, panel["date"])
+    n_years, n_days = panel["year"].nunique(), panel["date"].nunique()
+    coefs = {name: (float(by_year.params[name]), float(by_year.bse[name]))
+             for name in X.columns}
+    info = {
+        "n_events": panel["accession"].nunique(), "n_obs": len(panel),
+        "n_years": n_years, "n_days": n_days,
+        "errors": (f"clustered by year ({n_years} clusters)" if n_years >= 2
+                   else "robust (one year only, cannot cluster by year)"),
+        "se_day": {name: float(by_day.bse[name]) for name in X.columns},
+        "empty_buckets": empty,
+        "support": bucket_support(panel, buckets),
+        "h0_mean": float(panel.loc[panel["h"] == 0, "y"].mean()),
+    }
     return coefs, info
 
 
@@ -255,10 +317,12 @@ def update_estimates(path, new_rows):
 
 def replication_rows(results):
     """The Table VII keys test_replication.py reads: the -10 <= h < 0
-    coefficient for each kind of news."""
+    coefficient for each kind of news, from the fixed-effects regression, so
+    the qualitative claim is judged on within-event changes and not on where
+    events sit in the session."""
     rows = []
     for kind in ("unscheduled", "scheduled"):
-        if (kind, "fine") in results:
+        if "-10<=h<0" in results.get((kind, "fine"), ({}, {}))[0]:
             coef, se = results[(kind, "fine")][0]["-10<=h<0"]
             rows.append(("VII", f"{kind}_pre10", "coef", coef, se))
     return rows
@@ -281,7 +345,11 @@ def latex_table(results):
             ours = results.get((group, spec), ({}, {}))[0]
             for name in buckets:
                 p = _cell(*paper[name])
-                o = _cell(*ours[name]) if name in ours else "--"
+                if name in ours:
+                    se_day = results[(group, spec)][1]["se_day"][name]
+                    o = f"{_cell(*ours[name])} [{se_day:.3f}]"
+                else:
+                    o = "--"
                 label = "$" + name.replace("<=", "\\le ").replace(">=", "\\ge ") + "$"
                 lines.append(f"{title} & {label} & {p} & {o} \\\\")
         lines.append("\\hline")
@@ -289,12 +357,17 @@ def latex_table(results):
     for (group, spec), (_, info) in results.items():
         if spec == "fine":
             notes.append(f"{GROUPS[group][0].lower()}: {info['n_events']:,} events")
-    errors = next(iter(results.values()))[1]["errors"] if results else "clustered by year"
+    first = next(iter(results.values()))[1] if results else {"errors": "clustered by year",
+                                                               "n_days": 0}
+    errors = (f"{first['errors']}; in brackets, clustered by day "
+              f"({first['n_days']} clusters)")
     lines += [
         "\\end{tabular}",
         "\\caption{Change in the LASSO's selection rate around 8-K news, relative to "
         "the minute of the filing ($h=0$), in selections per minute out of 250 "
-        f"forecasts. Standard errors in parentheses, {errors}. Paper: Ravenpack news "
+        "forecasts, with event fixed effects. Standard errors in parentheses, "
+        f"{errors}; with so few year clusters those are unreliable. -- marks a "
+        "bucket with no observations. Paper: Ravenpack news "
         "flashes, 2005--2012, 250 targets per minute. Ours: 8-K filings on the "
         "sampled LASSO days; " + "; ".join(notes) + ".}",
         "\\label{tab:news}", "\\end{table}",
@@ -330,10 +403,15 @@ def main(argv=None):
 
     results = estimate_all(panel)
     for (group, spec), (coefs, info) in results.items():
-        print(f"\n{GROUPS[group][0]}, {spec}: {info['n_events']:,} events, {info['errors']}")
+        print(f"\n{GROUPS[group][0]}, {spec}: {info['n_events']:,} events, event fixed "
+              f"effects, {info['errors']}, [day clusters: {info['n_days']}]")
+        print(info["support"].to_string(index=False))
+        if info["empty_buckets"]:
+            print(f"  no observations, so no coefficient: {info['empty_buckets']}")
         for name, (coef, se) in coefs.items():
             paper = PAPER[(GROUPS[group][1], spec)][name]
-            print(f"  {name:>11}: {coef:7.3f} ({se:.3f})   paper {paper[0]:7.3f} ({paper[1]:.3f})")
+            print(f"  {name:>11}: {coef:7.3f} ({se:.3f}) [{info['se_day'][name]:.3f}]"
+                  f"   paper {paper[0]:7.3f} ({paper[1]:.3f})")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     (args.output_dir / "table_news.tex").write_text(latex_table(results))

@@ -5,9 +5,11 @@ Unit tests for `table_news.py`, on made-up events and LASSO output.
 import numpy as np
 import pandas as pd
 import pytest
+import statsmodels.api as sm
 
 from table_news import (
     FINE,
+    bucket_dummies,
     build_panel,
     day_panel,
     estimate_all,
@@ -190,3 +192,77 @@ def test_overlap_report_counts_events_on_lasso_days():
     row = report.set_index("group").loc["Unscheduled"]
     assert row["on_lasso_days"] == 20 and row["events_2005_2012"] >= 20
     assert median_targets == 50
+
+
+def _session_position_bias(n_events=400, seed=0):
+    """Austin's check on #15: no true effect at any h, but an event's baseline
+    selection rate rises with its time of day, and windows are cut at the open
+    (10:04) and the close (15:59). Pooled OLS turns that into a slope in h."""
+    rng = np.random.default_rng(seed)
+    first, last = 0, 355                      # minutes after 10:04
+    rows = []
+    for i in range(n_events):
+        # Half the events in the first half hour (low baseline), half in the
+        # last (high baseline): the windows of both are cut, in opposite ways.
+        late = i % 2 == 1
+        position = int(rng.integers(last - 29, last + 1) if late
+                       else rng.integers(first, first + 30))
+        baseline = 0.05 if late else 0.01
+        day = pd.Timestamp(f"{2005 + i % 8}-06-{1 + i % 28:02d}")
+        for h in range(-30, 31):
+            if not first <= position + h <= last:          # outside the session
+                continue
+            sel = int(rng.binomial(50, baseline))
+            rows.append({"accession": f"e{i}", "permno": i, "symbol": f"N{i}",
+                         "kind": "unscheduled", "narrow": False, "on_cycle": False,
+                         "date": day, "year": day.year, "h": h, "selections": sel,
+                         "targets": 50, "y": 250 * sel / 50})
+    return pd.DataFrame(rows)
+
+
+def test_event_fixed_effects_remove_bias_from_session_position():
+    panel = _session_position_bias()
+    # The pooled design really is biased here, so the test is not vacuous.
+    X = sm.add_constant(bucket_dummies(panel["h"], FINE))
+    pooled = sm.OLS(panel["y"], X).fit(cov_type="cluster",
+                                       cov_kwds={"groups": panel["year"]})
+    # Late and early events differ in baseline by 250 * (0.05 - 0.01) = 10
+    # selections. Negative h is mostly late events, so pooled OLS reads that
+    # gap as selections falling through event time, when nothing happens at
+    # all; most strongly in the far buckets, whose windows are cut most often.
+    gap = 10.0
+    assert pooled.params["-30<=h<-20"] > 0.25 * gap
+    assert pooled.params["30>=h>20"] < -0.25 * gap
+    assert pooled.params["-10<=h<0"] > 0       # a spurious "rise before the news"
+    # Within events the gap cancels: every coefficient is near the true zero.
+    coefs, _ = regress(panel, FINE)
+    for name, (coef, _) in coefs.items():
+        assert abs(coef) < 0.1 * gap, name
+
+
+def test_empty_buckets_are_dropped_and_reported_not_estimated():
+    # Keep only h <= 4, as if every event sat at 15:55: no later minutes.
+    panel = _session_position_bias(n_events=60)
+    panel = panel[panel["h"] <= 4]
+    coefs, info = regress(panel, FINE)
+    assert set(info["empty_buckets"]) == {"20>=h>10", "30>=h>20"}
+    assert "20>=h>10" not in coefs and "30>=h>20" not in coefs
+    assert all(abs(coef) < 1e3 for coef, _ in coefs.values())   # no 4e11
+    support = info["support"].set_index("bucket")
+    assert support.loc["30>=h>20", "event_minutes"] == 0
+
+
+def test_missing_forecasts_leave_the_denominator():
+    m = minute("11:00")
+    fc = forecasts_for(["A", "B", "C", "D"], [m]).assign(forecast=[0.1, 0.2, np.nan, np.nan])
+    sel = selected_rows([("A", m, "NEWS", 1), ("C", m, "NEWS", 1)])  # C's forecast is NaN
+    row = day_panel(event("NEWS", "11:00"), fc, sel).query("h == 0").iloc[0]
+    assert row["targets"] == 2 and row["selections"] == 1
+    assert row["y"] == pytest.approx(250 * 1 / 2)
+
+
+def test_day_clustered_errors_and_cluster_counts_are_reported():
+    _, info = regress(_planted(n_events=80), FINE)
+    assert info["n_years"] == 8 and info["n_days"] == 8
+    assert set(info["se_day"]) == set(FINE)
+    assert "8 clusters" in info["errors"]
