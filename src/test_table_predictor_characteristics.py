@@ -51,7 +51,7 @@ def build_pairs_for_test(selected, characteristics, targets, candidates=None, **
 def test_every_target_candidate_pair_gets_a_row():
     pairs = build_pairs_for_test(make_selected([("S00", "S03")]),
                            make_characteristics(), targets=["S00", "S01"])
-    assert len(pairs) == 2 * len(SYMBOLS)
+    assert len(pairs) == 2 * (len(SYMBOLS) - 1)   # no self-pairs
     assert set(pairs["target"]) == {"S00", "S01"}
 
 
@@ -83,7 +83,7 @@ def test_a_target_that_selected_nothing_still_contributes_zeros():
     pairs = build_pairs_for_test(make_selected([("S00", "S03")]),
                            make_characteristics(), targets=["S00", "S01"])
     assert (pairs[pairs["target"] == "S01"][tp.DEPENDENT] == 0).all()
-    assert len(pairs[pairs["target"] == "S01"]) == len(SYMBOLS)
+    assert len(pairs[pairs["target"] == "S01"]) == len(SYMBOLS) - 1
 
 
 def test_same_industry_uses_three_digit_sic():
@@ -103,10 +103,18 @@ def test_same_industry_separates_codes_that_two_digits_would_merge():
     assert not bool(same["S02"])  # 6082 -> 608
 
 
-def test_a_stock_is_in_its_own_industry():
+def test_a_peer_sharing_the_sic_code_is_same_industry():
+    """Was `test_a_stock_is_in_its_own_industry`, whose subject no longer exists.
+
+    A target is not paired with itself any more, so the meaningful check is
+    the peer that shares its code: S00 and S01 are both SIC 2011.
+    """
     pairs = build_pairs_for_test(make_selected([]), make_characteristics(),
-                           targets=["S00"])
-    assert bool(pairs.set_index("predictor")["same_industry"]["S00"])
+                                 targets=["S00"])
+    same = pairs.set_index("predictor")["same_industry"]
+    assert bool(same["S01"])
+    assert not bool(same["S02"])
+    assert "S00" not in same.index
 
 
 def test_missing_sic_gives_a_missing_same_industry():
@@ -262,9 +270,9 @@ def test_candidates_come_from_the_panel_not_the_characteristics_table():
     panel_symbols = ["S00", "S01", "S02", "S03"]      # S04, S05 have no minute data
     pairs = tp.build_pairs(make_selected([("S00", "S02")]), characteristics,
                            targets=["S00"], candidates=panel_symbols)
-    assert set(pairs["predictor"]) == set(panel_symbols)
+    assert set(pairs["predictor"]) == set(panel_symbols) - {"S00"}
     assert "S04" not in set(pairs["predictor"])
-    assert len(pairs) == 4
+    assert len(pairs) == 3            # 4 panel stocks, minus the target itself
 
 
 def test_the_omitted_candidates_would_have_been_structural_zeros():
@@ -377,3 +385,49 @@ def test_main_refuses_to_run_without_the_forecast_file(tmp_path, capsys):
     message = str(excinfo.value)
     assert "no forecast file" in message
     assert "bias the selection rate upward" in message
+
+
+# --------------------------------------------------- a stock is not its own predictor
+
+def test_a_target_is_not_paired_with_itself():
+    """Table VI is about other stocks; own lags are the AR terms."""
+    characteristics = make_characteristics()
+    panel = ["S00", "S01", "S02"]
+    pairs = tp.build_pairs(make_selected([("S00", "S00"), ("S00", "S02")]),
+                           characteristics, targets=["S00"], candidates=panel)
+    assert "S00" not in set(pairs["predictor"])
+    assert len(pairs) == 2
+
+
+def test_an_own_lag_selection_is_not_counted():
+    """Even when the LASSO did select the target's own lag, the row is gone."""
+    characteristics = make_characteristics()
+    pairs = tp.build_pairs(make_selected([("S00", "S00")]), characteristics,
+                           targets=["S00"], candidates=["S00", "S01"])
+    assert pairs[tp.DEPENDENT].sum() == 0
+    assert list(pairs["predictor"]) == ["S01"]
+
+
+def test_self_pairs_would_land_in_the_same_industry_group():
+    """Why this matters for the paper's one significant coefficient.
+
+    A self-pair is always same_industry=True, so leaving it in adds one row per
+    target to a group that holds only a few dozen, pulling its selection rate
+    towards the overall base rate and the coefficient towards zero.
+    """
+    characteristics = make_characteristics()          # S00, S01 share SIC 2011
+    selected = make_selected([("S00", "S00")])
+    kept = tp.build_pairs(selected, characteristics, targets=["S00"],
+                          candidates=["S00", "S01", "S02", "S03"])
+    same = kept[kept["same_industry"].fillna(False)]
+    # Only the genuine same-industry peer remains, and it was not selected.
+    assert list(same["predictor"]) == ["S01"]
+    assert same[tp.DEPENDENT].sum() == 0
+
+
+def test_every_other_candidate_survives():
+    pairs = tp.build_pairs(make_selected([]), make_characteristics(),
+                           targets=["S00", "S01"],
+                           candidates=["S00", "S01", "S02"])
+    assert len(pairs) == 4          # 2 targets x 3 candidates, minus 2 self-pairs
+    assert not (pairs["target"] == pairs["predictor"]).any()

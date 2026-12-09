@@ -107,7 +107,8 @@ def build_pairs(selected, characteristics, targets, industry=None, candidates=No
     -------
     pandas.DataFrame
         Columns `target`, `predictor`, `ever_selected`, the four predictor
-        characteristics and `same_industry`. A candidate whose
+        characteristics and `same_industry`. Rows where the predictor is the
+        target itself are excluded; see the note in the body. A candidate whose
         characteristics are missing keeps its row and its `ever_selected`
         value, with NA regressors, so the regression drops it rather than
         the trade count silently changing.
@@ -126,8 +127,16 @@ def build_pairs(selected, characteristics, targets, industry=None, candidates=No
     else:
         candidates = list(dict.fromkeys(candidates))
 
+    # A target is itself a column of the minute panel, so it appears in its own
+    # candidate list. Those self-pairs are dropped: Table VI asks which *other*
+    # stocks the LASSO borrows information from, and a stock's own lags are the
+    # AR terms, not a cross-stock predictor -- the paper's n' is a different
+    # stock throughout, and the AR(3) benchmark exists precisely to separate
+    # own-lag information from the cross-section. Keeping them would also put
+    # one row per target into the same-industry group, which is only a few dozen
+    # rows, and whose coefficient is the paper's one significant result.
     frame = pd.DataFrame(
-        [(t, p) for t in targets for p in candidates],
+        [(t, p) for t in targets for p in candidates if p != t],
         columns=["target", "predictor"])
 
     chosen = set(zip(selected["symbol"], selected["predictor"]))
