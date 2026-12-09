@@ -25,9 +25,21 @@ Choices the paper leaves open, or that our smaller design forces:
    use n0. Its own forecasts are left out of the denominator too.
  - Several lags of n0 in one forecast count once: the paper counts forecasts
    that use n0, not coefficients.
- - Minutes with no forecasts (before 10:04 or after the close) are dropped, so
-   events near the open or close contribute fewer than 61 minutes, as in the
-   paper.
+ - Timing. The LASSO output labels each forecast by the minute it forecasts
+   (`minutes[t + 1]` in run_lasso_day.py), and so does h: the count at h is
+   for the forecasts *of* minute t + h, as in the paper ("its 1-minute-ahead
+   return forecast for minute h"). Those forecasts use returns up to minute
+   t + h - 1, so at h = 0 only the event stock's returns from before the
+   filing minute can be selected; the filing minute's own return first enters
+   at h = +1.
+ - Missing is not zero. A minute with forecasts but no selection of n0 is a
+   real zero and stays in. A minute with no forecasts (before 10:04 or after
+   the close) has no observation and is dropped, so events near the open or
+   close contribute fewer than 61 minutes, as in the paper.
+ - Robustness. Besides the paper's two groups, Table VII is re-estimated on
+   unscheduled news with specific items only (`narrow`: no 7.01/8.01-only
+   filings) and on earnings 8-Ks on the firm's quarterly cycle (`on_cycle`);
+   both flags come from build_news_events.py.
  - Clustering by year needs at least two years; with one (a demo run), the
    standard errors fall back to heteroskedasticity-robust, and the output says so.
 
@@ -66,8 +78,34 @@ PAPER = {
     ("unscheduled", "coarse"): pv.TABLE_VII_COARSE["unscheduled"],
 }
 
-PANEL_COLUMNS = ["accession", "permno", "symbol", "kind", "date", "year", "h",
-                 "selections", "targets", "y"]
+PANEL_COLUMNS = ["accession", "permno", "symbol", "kind", "narrow", "on_cycle",
+                 "date", "year", "h", "selections", "targets", "y"]
+
+# Event groups: the paper's two, then the robustness subsets. Each maps to the
+# paper's group it is compared with.
+GROUPS = {
+    "scheduled": ("Scheduled", "scheduled"),
+    "unscheduled": ("Unscheduled", "unscheduled"),
+    "unscheduled_narrow": ("Unscheduled, specific items", "unscheduled"),
+    "scheduled_on_cycle": ("Scheduled, on quarterly cycle", "scheduled"),
+}
+
+
+def with_flags(events):
+    """Events built before the robustness flags existed get them as False."""
+    for flag in ("narrow", "on_cycle"):
+        if flag not in events.columns:
+            events = events.assign(**{flag: False})
+    return events
+
+
+def group_rows(panel, group):
+    """The panel rows that belong to an event group."""
+    if group == "unscheduled_narrow":
+        return panel[(panel["kind"] == "unscheduled") & panel["narrow"]]
+    if group == "scheduled_on_cycle":
+        return panel[(panel["kind"] == "scheduled") & panel["on_cycle"]]
+    return panel[panel["kind"] == group]
 
 
 # --------------------------------------------------------------------------
@@ -93,7 +131,7 @@ def event_minutes(events, horizon=HORIZON):
 
 def day_panel(events, forecasts, selected, horizon=HORIZON):
     """Selections of each event stock around its event, for one day."""
-    rows = event_minutes(events, horizon)
+    rows = event_minutes(with_flags(events), horizon)
     targets = forecasts.groupby("minute")["symbol"].nunique().rename("all_targets")
     rows = rows.merge(targets, left_on="minute", right_index=True, how="inner")
 
@@ -123,7 +161,7 @@ def build_panel(events, lasso_dir):
 
     Returns (panel, days_used, days_missing)."""
     frames, used, missing = [], [], []
-    for date, day_events in events.groupby("date"):
+    for date, day_events in with_flags(events).groupby("date"):
         fc_path, sel_path = lasso_paths(date, lasso_dir)
         if not (fc_path.exists() and sel_path.exists()):
             missing.append(date)
@@ -170,15 +208,27 @@ def regress(panel, buckets):
 
 
 def estimate_all(panel):
-    """Fine and coarse regressions for scheduled and unscheduled news."""
+    """Fine and coarse regressions for every event group with two or more events."""
     results = {}
-    for kind in ("scheduled", "unscheduled"):
-        part = panel[panel["kind"] == kind]
+    for group in GROUPS:
+        part = group_rows(panel, group)
+        if part["accession"].nunique() < 2:
+            continue
         for spec, buckets in (("fine", FINE), ("coarse", COARSE)):
-            if part["accession"].nunique() < 2:
-                continue
-            results[(kind, spec)] = regress(part, buckets)
+            results[(group, spec)] = regress(part, buckets)
     return results
+
+
+def overlap_report(events, panel):
+    """How many events survive onto LASSO days, by group, and how many targets
+    each minute's count is out of (Spyros's review of #12)."""
+    rows = []
+    for group, (label, _) in GROUPS.items():
+        rows.append({"group": label,
+                     "events_2005_2012": len(group_rows(events, group)),
+                     "on_lasso_days": group_rows(panel, group)["accession"].nunique()})
+    targets = panel.groupby(["date", "h", "accession"])["targets"].first()
+    return pd.DataFrame(rows), float(targets.median()) if len(targets) else 0.0
 
 
 # --------------------------------------------------------------------------
@@ -225,20 +275,20 @@ def latex_table(results):
         "\\begin{tabular}{llrr}", "\\hline",
         "News & Event time & Paper & Ours \\\\", "\\hline",
     ]
-    for kind in ("scheduled", "unscheduled"):
+    for group, (title, paper_kind) in GROUPS.items():
         for spec, buckets in (("coarse", COARSE), ("fine", FINE)):
-            paper = PAPER[(kind, spec)]
-            ours = results.get((kind, spec), ({}, {}))[0]
+            paper = PAPER[(paper_kind, spec)]
+            ours = results.get((group, spec), ({}, {}))[0]
             for name in buckets:
                 p = _cell(*paper[name])
                 o = _cell(*ours[name]) if name in ours else "--"
                 label = "$" + name.replace("<=", "\\le ").replace(">=", "\\ge ") + "$"
-                lines.append(f"{kind.capitalize()} & {label} & {p} & {o} \\\\")
+                lines.append(f"{title} & {label} & {p} & {o} \\\\")
         lines.append("\\hline")
     notes = []
-    for (kind, spec), (_, info) in sorted(results.items()):
+    for (group, spec), (_, info) in results.items():
         if spec == "fine":
-            notes.append(f"{kind}: {info['n_events']:,} events, {info['n_years']} years")
+            notes.append(f"{GROUPS[group][0].lower()}: {info['n_events']:,} events")
     errors = next(iter(results.values()))[1]["errors"] if results else "clustered by year"
     lines += [
         "\\end{tabular}",
@@ -262,7 +312,7 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
     args = parser.parse_args(argv)
 
-    events = load_news_events()
+    events = with_flags(load_news_events())
     in_sample = events["date"].between(pd.Timestamp(PAPER_START_DATE),
                                        pd.Timestamp(PAPER_END_DATE))
     panel, used, missing = build_panel(events[in_sample], args.lasso_dir)
@@ -273,11 +323,16 @@ def main(argv=None):
         return
     panel.to_parquet(news_panel_path(), index=False)
 
+    overlap, median_targets = overlap_report(events[in_sample], panel)
+    print("\nevents surviving onto LASSO days:")
+    print(overlap.to_string(index=False))
+    print(f"median targets per minute (each count is out of this many): {median_targets:.0f}")
+
     results = estimate_all(panel)
-    for (kind, spec), (coefs, info) in sorted(results.items()):
-        print(f"\n{kind}, {spec}: {info['n_events']:,} events, {info['errors']}")
+    for (group, spec), (coefs, info) in results.items():
+        print(f"\n{GROUPS[group][0]}, {spec}: {info['n_events']:,} events, {info['errors']}")
         for name, (coef, se) in coefs.items():
-            paper = PAPER[(kind, spec)][name]
+            paper = PAPER[(GROUPS[group][1], spec)][name]
             print(f"  {name:>11}: {coef:7.3f} ({se:.3f})   paper {paper[0]:7.3f} ({paper[1]:.3f})")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)

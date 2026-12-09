@@ -12,6 +12,7 @@ from table_news import (
     day_panel,
     estimate_all,
     lasso_paths,
+    overlap_report,
     regress,
     replication_rows,
     selection_counts,
@@ -88,6 +89,8 @@ def _planted(effect=2.0, n_events=40, seed=0):
             p = base + (boost if (kind == "unscheduled" and -10 <= h < 0) else 0)
             sel = int(rng.binomial(50, p))
             rows.append({"accession": f"e{i}", "permno": i, "symbol": f"N{i}", "kind": kind,
+                         "narrow": kind == "unscheduled" and i % 4 == 1,
+                         "on_cycle": kind == "scheduled" and i % 4 == 0,
                          "date": day, "year": day.year, "h": h, "selections": sel,
                          "targets": 50, "y": 250 * sel / 50})
     return pd.DataFrame(rows)
@@ -141,3 +144,49 @@ def test_build_panel_reads_lasso_files_and_reports_missing_days(tmp_path):
     panel, used, missing = build_panel(events, tmp_path)
     assert used == [DAY] and missing == [other_day]
     assert panel.loc[panel["h"] == 0, "selections"].tolist() == [1]
+
+
+def test_h_counts_forecasts_of_minute_t_plus_h():
+    # The driver labels a forecast by the minute it forecasts. A selection in
+    # the forecast *of* the filing minute is h = 0; of the next minute, h = +1.
+    minutes = pd.date_range(minute("11:50"), minute("12:10"), freq="1min")
+    fc = forecasts_for(["A", "B"], minutes)
+    sel = selected_rows([("A", minute("12:00"), "NEWS", 1),
+                         ("A", minute("12:01"), "NEWS", 1),
+                         ("B", minute("12:01"), "NEWS", 2)])
+    out = day_panel(event("NEWS", "12:00"), fc, sel).set_index("h")["selections"]
+    assert out[0] == 1 and out[1] == 2 and out[-1] == 0
+
+
+def test_zero_selections_kept_but_minutes_without_forecasts_absent():
+    # Forecasts exist 11:40-12:20 except a gap at 12:05: that minute is missing,
+    # while every other minute with no selection is a real zero.
+    minutes = [m for m in pd.date_range(minute("11:40"), minute("12:20"), freq="1min")
+               if m != minute("12:05")]
+    out = day_panel(event("NEWS", "12:00"), forecasts_for(["A"], minutes),
+                    selected_rows([("A", minute("12:00"), "NEWS", 1)]))
+    hs = set(out["h"])
+    assert 5 not in hs                                     # no forecasts: no row
+    assert set(range(-20, 21)) - {5} == hs                 # every other minute present
+    zeros = out[out["h"] != 0]
+    assert (zeros["selections"] == 0).all() and (zeros["y"] == 0).all()
+
+
+def test_robustness_groups_are_estimated_and_kept_out_of_the_replication_keys():
+    results = estimate_all(_planted(effect=2.0, n_events=400))
+    assert ("unscheduled_narrow", "fine") in results
+    assert ("scheduled_on_cycle", "fine") in results
+    narrow, se = results[("unscheduled_narrow", "fine")][0]["-10<=h<0"]
+    assert narrow == pytest.approx(2.0, abs=4 * se)        # same planted rise
+    keys = {r for _, r, _, _, _ in replication_rows(results)}
+    assert keys == {"unscheduled_pre10", "scheduled_pre10"}
+
+
+def test_overlap_report_counts_events_on_lasso_days():
+    panel = _planted(n_events=40)
+    events = panel.drop_duplicates("accession")[["accession", "kind", "narrow", "on_cycle"]]
+    extra = events.head(3).assign(accession=["x1", "x2", "x3"])  # not on LASSO days
+    report, median_targets = overlap_report(pd.concat([events, extra]), panel)
+    row = report.set_index("group").loc["Unscheduled"]
+    assert row["on_lasso_days"] == 20 and row["events_2005_2012"] >= 20
+    assert median_targets == 50
