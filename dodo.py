@@ -346,6 +346,24 @@ def task_predictor_characteristics_exhibits():
     }
 
 
+def task_selection_figures():
+    """Figures 5-7: the LASSO's penalty, predictor duration and sparsity."""
+    return {
+        "actions": ["python ./src/figures_selection.py"],
+        "targets": [
+            OUTPUT_DIR / "figure_penalty.png",
+            OUTPUT_DIR / "figure_duration.png",
+            OUTPUT_DIR / "figure_n_predictors.png",
+        ],
+        "file_dep": [
+            "./src/figures_selection.py",
+            "./src/exhibits.py",
+            "./src/paper_values.py",
+        ],
+        "clean": True,
+    }
+
+
 def task_strategy_exhibits():
     """Table IV: forecast-implied strategy performance net of trading costs."""
     return {
