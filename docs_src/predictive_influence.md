@@ -131,15 +131,23 @@ relative to the expanded universe.
 Using 199 independent binomial simulations per sampled day, with
 equal selection probabilities calibrated to the daily average rate,
 the top-decile influence share averages 15.57%, compared with 26.91%
-in the observed data. This is an illustrative noise benchmark,
-not a formal test accounting for dependent LASSO selections.
+in the observed data. The independent benchmark understates noise under serial dependence.
+We also simulate perfectly dependent blocks of 3, 4, 10 and 30
+opportunities. Effective run length is measured from actual cross-stock
+selections, after collapsing lags and removing own-stock selections.
+Spyros's all-pair diagnostic was 3.21 minutes. This calibration is
+illustrative, not a formal bootstrap, and does not capture cross-target
+dependence. Excess concentration depends on the assumed noise model.
 
 Using the original universe's size and volume and adding the
 within-day percentile rank of finite minute-return availability
 produces an adjusted persistence coefficient of 0.081281
 (HAC standard error 0.011567). The unadjusted coefficient is 0.119884.
 Both models use the same complete-case sample over 94 monthly
-comparisons.
+comparisons (mean 1,259.73 stocks). Missing spreads and volatility
+may affect sample composition. Additional regressions omit the spread
+control, comparing adjusted and unadjusted estimates on their own
+common complete-case sample.
 
 Return availability is observed for all stock-days. It is not
 equivalent to actual trading frequency or eligibility in every
@@ -154,3 +162,26 @@ universe_panel_days.parquet in _data. If absent, the script uses
 universe.parquet and reports which input was used.
 
 Results are written to _output/influence_robustness/.
+
+### Serial dependence and sample sensitivity results
+
+Across 835,276 cross-stock selection runs, mean duration is 1.739
+minutes and effective run length is 3.207 minutes.
+
+| Block length | Noise benchmark | Observed concentration |
+|---:|---:|---:|
+| 1 | 15.57% | 26.91% |
+| 3 | 19.94% | 26.91% |
+| 4 | 21.59% | 26.91% |
+| 10 | 29.27% | 26.91% |
+| 30 | 43.53% | 26.91% |
+
+Observed concentration exceeds the benchmarks near the measured
+effective run length, but not under stronger dependence assumptions.
+
+Excluding the spread control increases the average forward regression
+sample from 1,259.73 to 1,273.32 stocks and the number of monthly
+comparisons from 94 to 95. The adjusted persistence coefficient is
+0.081836 (HAC SE 0.011690), compared with 0.081281 (0.011567)
+when spread is included. The persistence result is therefore insensitive
+to this specification change.

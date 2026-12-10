@@ -12,6 +12,7 @@ def test_equal_influence_benchmark_is_reproducible():
         "date": pd.Timestamp("2005-01-05"),
         "n_opportunities": [100] * 100,
         "n_selected": [5] * 100,
+        "influence": [.05] * 100,
     })
 
     a = noise_benchmark(frame)
@@ -43,3 +44,19 @@ def test_coverage_counts_only_finite_returns():
     assert add_coverage(
         frame.iloc[:1], coverage
     ).return_coverage_rank.iloc[0] == 1
+
+
+def test_blocks_increase_noise_and_preserve_observed_share():
+    frame = pd.DataFrame({
+        "date": pd.Timestamp("2005-01-05"),
+        "n_opportunities": [101] * 100,
+        "n_selected": [5] * 100,
+        "influence": [5 / 101] * 100,
+    })
+    a = noise_benchmark(frame, block=1)
+    b = noise_benchmark(frame, block=10)
+    assert a.observed_top_decile_share.iloc[0] == pytest.approx(
+        b.observed_top_decile_share.iloc[0])
+    assert b.noise_benchmark.iloc[0] > a.noise_benchmark.iloc[0]
+    with pytest.raises(ValueError, match="block"):
+        noise_benchmark(frame, block=0)

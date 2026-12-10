@@ -666,8 +666,9 @@ def task_influence_robustness():
     out = OUTPUT_DIR / "influence_robustness"
 
     return {
-        "actions": ["python ./src/influence_robustness.py"],
+        "actions": [f'python ./src/influence_robustness.py --universe "{universe}"'],
         "targets": [out / name for name in (
+            "run_lengths.csv",
             "concentration_by_day.csv",
             "concentration_benchmark.csv",
             "monthly_coefficients.csv",
@@ -678,10 +679,20 @@ def task_influence_robustness():
             "./src/influence_persistence.py",
             "./src/influence_characteristics.py",
             "./src/influence_robustness.py",
+            "./src/figures_selection.py",
             DATA_DIR / "predictive_influence.parquet",
             universe,
             DATA_DIR / "characteristics" / "characteristics_daily.parquet",
-            *sorted((DATA_DIR / "minute_panel").glob("returns_*.parquet")),
+            *sorted(
+                {DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet"
+                 for d in _lasso_dates()}
+                | set((DATA_DIR / "minute_panel").glob("returns_*.parquet"))
+            ),
+            *sorted(
+                {DATA_DIR / "lasso" / f"selected_{d:%Y%m%d}.parquet"
+                 for d in _lasso_dates()}
+                | set((DATA_DIR / "lasso").glob("selected_*.parquet"))
+            ),
         ],
         "clean": True,
     }
