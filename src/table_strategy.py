@@ -534,6 +534,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-dir", default=None,
                         help="folder with lasso/, minute_panel/ and factors/")
+    exhibits.add_window_argument(parser)
     parser.add_argument("--output-dir", default=None, help="folder for csv and tex output")
     parser.add_argument("--vol-window", type=int, default=VOL_WINDOW,
                         help="minutes of trailing forecasts used for sigma")
@@ -544,10 +545,17 @@ def main(argv=None):
     import pull_factors
 
     factors = pull_factors.load_factors(data_dir)
-    spreads_all = build_spreads.load_spreads(data_dir)
+    spreads_all = build_spreads.load_spreads(data_dir, args.window)
 
     records = []
     files = sorted((data_dir / "lasso").glob("forecasts_*.parquet"))
+    wanted = set(exhibits.select_window(
+        [pd.Timestamp(p.stem.removeprefix("forecasts_")) for p in files], args.window))
+    files = [p for p in files
+             if pd.Timestamp(p.stem.removeprefix("forecasts_")) in wanted]
+    print(exhibits.describe_window(
+        args.window,
+        [pd.Timestamp(p.stem.removeprefix("forecasts_")) for p in files]))
     if not files:
         raise SystemExit(f"no forecast files in {data_dir / 'lasso'}")
     for path in files:
@@ -595,13 +603,15 @@ def main(argv=None):
               "days drop out of the Sharpe and the regressions")
 
     rows = summarize(daily, factors)
-    exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME, rows)
-    note = build_spreads.describe_source(data_dir)
+    exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME,
+                              exhibits.suffix_rows(rows, args.window))
+    note = build_spreads.describe_source(data_dir, args.window)
     trade_note = trade_rate_note(daily, spreads_all)
     print(trade_note.replace("\\%", "%"))
-    (output_dir / "table_strategy.tex").write_text(
+    (output_dir / exhibits.windowed_name("table_strategy.tex", args.window)).write_text(
         latex_table(rows, len(daily), note, trade_note))
-    daily.to_csv(output_dir / "strategy_daily_returns.csv")
+    daily.to_csv(output_dir / exhibits.windowed_name(
+        "strategy_daily_returns.csv", args.window))
     print(f"{len(daily)} days; wrote estimates and table to {output_dir}")
 
 

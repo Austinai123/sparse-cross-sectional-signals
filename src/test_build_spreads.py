@@ -171,3 +171,79 @@ def test_lagging_keeps_every_symbol_on_a_day():
     out = bs.lag_one_session(frame, sessions)
     assert set(out["symbol"]) == {"A", "B", "C"}
     assert len(out) == 3
+
+
+# ------------------------------ the lag must not cross a window boundary
+
+def test_the_lag_does_not_reach_across_the_window_gap():
+    """Pooling handed 2024-01-05 a spread measured on 2012-12-28.
+
+    Eleven years stale, and every table charging trading costs read it.
+    """
+    sessions = [pd.Timestamp("2012-12-20"), pd.Timestamp("2012-12-28"),
+                pd.Timestamp("2024-01-05"), pd.Timestamp("2024-02-13")]
+    frame = pd.DataFrame({"date": sessions, "symbol": "A",
+                          "spread": [1e-4, 2e-4, 3e-4, 4e-4],
+                          "source": "roll", "estimated_from": sessions})
+    out = bs.lag_within_windows(frame, sessions, "both").set_index("date")
+    assert out.loc[pd.Timestamp("2012-12-28"), "estimated_from"] == sessions[0]
+    assert out.loc[pd.Timestamp("2024-02-13"), "estimated_from"] == sessions[2]
+    # The first day of each window has no predecessor inside its own window.
+    assert pd.Timestamp("2024-01-05") not in out.index
+    assert pd.Timestamp("2012-12-20") not in out.index
+
+
+def test_a_single_window_lags_exactly_as_before():
+    sessions = [pd.Timestamp("2005-01-03"), pd.Timestamp("2005-01-04")]
+    frame = pd.DataFrame({"date": sessions, "symbol": "A", "spread": [1e-4, 2e-4],
+                          "source": "roll", "estimated_from": sessions})
+    out = bs.lag_within_windows(frame, sessions, "paper")
+    assert list(out["date"]) == [sessions[1]]
+
+
+def test_the_spread_file_is_named_per_window(tmp_path):
+    assert bs.spreads_path(tmp_path, "paper").name == "spreads_daily.parquet"
+    assert bs.spreads_path(tmp_path, "update").name == \
+        "spreads_daily_update_window.parquet"
+
+
+# ------------------------- date-keyed builders need every window's spreads
+
+def _write_spreads(path, dates, spread):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"date": dates, "symbol": "A", "spread": spread,
+                  "source": "roll", "estimated_from": dates}).to_parquet(path)
+
+
+def test_load_all_spreads_combines_both_windows(tmp_path):
+    """build_characteristics read only the paper file before.
+
+    The update window's days then had no spread, the liquidity split was
+    missing for all of 2024, and Tables V and VI lost a column silently.
+    """
+    _write_spreads(bs.spreads_path(tmp_path, "paper"),
+                   [pd.Timestamp("2005-01-04")], 1e-4)
+    _write_spreads(bs.spreads_path(tmp_path, "update"),
+                   [pd.Timestamp("2024-02-13")], 2e-4)
+    out = bs.load_all_spreads(tmp_path)
+    assert set(out["date"]) == {pd.Timestamp("2005-01-04"), pd.Timestamp("2024-02-13")}
+
+
+def test_load_all_spreads_works_with_only_the_paper_window(tmp_path):
+    """A pure replication checkout has no update file; that is not an error."""
+    _write_spreads(bs.spreads_path(tmp_path, "paper"),
+                   [pd.Timestamp("2005-01-04")], 1e-4)
+    assert len(bs.load_all_spreads(tmp_path)) == 1
+
+
+def test_overlapping_windows_raise_rather_than_keep_one_copy(tmp_path):
+    day = pd.Timestamp("2005-01-04")
+    _write_spreads(bs.spreads_path(tmp_path, "paper"), [day], 1e-4)
+    _write_spreads(bs.spreads_path(tmp_path, "update"), [day], 2e-4)
+    with pytest.raises(ValueError, match="windows overlap"):
+        bs.load_all_spreads(tmp_path)
+
+
+def test_no_spread_files_is_a_clear_error(tmp_path):
+    with pytest.raises(SystemExit, match="no spread files"):
+        bs.load_all_spreads(tmp_path)

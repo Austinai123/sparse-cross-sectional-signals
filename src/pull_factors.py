@@ -42,11 +42,9 @@ FF_DAILY_DATASET = "F-F_Research_Data_Factors_daily"
 MOMENTUM_DAILY_DATASET = "F-F_Momentum_Factor_daily"
 
 # CRSP daily stock-market index file. `sprtrn` is the S&P 500 composite return
-# including dividends; `caldt` is the trading date. TABLE NAME NOT YET VERIFIED
-# against the live database -- the rest of the project uses the CIZ tables
-# (`crsp.dsf_v2`), and the index file may be `crsp.dsi_v2` on this server.
-# Verify before the first real run and record the date here, as
-# `pull_taq_minute_bars.py` does.
+# including dividends; `date` is the trading date. Verified 2026-12-09 against
+# WRDS: the legacy `crsp.dsi` (columns date, vwretd, ..., sprtrn), with data
+# through 2024-12-31, which covers both sample windows.
 CRSP_INDEX_TABLE = "crsp.dsi"
 
 COLUMNS = ["date", "mkt", "smb", "hml", "mom", "rf", "sp500"]
@@ -76,7 +74,12 @@ def fetch_french_factors(start_date, end_date):
     mom = _to_decimal(mom[[mom.columns[0]]]).rename(columns={mom.columns[0]: "mom"})
 
     out = ff.join(mom, how="left")
-    out.index = pd.to_datetime(out.index)
+    # Newer pandas-datareader returns a daily PeriodIndex, which to_datetime
+    # refuses; older versions return datetimes or strings.
+    if isinstance(out.index, pd.PeriodIndex):
+        out.index = out.index.to_timestamp()
+    else:
+        out.index = pd.to_datetime(out.index)
     out.index.name = "date"
     return out
 
@@ -84,11 +87,11 @@ def fetch_french_factors(start_date, end_date):
 def build_index_query(start_date, end_date, table=CRSP_INDEX_TABLE):
     """SQL for the S&P 500 daily return over the sample window."""
     return f"""
-        SELECT caldt AS date, sprtrn AS sp500
+        SELECT date, sprtrn AS sp500
         FROM {table}
-        WHERE caldt BETWEEN '{pd.Timestamp(start_date).date()}'
+        WHERE date BETWEEN '{pd.Timestamp(start_date).date()}'
                         AND '{pd.Timestamp(end_date).date()}'
-        ORDER BY caldt
+        ORDER BY date
     """
 
 

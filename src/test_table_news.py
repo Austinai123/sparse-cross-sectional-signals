@@ -13,6 +13,9 @@ from table_news import (
     build_panel,
     day_panel,
     estimate_all,
+    events_in_window,
+    latex_table,
+    news_panel_path,
     lasso_paths,
     overlap_report,
     regress,
@@ -190,7 +193,7 @@ def test_overlap_report_counts_events_on_lasso_days():
     extra = events.head(3).assign(accession=["x1", "x2", "x3"])  # not on LASSO days
     report, median_targets = overlap_report(pd.concat([events, extra]), panel)
     row = report.set_index("group").loc["Unscheduled"]
-    assert row["on_lasso_days"] == 20 and row["events_2005_2012"] >= 20
+    assert row["on_lasso_days"] == 20 and row["events_in_window"] >= 20
     assert median_targets == 50
 
 
@@ -291,3 +294,44 @@ def test_one_filing_attached_to_two_stocks_is_two_events():
     assert info["n_events"] == 3
     for name, (coef, _) in coefs.items():
         assert abs(coef) < 1e-9, name
+
+
+# ---------------------- the paper sample and the update window stay apart
+
+
+def _events_on(dates):
+    return pd.DataFrame({"accession": [f"a{i}" for i in range(len(dates))],
+                         "date": pd.to_datetime(dates)})
+
+
+def test_each_window_keeps_only_its_own_events():
+    events = _events_on(["2004-12-31", "2008-03-03", "2012-12-31",
+                         "2018-05-01", "2024-07-26", "2025-01-02"])
+    assert events_in_window(events, "paper")["accession"].tolist() == ["a1", "a2"]
+    assert events_in_window(events, "update")["accession"].tolist() == ["a4"]
+    # Pooled is still bounded: 2004, 2018 and 2025 belong to no named sample.
+    assert events_in_window(events, "both")["accession"].tolist() == ["a1", "a2", "a4"]
+
+
+def test_events_keep_their_window_with_intraday_timestamps():
+    events = _events_on(["2024-07-26 15:30", "2012-12-31 09:45"])
+    assert events_in_window(events, "update")["accession"].tolist() == ["a0"]
+
+
+def test_update_window_outputs_do_not_overwrite_the_papers(tmp_path):
+    assert news_panel_path(tmp_path).name == "news_selection_panel.parquet"
+    assert (news_panel_path(tmp_path, "update").name
+            == "news_selection_panel_update_window.parquet")
+
+
+def test_update_window_estimate_keys_never_reach_the_paper_tolerance_tests():
+    import exhibits
+
+    rows = exhibits.suffix_rows(replication_rows(estimate_all(_planted())), "update")
+    assert rows and all(r[1].endswith("_update_window") for r in rows)
+
+
+def test_the_caption_names_the_window():
+    caption = latex_table(estimate_all(_planted()), "The update window after the "
+                          "paper's sample: 12 days.")
+    assert "The update window after the paper's sample" in caption

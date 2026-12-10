@@ -103,7 +103,9 @@ filings under the old CIK are missed, never attached to the wrong stock.
 Section II.A of the paper: NYSE-listed stocks, every trading day from January
 2005 to December 2012, dropping stocks priced below $5 at the previous day's
 close. Our screens and what each removes are in
-`_output/table_universe_attrition.tex`.
+`_output/table_universe_attrition.tex`, counted over the paper's sample only;
+the same screens over the 2024 update window are in
+`_output/table_universe_attrition_update_window.tex`.
 
 ## Choices the paper does not make for us
 

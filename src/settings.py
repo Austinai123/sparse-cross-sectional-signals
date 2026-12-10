@@ -178,6 +178,28 @@ END_DATE = datetime.strptime("2025-12-31", "%Y-%m-%d")
 PAPER_START_DATE = datetime.strptime("2005-01-01", "%Y-%m-%d")
 PAPER_END_DATE = datetime.strptime("2012-12-31", "%Y-%m-%d")
 
+# The out-of-sample window we extend the paper with. Named explicitly rather
+# than defined as "everything that is not the paper sample": the complement of
+# a range is unbounded on both sides, so a stray 2004 or 2018 day would be
+# pooled into what the exhibits label "the 2024 update window". That is the
+# same silent pooling this split exists to prevent, one level down.
+UPDATE_START_DATE = datetime.strptime("2024-01-01", "%Y-%m-%d")
+UPDATE_END_DATE = datetime.strptime("2024-12-31", "%Y-%m-%d")
+
+# The update window's days are listed, not drawn. `panel_dates` consumes one
+# RNG sequentially across months, so a month's draw depends on how many months
+# preceded it in the requested range: asking for 2024 alone and asking for
+# 2005-2025 give different 2024 days. Deriving the update sample would
+# therefore depend on exactly which bounds the caller passed, and the days
+# already built do not reproduce under either call (November differs). Listing
+# them makes the window reproducible by construction and keeps the panels we
+# have. Add a day here and `doit minute_panel:update` will build it.
+UPDATE_PANEL_DATES = [
+    "2024-01-05", "2024-02-13", "2024-03-22", "2024-04-19",
+    "2024-05-13", "2024-06-26", "2024-07-26", "2024-08-22",
+    "2024-09-09", "2024-10-25", "2024-11-22", "2024-12-31",
+]
+
 # Which trading days the minute panel is built for. A LASSO per stock per
 # minute over all 2,013 days of the paper's sample is a cluster job; "monthly"
 # builds the first trading day of each month instead, which is 96 days and runs

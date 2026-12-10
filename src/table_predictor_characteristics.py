@@ -330,6 +330,7 @@ def main(argv=None):
     """Read selections and characteristics, fit the logits, write the table."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-dir", default=None)
+    exhibits.add_window_argument(parser)
     parser.add_argument("--output-dir", default=None)
     parser.add_argument("--sic-digits", type=int, default=bc.SIC_DIGITS,
                         help="SIC granularity for the same-industry dummy")
@@ -340,6 +341,13 @@ def main(argv=None):
 
     frames = []
     files = sorted((data_dir / "lasso").glob("selected_*.parquet"))
+    wanted = set(exhibits.select_window(
+        [pd.Timestamp(p.stem.removeprefix("selected_")) for p in files], args.window))
+    files = [p for p in files
+             if pd.Timestamp(p.stem.removeprefix("selected_")) in wanted]
+    print(exhibits.describe_window(
+        args.window,
+        [pd.Timestamp(p.stem.removeprefix("selected_")) for p in files]))
     if not files:
         raise SystemExit(f"no selection files in {data_dir / 'lasso'}")
     for path in files:
@@ -415,8 +423,9 @@ def main(argv=None):
           + ("" if 40.0 <= rate <= 50.0 else "  <-- OUTSIDE the implied band"))
     print(f"{counts['target_days']:,} target-days, {counts['days']} day clusters, "
           f"{counts['predictors']:,} predictor clusters")
-    exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME, rows)
-    (output_dir / "table_predictor_characteristics.tex").write_text(
+    exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME,
+                              exhibits.suffix_rows(rows, args.window))
+    (output_dir / exhibits.windowed_name("table_predictor_characteristics.tex", args.window)).write_text(
         latex_table(rows, counts))
     print(f"{len(pairs):,} pairs over {pairs['date'].nunique()} days; "
           f"wrote estimates and table to {output_dir}")

@@ -234,6 +234,7 @@ def main(argv=None):
     """Read forecasts, spreads and characteristics; write estimates and the table."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-dir", default=None)
+    exhibits.add_window_argument(parser)
     parser.add_argument("--output-dir", default=None)
     parser.add_argument("--vol-window", type=int, default=ts.VOL_WINDOW)
     args = parser.parse_args(argv)
@@ -241,11 +242,18 @@ def main(argv=None):
 
     import build_spreads
 
-    spreads_all = build_spreads.load_spreads(data_dir)
+    spreads_all = build_spreads.load_spreads(data_dir, args.window)
     characteristics_all = bc.load_characteristics(data_dir)
 
     lasso_days, ar3_days, target_counts = [], [], []
     files = sorted((data_dir / "lasso").glob("forecasts_*.parquet"))
+    wanted = set(exhibits.select_window(
+        [pd.Timestamp(p.stem.removeprefix("forecasts_")) for p in files], args.window))
+    files = [p for p in files
+             if pd.Timestamp(p.stem.removeprefix("forecasts_")) in wanted]
+    print(exhibits.describe_window(
+        args.window,
+        [pd.Timestamp(p.stem.removeprefix("forecasts_")) for p in files]))
     if not files:
         raise SystemExit(f"no forecast files in {data_dir / 'lasso'}")
     for path in files:
@@ -275,8 +283,9 @@ def main(argv=None):
               f"AR(3) {ar3_day['trades']} trades over {lasso['n_minutes']} minutes")
 
     rows = summarize(lasso_days, ar3_days)
-    exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME, rows)
-    (output_dir / "table_trade_frequency.tex").write_text(
+    exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME,
+                              exhibits.suffix_rows(rows, args.window))
+    (output_dir / exhibits.windowed_name("table_trade_frequency.tex", args.window)).write_text(
         latex_table(rows, len(lasso_days), float(np.mean(target_counts))))
     print(f"{len(lasso_days)} days; wrote estimates and table to {output_dir}")
 

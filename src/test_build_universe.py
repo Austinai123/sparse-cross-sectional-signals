@@ -8,6 +8,8 @@ import pandas as pd
 import pytest
 
 from build_universe import (
+    attrition_by_window,
+    load_attrition,
     apply_security_type_filter,
     apply_price_filter,
     attach_taq_symbols,
@@ -173,6 +175,35 @@ def test_dual_class_can_be_resolved_when_explicitly_asked_for():
     assert sorted(out["symbol"]) == ["BRK A", "BRK B"]
 
 
+@pytest.mark.parametrize("resolve", [False, True])
+def test_several_link_symbols_for_one_permno_do_not_duplicate_the_row(resolve):
+    """The link can list a stock's common and preferred lines under one permno
+    (NFS and NFS PRA); merging both used to copy the CRSP row."""
+    crsp = make_crsp([{"permno": 84644, "ticker": "NFS"}])
+    link = make_link(
+        [
+            {"permno": 84644, "sym_root": "NFS", "sym_suffix": ""},
+            {"permno": 84644, "sym_root": "NFS", "sym_suffix": "PRA"},
+        ]
+    )
+    out = attach_taq_symbols(crsp, link, resolve_dual_class=resolve)
+    assert len(out) == 1
+    assert out["symbol"].tolist() == ["NFS"]
+
+
+def test_preferred_suffix_never_resolves_a_dual_class_ticker():
+    crsp = make_crsp([{"permno": 1, "ticker": "STZ"}, {"permno": 2, "ticker": "STZ"}])
+    link = make_link(
+        [
+            {"permno": 1, "sym_root": "STZ", "sym_suffix": "PRA"},
+            {"permno": 2, "sym_root": "STZ", "sym_suffix": "B"},
+        ]
+    )
+    out = attach_taq_symbols(crsp, link, resolve_dual_class=True).set_index("permno")
+    assert out.loc[1, "match_method"] == "unresolved"
+    assert out.loc[2, "symbol"] == "STZ B"
+
+
 def test_same_ticker_on_different_days_is_not_ambiguous():
     """Ambiguity is per day; a ticker reused after a delisting is fine."""
     crsp = make_crsp(
@@ -221,3 +252,63 @@ def test_build_universe_runs_end_to_end():
     assert universe["prev_close"].tolist() == [pytest.approx(98.58), 50.0]
     assert attrition["step"].iloc[0].startswith("NYSE-listed")
     assert attrition["stock_days"].iloc[-1] == 2
+
+
+# --------------------------------------------------------------------------
+# Attrition per sample window
+# --------------------------------------------------------------------------
+
+
+def _two_window_steps():
+    """Three paper-window stock-days, two in 2024 and one in neither window."""
+    days = pd.to_datetime(["2005-01-03", "2008-06-02", "2012-12-31",
+                           "2024-03-01", "2024-03-04", "2018-05-01"])
+    allrows = pd.DataFrame({"dlycaldt": days, "permno": [1, 2, 3, 4, 5, 6]})
+    kept = allrows[allrows["permno"].isin([1, 2, 4, 6])]
+    return [("all", allrows), ("kept", kept)]
+
+
+def test_attrition_is_counted_separately_for_each_window():
+    att = attrition_by_window(_two_window_steps()).set_index(["window", "step"])
+    assert att.loc[("paper", "all"), "stock_days"] == 3
+    assert att.loc[("paper", "kept"), "stock_days"] == 2
+    assert att.loc[("paper", "kept"), "dropped"] == 1
+    assert att.loc[("update", "all"), "stock_days"] == 2
+    assert att.loc[("update", "kept"), "stock_days"] == 1
+    # The 2018 day belongs to neither window and is in neither count.
+    assert att["stock_days"].groupby(level="step").sum()["all"] == 5
+
+
+def test_a_window_without_data_is_left_out():
+    steps = [(name, frame[frame["dlycaldt"].dt.year < 2013])
+             for name, frame in _two_window_steps()]
+    assert attrition_by_window(steps)["window"].unique().tolist() == ["paper"]
+
+
+def test_load_attrition_returns_one_window(tmp_path):
+    attrition_by_window(_two_window_steps()).to_parquet(
+        tmp_path / "universe_attrition.parquet", index=False)
+    paper = load_attrition(tmp_path, window="paper")
+    assert "window" not in paper.columns
+    assert paper["stock_days"].tolist() == [3, 2]
+    assert load_attrition(tmp_path, window="update")["stock_days"].tolist() == [2, 1]
+
+
+def test_load_attrition_refuses_a_pooled_record_from_before_the_split(tmp_path):
+    pd.DataFrame({"step": ["all"], "stock_days": [5], "stocks": [5], "dropped": [0],
+                  "pct_dropped": [0.0]}).to_parquet(
+        tmp_path / "universe_attrition.parquet", index=False)
+    with pytest.raises(SystemExit, match="rerun build_universe"):
+        load_attrition(tmp_path)
+
+
+def test_attrition_table_is_written_per_window(tmp_path):
+    import table_universe_attrition as tua
+
+    attrition_by_window(_two_window_steps()).to_parquet(
+        tmp_path / "universe_attrition.parquet", index=False)
+    paper = tua.write_table("paper", data_dir=tmp_path, output_dir=tmp_path)
+    update = tua.write_table("update", data_dir=tmp_path, output_dir=tmp_path)
+    assert paper.name == "table_universe_attrition.tex"
+    assert update.name == "table_universe_attrition_update_window.tex"
+    assert "2005--2012" in paper.read_text() and "2024" in update.read_text()
