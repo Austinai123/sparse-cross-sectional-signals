@@ -62,11 +62,13 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 from IPython.display import Image
 
 import exhibits
 import paper_values as pv
+import table_news as tn
 import test_replication as rep
 from build_news_events import load_news_events
 from build_universe import load_attrition, load_universe
@@ -270,25 +272,50 @@ exhibits.write_chart_html(OUTPUT_DIR / "figure_news_event_time.png")
 plt.show()
 
 # %% [markdown]
-# Raw averages mix events from different times of day, so the regression in
+# Raw averages mix events from different times of day, so Table VII in
 # `table_news.py` compares each event only with its own minute of the filing
-# (event fixed effects). Its key coefficient, the change in the ten minutes
-# before the news, next to the paper's:
+# (event fixed effects). Here is the whole table, every event-time bucket for
+# every group of news, computed by the same `estimate_all` function from the
+# same saved panel, so it matches `table_news.tex` in the report. Standard
+# errors are clustered by year, as in the paper, and by day, since 8 year
+# clusters are too few to trust. The paper's values are alongside.
 
 # %%
-pre10 = estimates[(estimates["table"] == "VII") & estimates["row"].str.endswith("pre10")]
-pre10 = pre10.assign(paper=pre10["row"].map({
-    "unscheduled_pre10": pv.TABLE_VII_UNSCHEDULED_FINE["-10<=h<0"][0],
-    "scheduled_pre10": pv.TABLE_VII_SCHEDULED_FINE["-10<=h<0"][0],
-}))
-pre10[["row", "estimate", "se", "paper"]].round(3)
+results = tn.estimate_all(panel)
+rows = []
+for (group, spec), (coefs, info) in results.items():
+    title, paper_kind = tn.GROUPS[group]
+    for bucket, (coef, se) in coefs.items():
+        paper_coef, paper_se = tn.PAPER[(paper_kind, spec)][bucket]
+        rows.append({"news": title, "spec": spec, "bucket": bucket, "ours": coef,
+                     "se (year)": se, "se (day)": info["se_day"][bucket],
+                     "paper": paper_coef, "paper se": paper_se, "events": info["n_events"]})
+table7 = pd.DataFrame(rows)
+fine = table7[table7["spec"] == "fine"]
+fine.round(3)
 
 # %% [markdown]
-# Two cautions for reading this. Our 96 days hold about 1,260 events, roughly a
-# twentieth of the paper's sample, with 5 targets a day instead of 250, so our
-# standard errors are several times the paper's. And an 8-K often follows the
-# company's own press release, so a rise before the filing can appear for
-# scheduled news too, unlike a journalist's news flash.
+# The paper's claim is a rise in selections before *unscheduled* news and
+# none before scheduled news, so the table should be read as a whole rather
+# than cell by cell. For each group: how many buckets have the paper's sign,
+# and the largest coefficient relative to its day-clustered standard error.
+
+# %%
+(fine.assign(same_sign=np.sign(fine["ours"]) == np.sign(fine["paper"]),
+             abs_t=(fine["ours"] / fine["se (day)"]).abs())
+ .groupby("news", sort=False)
+ .agg(buckets=("bucket", "size"), same_sign_as_paper=("same_sign", "sum"),
+      largest_abs_t=("abs_t", "max"))
+ .round(2))
+
+# %% [markdown]
+# Three cautions for reading this. Our 96 days hold about 1,260 events, roughly
+# a twentieth of the paper's sample, with 5 targets a day instead of 250, so our
+# standard errors are several times the paper's. With this many coefficients,
+# one or two about two standard errors from zero is what chance alone produces.
+# And an 8-K is timestamped to the second but often follows the company's own
+# press release, so the filing minute can lag the news, which would produce a
+# rise before scheduled filings, unlike a journalist's news flash.
 
 # %% [markdown]
 # ## 5. The 2024 update and the extension
