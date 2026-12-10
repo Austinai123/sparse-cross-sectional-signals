@@ -277,7 +277,9 @@ def task_panel_exhibits():
       yield {
           "name": f"coverage_figure_{window}",
           "actions": ["python ./src/figure_coverage.py --window " + window],
-          "targets": [OUTPUT_DIR / windowed("figure_coverage.png", window)],
+          # The .html embeds the .png for the ChartBook site (exhibits.write_chart_html).
+          "targets": [OUTPUT_DIR / windowed(f"figure_coverage.{ext}", window)
+                      for ext in ("png", "html")],
           "file_dep": ["./src/figure_coverage.py", *coverage_files],
           "clean": True,
       }
@@ -427,9 +429,9 @@ def task_selection_figures():
     return {
         "actions": ["python ./src/figures_selection.py"],
         "targets": [
-            OUTPUT_DIR / "figure_penalty.png",
-            OUTPUT_DIR / "figure_duration.png",
-            OUTPUT_DIR / "figure_n_predictors.png",
+            OUTPUT_DIR / f"figure_{name}.{ext}"
+            for name in ("penalty", "duration", "n_predictors")
+            for ext in ("png", "html")
         ],
         "file_dep": [
             "./src/figures_selection.py",
@@ -491,7 +493,8 @@ notebook_tasks = {
             "table_news",
             "influence_persistence",
         ],
-        "targets": [OUTPUT_DIR / "figure_news_event_time.png"],
+        "targets": [OUTPUT_DIR / "figure_news_event_time.png",
+                    OUTPUT_DIR / "figure_news_event_time.html"],
     },
 }
 
@@ -777,7 +780,7 @@ def task_influence_persistence():
         "actions": ["python ./src/influence_persistence.py"],
         "targets": [out / name for name in (
             "summary.csv", "month_pairs.csv", "concentration.csv",
-            "shuffled.csv", "persistence.png",
+            "shuffled.csv", "persistence.png", "persistence.html",
         )],
         "file_dep": [
             "./src/influence_persistence.py",

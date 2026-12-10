@@ -93,7 +93,7 @@ pre_approved = ["Yes", "Yes"]
 pull_method = "TAQ trades aggregated to minute bars in SQL, then differenced"
 tags = ["TAQ", "Coverage", "Validation"]
 date_col = "date"
-path = "./_data/minute_panel/coverage_20050103.parquet"
+path = "./_data/minute_panel/coverage_*.parquet"
 
 
 [dataframes.predictive_influence]
@@ -174,7 +174,7 @@ path = "./_output/influence_persistence/shuffled.csv"
 
 [dataframes.minute_returns]
 name = "One-minute return panel"
-description = """One trading day's one-minute returns, one column per stock in that day's universe and one row per minute from 9:30 to the close. This is the full cross-section the LASSO draws its predictors from. One file per sampled day; the path below is the first."""
+description = """One trading day's one-minute returns, one column per stock and one row per minute from 9:30 to the close. This is the full cross-section the LASSO draws its predictors from. The panels behind our reported results hold common stock only (about 1,350 stocks a day): they were built before the universe was widened to ADRs and closed-end funds, so they are narrower than *Sample universe*. One file per sampled day, each with its own set of stock columns; the path below is the first."""
 docs = """Built by `src/build_minute_panel.py` (doit task `minute_panel`) from TAQ trades aggregated to minute bars in SQL by `src/pull_taq_minute_bars.py`, for the stocks in the sample universe. A minute with no trade carries the last price forward, up to the staleness limit in `settings.py`. Read by `src/run_lasso_day.py`."""
 sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
 providers = ["NYSE", "CRSP"]
@@ -184,11 +184,13 @@ contact_required = ["No", "No"]
 pre_approved = ["Yes", "Yes"]
 pull_method = "TAQ trades aggregated to minute bars in SQL, then differenced"
 tags = ["TAQ", "Minute returns", "LASSO input"]
-path = "./_data/minute_panel/returns_20050103.parquet"
+path = "./_data/minute_panel/returns_20050105.parquet"
 
 [dataframes.lasso_forecasts]
 name = "Rolling LASSO forecasts"
-description = """One row per target stock and minute: the LASSO's one-minute-ahead forecast, the realized return, the cross-validated penalty, how many predictors it kept, and the same at the one-standard-error penalty. A forecast that could not be made (too few usable minutes) is NaN. One file per sampled day."""
+description = """One row per target stock and minute: the LASSO's one-minute-ahead forecast (`forecast`), the realized return (`realized`), the cross-validated penalty (`alpha`), how many predictors it kept (`n_selected`) and the number of training minutes (`n_train`). A forecast that could not be made (too few usable minutes) is NaN. One file per sampled day; the registered path is the 2005-2012 files. The 2024 files beside them, from a later run, also carry `intercept` and the same quantities at the one-standard-error penalty (`forecast_1se`, `alpha_1se`, `n_selected_1se`); the 2005-2012 files do not.
+
+Design, as in the README and the report: 5 targets a day instead of the paper's 250, drawn from the minute panel, which holds common stock only. The run behind the reported results drew targets only from stocks with at least 200 one-minute returns that day, a screen that uses same-day information the paper's design avoids."""
 docs = """Built by `src/run_lasso_day.py` (doit task `lasso_day`, one subtask per sampled day; on the cluster, `cluster/lasso_array.sbatch`) from the minute return panel, using the rolling LASSO in `src/lasso_engine.py`: a 30-minute window, 3 lags of every stock, 10-fold cross-validation. The `minute` column is the minute being forecast. Read by every exhibit: Tables I-II (`table_oos_fit.py`), IV-V, VI, VII (`table_news.py`) and the selection figures."""
 sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
 providers = ["NYSE", "CRSP"]
@@ -198,11 +200,11 @@ contact_required = ["No", "No"]
 pre_approved = ["Yes", "Yes"]
 pull_method = "Derived: rolling LASSO estimated on the minute return panel"
 tags = ["LASSO", "Forecasts"]
-path = "./_data/lasso/forecasts_20050103.parquet"
+path = "./_data/lasso/forecasts_20[01]*.parquet"
 
 [dataframes.lasso_selected]
 name = "LASSO selected predictors"
-description = """One row per predictor the LASSO kept in a forecast: the target, the minute being forecast, the predictor stock, which of its 3 lags, and the coefficient. One file per sampled day."""
+description = """One row per predictor the LASSO kept in a forecast: the date, the target (`symbol`), the minute being forecast, the predictor stock (`predictor`) and which of its 3 lags (`lag`). One file per sampled day; the registered path is the 2005-2012 files. The 2024 files beside them, from a later run, also carry the coefficient (`coef`); the 2005-2012 files do not."""
 docs = """Written by `src/run_lasso_day.py` (doit task `lasso_day`) next to *Rolling LASSO forecasts*. Read by Table VI (`table_predictor_characteristics.py`), Table VII (`table_news.py`), the selection figures (`figures_selection.py`) and the predictive influence extension."""
 sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
 providers = ["NYSE", "CRSP"]
@@ -212,7 +214,7 @@ contact_required = ["No", "No"]
 pre_approved = ["Yes", "Yes"]
 pull_method = "Derived: rolling LASSO estimated on the minute return panel"
 tags = ["LASSO", "Selection"]
-path = "./_data/lasso/selected_20050103.parquet"
+path = "./_data/lasso/selected_20[01]*.parquet"
 
 [dataframes.replication_estimates]
 name = "Replication estimates"
@@ -337,14 +339,14 @@ release_lag = "Not applicable: a fixed historical sample"
 release_timing = "Rebuilt when the pipeline is rerun"
 docs = """Drawn by `src/figure_coverage.py` (doit task `panel_exhibits`) from *Minute panel coverage*, one file per sample window."""
 name = "Panel coverage through time"
-description = """Stocks passing the sample screens on each trading day, and the share of the session in which they actually traded. Both series move for economic reasons: the cross-section thins to 1,057 stocks in early 2009 as the $5 screen bites during the crisis, and the share of minutes traded rises from 79% to 97% as algorithmic trading fills in previously quiet minutes. A single day falling off a cliff while its neighbours did not would be a pipeline failure; neither of these is."""
+description = """Stocks in the minute panel on each sampled day, and the share of the session in which they actually traded. The panels behind our results hold common stock only, so they are narrower than the sample universe. The cross-section thins through the 2008-2009 crisis, when more stocks fall below the $5 screen, and recovers after. The share of minutes traded rises to a peak around 2008 and then falls back. A single day falling off a cliff while its neighbours did not would point to a pipeline failure; neither series does that."""
 dataframe = "panel_coverage"
 tags = ["TAQ", "Coverage", "Validation"]
 frequency = "Daily"
 observation_period = "Trading day"
 units = "Count; percent of session minutes"
 series = ["Stocks in sample", "Session minutes traded"]
-path = "./_output/figure_coverage.png"
+path = "./_output/figure_coverage.html"
 
 
 [charts.penalty]
@@ -359,7 +361,7 @@ frequency = "Monthly"
 observation_period = "Sampled trading day"
 units = "Percent per month (assumed conversion)"
 series = ["Cross-validated penalty"]
-path = "./_output/figure_penalty.png"
+path = "./_output/figure_penalty.html"
 
 [charts.duration]
 release_lag = "Not applicable: a fixed historical sample"
@@ -373,7 +375,7 @@ frequency = "Intraday"
 observation_period = "Minute"
 units = "Share of predictors"
 series = ["Run once", "Forward from every minute"]
-path = "./_output/figure_duration.png"
+path = "./_output/figure_duration.html"
 
 [charts.n_predictors]
 release_lag = "Not applicable: a fixed historical sample"
@@ -387,7 +389,7 @@ frequency = "Monthly"
 observation_period = "Sampled trading day"
 units = "Count"
 series = ["Mean predictors per forecast"]
-path = "./_output/figure_n_predictors.png"
+path = "./_output/figure_n_predictors.html"
 
 [charts.news_event_time]
 release_lag = "Not applicable: a fixed historical sample"
@@ -401,7 +403,7 @@ frequency = "Intraday"
 observation_period = "Minute relative to the filing"
 units = "Selections per minute, out of 250 forecasts"
 series = ["Scheduled", "Unscheduled"]
-path = "./_output/figure_news_event_time.png"
+path = "./_output/figure_news_event_time.html"
 
 [charts.influence_persistence]
 release_lag = "Not applicable: a fixed historical sample"
@@ -415,4 +417,4 @@ frequency = "Monthly"
 observation_period = "Pair of consecutive sampled months"
 units = "Rank correlation"
 series = ["Observed", "Shuffled"]
-path = "./_output/influence_persistence/persistence.png"
+path = "./_output/influence_persistence/persistence.html"

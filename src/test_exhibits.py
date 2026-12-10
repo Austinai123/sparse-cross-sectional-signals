@@ -307,3 +307,16 @@ def test_attrition_table_has_a_task_per_window_and_skips_the_coverage_files():
         assert not any("coverage_" in d for d in _deps(task))
     for task in dodo.task_panel_exhibits():
         assert not any("universe_attrition" in str(t) for t in task.get("targets", []))
+
+
+def test_chart_html_embeds_the_png_for_chartbook(tmp_path):
+    """ChartBook frames a chart's path as a web page, so the PNG must be inside one."""
+    import base64
+
+    png = tmp_path / "figure_x.png"
+    png.write_bytes(b"\x89PNG\r\n\x1a\nfake image bytes")
+    html = exhibits.write_chart_html(png)
+    assert html == tmp_path / "figure_x.html"
+    text = html.read_text(encoding="utf-8")
+    assert text.startswith("<!doctype html>")
+    assert base64.b64encode(png.read_bytes()).decode("ascii") in text

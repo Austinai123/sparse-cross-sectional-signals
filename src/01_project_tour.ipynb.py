@@ -39,11 +39,24 @@
 # | 6 | Extension: 2024 update window, predictive influence | `exhibits.py`, `influence_persistence.py` | `*:update`, `influence_persistence` |
 #
 # **A note on scale.** The paper runs 250 target stocks on every trading day
-# from 2005 to 2012, about 31,000 core-hours of LASSO fits. We keep the method
-# exactly (every NYSE stock as a candidate predictor, a 30-minute window,
-# 3 lags, 10-fold cross-validation, 356 forecasts a day) and shrink the sample:
-# one random trading day per month (96 days) and 5 targets per day. Averages
-# should come out similar; standard errors are much wider.
+# from 2005 to 2012: 2,013 days x 250 targets x 356 forecasts, about 179
+# million cross-validated LASSO fits. We keep the estimator (every stock in the
+# minute panel as a candidate predictor, a 30-minute window, 3 lags, 10-fold
+# cross-validation, 356 forecasts a day) and shrink the sample: one random
+# trading day per month (96 days) and 5 targets per day. Averages should come
+# out similar; standard errors are much wider.
+#
+# **Three departures to keep in mind**, as in the README and the report:
+#
+# - The minute panels behind the LASSO output hold **common stock only**
+#   (about 1,350 stocks a day). They were built before the universe was widened
+#   to ADRs and closed-end funds, so they are narrower than the universe in
+#   section 1.
+# - **5 targets a day** instead of 250.
+# - The run behind the reported results drew its targets only from stocks
+#   with **at least 200 one-minute returns that day**. That screen uses
+#   same-day information the paper's design avoids. The pipeline no longer
+#   applies it by default, but the full sample was not rerun without it.
 
 # %%
 from pathlib import Path
@@ -52,6 +65,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from IPython.display import Image
 
+import exhibits
 import paper_values as pv
 import test_replication as rep
 from build_news_events import load_news_events
@@ -78,8 +92,10 @@ paper_universe.head()
 
 # %% [markdown]
 # How many stocks pass the screens on a typical day, year by year? The paper
-# reports about 2,000 a day; we get about 1,960 in 2005-2012. The dip in 2009
-# is the $5 screen biting during the financial crisis.
+# reports about 2,000 a day; our universe has about 1,960 in 2005-2012. The dip
+# in 2009 is the $5 screen biting during the financial crisis. (The minute
+# panels the LASSO actually ran on are narrower: common stock only, about
+# 1,350 a day. See the note above.)
 
 # %%
 per_day = paper_universe.groupby("date")["permno"].size()
@@ -97,10 +113,12 @@ load_attrition()
 #
 # For each sampled day, `build_minute_panel.py` turns TAQ trades into
 # one-minute returns for every stock in the universe: a grid of 390 minutes by
-# about 1,400 stocks. `run_lasso_day.py` then picks 5 target stocks at random
-# and, every minute from 10:04 to 15:59, fits a LASSO of each target's return on
-# the previous 3 minutes of returns for *every* stock in the panel, about 4,000
-# candidate predictors fitted on only 30 observations. The LASSO is what makes
+# about 1,350 stocks (common stock only in the panels behind our results).
+# `run_lasso_day.py` then picks 5 target stocks at random (in the reported run,
+# among stocks with at least 200 returns that day) and, every minute from 10:04
+# to 15:59, fits a LASSO of each target's return on the previous 3 minutes of
+# returns for *every* stock in the panel, about 4,000 candidate predictors
+# fitted on only 30 observations. The LASSO is what makes
 # that possible: it sets almost every coefficient to exactly zero.
 #
 # Here is the output for one sampled day. `forecasts` has one row per target
@@ -173,11 +191,18 @@ scorecard.round(4)
 scorecard.groupby("table")["within 3 SE"].agg(cells="size", passing="sum")
 
 # %% [markdown]
-# Where we disagree with the paper, it is mostly in the trading results: after
-# trading costs our forecast-implied strategies lose money, and they trade
-# about four times as often as the paper's. Our spreads are Roll (1984)
-# estimates from trades rather than the paper's TAQ quotes, and are measured a
-# sampled month earlier, so trading costs are the least comparable part.
+# We disagree with the paper most on the size of the forecast fit: Tables I
+# and II pass 1 of their 15 cells. The direction replicates (the LASSO adds
+# fit over every benchmark), but our gains are several times smaller, and even
+# the AR(3) benchmark, which involves no LASSO, fits far worse than the paper's.
+#
+# The trading results fail too. After trading costs our forecast-implied
+# strategies lose money. The LASSO strategy trades about 12.8% of its targets
+# each minute against the paper's 3.45%, nearly four times as often; the AR(3)
+# strategy trades about 12.8% against 7.1%, nearly twice as often. Our spreads
+# are Roll (1984) estimates from trades rather than the paper's TAQ quotes, and
+# are measured a sampled month earlier, so trading costs are the least
+# comparable part.
 
 # %% [markdown]
 # ## 4. What gets selected around news (Table VII)
@@ -241,6 +266,7 @@ ax.set_title("How often the LASSO selects a stock around its 8-K news")
 ax.legend()
 fig.tight_layout()
 fig.savefig(OUTPUT_DIR / "figure_news_event_time.png", dpi=150)
+exhibits.write_chart_html(OUTPUT_DIR / "figure_news_event_time.png")
 plt.show()
 
 # %% [markdown]
@@ -265,20 +291,20 @@ pre10[["row", "estimate", "se", "paper"]].round(3)
 # scheduled news too, unlike a journalist's news flash.
 
 # %% [markdown]
-# ## 5. Extension
+# ## 5. The 2024 update and the extension
 #
-# Two extensions build on the replication. First, every exhibit can be rerun
-# on a 2024 update window (`--window update`), kept strictly apart from the
-# paper's 2005-2012 sample: separate output files, and estimate keys suffixed
-# `_update_window`, so a 2024 number can never be scored against the paper.
+# **The 2024 update.** Every exhibit can be rerun on a 2024 update window
+# (`--window update`), kept strictly apart from the paper's 2005-2012 sample:
+# separate output files, and estimate keys suffixed `_update_window`, so a
+# 2024 number can never be scored against the paper.
 
 # %%
 estimates[estimates["row"].str.endswith("_update_window")].head(10)
 
 # %% [markdown]
-# Second, `influence_persistence.py` asks whether the same stocks keep turning
-# up as predictors from one sampled month to the next, against a shuffled
-# benchmark in which they could not.
+# **The extension.** `influence_persistence.py` asks whether the same stocks
+# keep turning up as predictors from one sampled month to the next, against a
+# shuffled benchmark in which they could not.
 
 # %%
 pd.read_csv(OUTPUT_DIR / "influence_persistence" / "summary.csv")

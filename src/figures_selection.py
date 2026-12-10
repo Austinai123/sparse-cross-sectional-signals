@@ -391,6 +391,7 @@ def plot_monthly(series, ylabel, reference, reference_label, path, title, note="
     _note(figure, note)
     figure.savefig(path, dpi=200)
     plt.close(figure)
+    exhibits.write_chart_html(path)
 
 
 def plot_duration(durations, path, runs=None, note=""):
@@ -440,6 +441,7 @@ def plot_duration(durations, path, runs=None, note=""):
     _note(figure, note)
     figure.savefig(path, dpi=200)
     plt.close(figure)
+    exhibits.write_chart_html(path)
 
 
 def clustered_mean_se(values, clusters):

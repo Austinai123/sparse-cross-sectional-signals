@@ -104,7 +104,8 @@ To publish it on GitHub Pages, push the built `docs/` folder to the `gh-pages`
 branch (`docs/` itself is gitignored, so the site never lands on `main`):
 
 ```bash
-uv run --with ghp-import ghp-import -n -p -f docs
+pip install ghp-import
+ghp-import -n -p -f docs
 ```
 
 `-n` adds the `.nojekyll` file Sphinx's `_static/` folder needs, `-p` pushes and
