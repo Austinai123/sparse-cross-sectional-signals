@@ -1,17 +1,14 @@
 """
 Summary tables for the one-minute return panel.
 
-Writes two LaTeX tables to OUTPUT_DIR:
+Writes `table_panel_summary.tex` to OUTPUT_DIR: the panel year by year -- how
+many stocks, how many minute returns, how much of the session each stock
+actually traded in, and the size of the returns themselves.
 
- - `table_panel_summary.tex`: the panel year by year -- how many stocks, how
-   many minute returns, how much of the session each stock actually traded in,
-   and the size of the returns themselves.
- - `table_universe_attrition.tex`: how many stock-days each sample screen
-   removed, which is the data-validation deliverable for the filters.
-
-Both are built from the small per-day coverage records written by
-`build_minute_panel.py`, not from the return panel itself, so neither needs to
-read the full panel.
+It is built from the small per-day coverage records written by
+`build_minute_panel.py`, not from the return panel itself, so it does not need
+to read the full panel. The sample-screen attrition table, which used to be
+written here too, is `table_universe_attrition.py`.
 """
 
 from pathlib import Path
@@ -19,7 +16,6 @@ from pathlib import Path
 import pandas as pd
 
 from build_minute_panel import available_panel_dates, load_coverage
-from build_universe import load_attrition
 from settings import config
 
 OUTPUT_DIR = Path(config("OUTPUT_DIR"))
@@ -78,7 +74,7 @@ def write_latex_table(df, path, caption, label, float_format="{:,.2f}".format):
 
 
 def main(argv=None):
-    """Build both summary tables for one sample window."""
+    """Build the panel summary table for one sample window."""
     import argparse
 
     import exhibits
@@ -115,33 +111,6 @@ def main(argv=None):
             "materially thinner in any one year."
         ),
         label="tab:panel_summary",
-    )
-
-    attrition = load_attrition().set_index("step")
-    attrition.index.name = "Screen"
-    attrition = attrition.rename(
-        columns={
-            "stock_days": "Stock-days",
-            "stocks": "Stocks",
-            "dropped": "Dropped",
-            "pct_dropped": "Dropped (\\%)",
-        }
-    )
-    write_latex_table(
-        attrition,
-        OUTPUT_DIR / "table_universe_attrition.tex",
-        caption=(
-            "Sample screens and what each removes. Starting from every "
-            "NYSE-listed security in CRSP, the security-type screen keeps common "
-            "shares, ADRs and closed-end funds and removes ETFs, preferreds and "
-            "units; the \\$5 screen is the paper's, applied "
-            "to the previous day's close. The final row drops stock-days whose "
-            "CRSP ticker maps to more than one security, because the WRDS link "
-            "table's share-class suffix can name a preferred issue rather than a "
-            "share class and would attach the wrong security's prices."
-        ),
-        label="tab:universe_attrition",
-        float_format="{:,.3f}".format,
     )
 
     print(summary.round(2).to_string())

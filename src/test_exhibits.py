@@ -295,3 +295,15 @@ def test_table_news_has_a_task_per_window_writing_its_own_table():
     if "update" in tasks:
         assert str(tasks["update"]["targets"][0]).endswith("table_news_update_window.tex")
         assert "--window update" in tasks["update"]["actions"][0]
+
+
+def test_attrition_table_has_a_task_per_window_and_skips_the_coverage_files():
+    dodo = _dodo()
+    tasks = {t["name"]: t for t in dodo.task_universe_attrition()}
+    assert set(tasks) == {"paper", "update"}
+    assert str(tasks["update"]["targets"][0]).endswith(
+        "table_universe_attrition_update_window.tex")
+    for task in tasks.values():
+        assert not any("coverage_" in d for d in _deps(task))
+    for task in dodo.task_panel_exhibits():
+        assert not any("universe_attrition" in str(t) for t in task.get("targets", []))

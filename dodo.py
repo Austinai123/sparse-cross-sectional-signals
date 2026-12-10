@@ -222,6 +222,27 @@ def task_minute_panel():
         }
 
 
+def task_universe_attrition():
+    """What each sample screen removes, one table per sample window.
+
+    Its own task, not part of panel_exhibits: it needs only the universe
+    build, not the minute panel's coverage records.
+    """
+    for window in ("paper", "update"):
+        yield {
+            "name": window,
+            "actions": [f"python ./src/table_universe_attrition.py --window {window}"],
+            "targets": [OUTPUT_DIR / windowed("table_universe_attrition.tex", window)],
+            "file_dep": [
+                "./src/table_universe_attrition.py",
+                "./src/table_panel_summary.py",
+                "./src/exhibits.py",
+                DATA_DIR / "universe_attrition.parquet",
+            ],
+            "clean": True,
+        }
+
+
 def task_panel_exhibits():
     """Summary tables and the coverage figure for the minute panel."""
     for window in windows_with_data():
@@ -232,18 +253,10 @@ def task_panel_exhibits():
         yield {
             "name": f"summary_table_{window}",
             "actions": ["python ./src/table_panel_summary.py --window " + window],
-            "targets": [
-                OUTPUT_DIR / windowed("table_panel_summary.tex", window),
-                # The attrition table comes from the universe build, which is
-                # not sampled by day, so it is not windowed and only the paper
-                # run writes it.
-                *([OUTPUT_DIR / "table_universe_attrition.tex"]
-                  if window == "paper" else []),
-            ],
+            "targets": [OUTPUT_DIR / windowed("table_panel_summary.tex", window)],
             "file_dep": [
                 "./src/table_panel_summary.py",
                 "./src/exhibits.py",
-                DATA_DIR / "universe_attrition.parquet",
                 *coverage_files,
             ],
             "clean": True,

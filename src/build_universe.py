@@ -24,6 +24,7 @@ from pathlib import Path
 
 import pandas as pd
 
+import exhibits
 from settings import config
 
 DATA_DIR = Path(config("DATA_DIR"))
@@ -208,7 +209,8 @@ def build_universe(
     universe : pandas.DataFrame
         One row per eligible stock-day, columns UNIVERSE_COLUMNS.
     attrition : pandas.DataFrame
-        One row per screen, with the stock-days and stocks surviving it.
+        One row per sample window and screen, with the stock-days and stocks
+        surviving it (see `attrition_by_window`).
     """
     steps = [("NYSE-listed stock-days (CRSP)", crsp)]
 
@@ -225,7 +227,7 @@ def build_universe(
     matched = linked[linked["symbol"] != ""]
     steps.append(("Matched to a TAQ symbol", matched))
 
-    attrition = filter_attrition(steps)
+    attrition = attrition_by_window(steps)
 
     universe = matched.rename(
         columns={
@@ -272,6 +274,35 @@ def filter_attrition(steps):
     return pd.DataFrame(rows)
 
 
+ATTRITION_WINDOWS = ("paper", "update")
+
+
+def attrition_by_window(steps, windows=ATTRITION_WINDOWS):
+    """`filter_attrition` run separately for each sample window.
+
+    The universe covers every date we pulled, now the paper's 2005-2012 and the
+    2024 update window. Counted over the whole universe, the attrition table
+    and its stocks-per-day figure mix the two, and the paper's sample is what
+    they are compared against. A window with no CRSP rows is left out.
+
+    Returns the `filter_attrition` columns plus a leading `window` column.
+    """
+    # Only the date and permno are counted; slicing the full CRSP frames once
+    # per window and step runs a 16 GB machine out of memory.
+    slim = [(name, frame[["dlycaldt", "permno"]]) for name, frame in steps]
+    frames = []
+    for window in windows:
+        start, end = exhibits.window_bounds(window)
+        part = [(name, frame[pd.to_datetime(frame["dlycaldt"]).between(start, end)])
+                for name, frame in slim]
+        if part and len(part[0][1]):
+            frames.append(filter_attrition(part).assign(window=window))
+    columns = ["window", "step", "stock_days", "stocks", "dropped", "pct_dropped"]
+    if not frames:
+        return pd.DataFrame(columns=columns)
+    return pd.concat(frames, ignore_index=True)[columns]
+
+
 def universe_path(data_dir=DATA_DIR):
     """Path the universe is written to."""
     return Path(data_dir) / "universe.parquet"
@@ -287,9 +318,18 @@ def load_universe(data_dir=DATA_DIR):
     return pd.read_parquet(universe_path(data_dir))
 
 
-def load_attrition(data_dir=DATA_DIR):
-    """Read back the filter attrition record."""
-    return pd.read_parquet(attrition_path(data_dir))
+def load_attrition(data_dir=DATA_DIR, window="paper"):
+    """Read back one sample window's filter attrition record."""
+    attrition = pd.read_parquet(attrition_path(data_dir))
+    if "window" not in attrition.columns:
+        raise SystemExit(
+            f"{attrition_path(data_dir)} predates the per-window attrition "
+            "record; rerun build_universe.py")
+    part = attrition[attrition["window"] == window]
+    if part.empty:
+        raise SystemExit(f"no attrition rows for the {window} window; does the "
+                         "universe cover it?")
+    return part.drop(columns="window").reset_index(drop=True)
 
 
 def symbols_on(date, universe):
@@ -310,15 +350,16 @@ def main():
     universe.to_parquet(universe_path(), index=False)
     attrition.to_parquet(attrition_path(), index=False)
 
-    print(attrition.to_string(index=False))
-    print()
     per_day = universe.groupby("date")["permno"].size()
-    print(
-        f"universe: {len(universe):,} stock-days, "
-        f"{universe['permno'].nunique():,} stocks, "
-        f"{per_day.mean():.0f} stocks per day on average"
-    )
-    print(f"written to {universe_path()}")
+    for window, part in attrition.groupby("window", sort=False):
+        start, end = exhibits.window_bounds(window)
+        days = per_day[(per_day.index >= start) & (per_day.index <= end)]
+        print(f"\n{window} window:")
+        print(part.drop(columns="window").to_string(index=False))
+        print(f"{days.sum():,} stock-days over {len(days):,} trading days, "
+              f"{days.mean():.0f} stocks per day on average")
+    print(f"\nuniverse: {len(universe):,} stock-days, "
+          f"{universe['permno'].nunique():,} stocks; written to {universe_path()}")
 
 
 if __name__ == "__main__":
