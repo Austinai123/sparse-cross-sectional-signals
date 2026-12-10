@@ -90,6 +90,7 @@ minute panel to the raw WRDS and EDGAR pulls. The site also renders
 `src/01_project_tour.ipynb.py`, a tour of the cleaned data and the analysis.
 
 ```bash
+chartbook trust             # once per machine: lets ChartBook run this project's build
 doit run_notebooks          # executes the tour notebook (after the exhibits it reads)
 doit build_chartbook_site   # renders the site into docs/
 chartbook docs open         # look at it locally
