@@ -102,6 +102,23 @@ def apply_price_filter(crsp, min_previous_close=MIN_PREVIOUS_CLOSE):
     return crsp[prev.notna() & (prev >= min_previous_close)]
 
 
+def _one_suffix_per_stock_day(link):
+    """Reduce the link to at most one share-class suffix per (date, permno).
+
+    The link can list several TAQ symbols for one permno on one day, e.g. the
+    common stock `NFS` and its preferred `NFS PRA`. Merged as is, it copies
+    the CRSP row once per symbol. Preferred lines (suffix starting "PR") are
+    not the share class we want, and a permno still left with more than one
+    suffix is ambiguous, so it gets none and stays unresolved.
+    """
+    suffix = link[["date", "permno", "sym_suffix"]].rename(
+        columns={"date": "dlycaldt", "sym_suffix": "link_suffix"})
+    suffix["link_suffix"] = suffix["link_suffix"].fillna("").astype(str).str.strip()
+    suffix = suffix[~suffix["link_suffix"].str.startswith("PR")].drop_duplicates()
+    n = suffix.groupby(["dlycaldt", "permno"])["link_suffix"].transform("size")
+    return suffix[n == 1]
+
+
 def attach_taq_symbols(crsp, link, resolve_dual_class=RESOLVE_DUAL_CLASS):
     """Map each CRSP stock-day to its TAQ symbol.
 
@@ -135,13 +152,13 @@ def attach_taq_symbols(crsp, link, resolve_dual_class=RESOLVE_DUAL_CLASS):
     # Share class from the link table, for the ambiguous ones. The link is only
     # a tie-breaker, so an empty or absent one must still leave ticker matching
     # working rather than raising.
-    if link is None or link.empty or "sym_suffix" not in link.columns:
+    # Skipped entirely when dual-class resolution is off, since nothing reads it.
+    if (not resolve_dual_class or link is None or link.empty
+            or "sym_suffix" not in link.columns):
         crsp["link_suffix"] = ""
     else:
-        suffix = link[["date", "permno", "sym_suffix"]].rename(
-            columns={"date": "dlycaldt", "sym_suffix": "link_suffix"}
-        )
-        crsp = crsp.merge(suffix, on=["dlycaldt", "permno"], how="left")
+        crsp = crsp.merge(_one_suffix_per_stock_day(link),
+                          on=["dlycaldt", "permno"], how="left")
     crsp["link_suffix"] = crsp["link_suffix"].fillna("").astype(str).str.strip()
 
     unique = crsp["ticker_is_unique"]
@@ -161,6 +178,8 @@ def attach_taq_symbols(crsp, link, resolve_dual_class=RESOLVE_DUAL_CLASS):
 
     crsp["symbol"] = (crsp["sym_root"] + " " + crsp["sym_suffix"]).str.strip()
     crsp.loc[crsp["match_method"] == "unresolved", "symbol"] = ""
+    if crsp.duplicated(["dlycaldt", "permno"]).any():
+        raise ValueError("attach_taq_symbols produced duplicate (date, permno) rows")
     return crsp.drop(columns=["ticker_is_unique", "link_suffix"])
 
 

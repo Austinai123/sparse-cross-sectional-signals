@@ -173,6 +173,35 @@ def test_dual_class_can_be_resolved_when_explicitly_asked_for():
     assert sorted(out["symbol"]) == ["BRK A", "BRK B"]
 
 
+@pytest.mark.parametrize("resolve", [False, True])
+def test_several_link_symbols_for_one_permno_do_not_duplicate_the_row(resolve):
+    """The link can list a stock's common and preferred lines under one permno
+    (NFS and NFS PRA); merging both used to copy the CRSP row."""
+    crsp = make_crsp([{"permno": 84644, "ticker": "NFS"}])
+    link = make_link(
+        [
+            {"permno": 84644, "sym_root": "NFS", "sym_suffix": ""},
+            {"permno": 84644, "sym_root": "NFS", "sym_suffix": "PRA"},
+        ]
+    )
+    out = attach_taq_symbols(crsp, link, resolve_dual_class=resolve)
+    assert len(out) == 1
+    assert out["symbol"].tolist() == ["NFS"]
+
+
+def test_preferred_suffix_never_resolves_a_dual_class_ticker():
+    crsp = make_crsp([{"permno": 1, "ticker": "STZ"}, {"permno": 2, "ticker": "STZ"}])
+    link = make_link(
+        [
+            {"permno": 1, "sym_root": "STZ", "sym_suffix": "PRA"},
+            {"permno": 2, "sym_root": "STZ", "sym_suffix": "B"},
+        ]
+    )
+    out = attach_taq_symbols(crsp, link, resolve_dual_class=True).set_index("permno")
+    assert out.loc[1, "match_method"] == "unresolved"
+    assert out.loc[2, "symbol"] == "STZ B"
+
+
 def test_same_ticker_on_different_days_is_not_ambiguous():
     """Ambiguity is per day; a ticker reused after a delisting is fine."""
     crsp = make_crsp(
