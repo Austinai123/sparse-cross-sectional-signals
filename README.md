@@ -554,6 +554,7 @@ This project uses `pip` with a virtual environment. Install requirements with:
 ```bash
 pip install -r requirements.txt
 ```
+**Tested from a clean clone.** On December 10, 2026, on Windows with Python 3.12.10, from a fresh clone at commit d78e6f0: a new virtual environment, `python -m pip install -r requirements.txt` and `python -m pytest -q` (453 passed, 79 skipped; the skips are the data-dependent checks, which skip without WRDS data). The first install takes several minutes while pip resolves versions. A full `doit` run needs WRDS and SEC credentials and several hours, so it was not repeated from a clean clone for the final commit. On Windows run `doit` serially (`doit -n` fails because `run_pytest` is a local function that cannot be pickled).
 
 To update the requirements file after adding new packages:
 ```bash
