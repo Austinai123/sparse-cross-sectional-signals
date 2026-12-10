@@ -2,9 +2,9 @@
 % !TeX program = xelatex
 %
 % Replication report. Every table and figure is \input from _output, where the
-% pipeline writes them (`doit`), so the numbers in them are never typed by hand.
-% Numbers quoted in the prose are from the run described in Section 2 and must
-% be updated by hand if the pipeline is rerun on different data.
+% pipeline writes them (`doit`), and every statistic in the prose is a \stat
+% macro from src/report_numbers.py, so no number in this document is typed by
+% hand. src/test_exhibits.py fails if a typed statistic appears in the prose.
 %
 % Self-contained preamble on purpose: the course's shared header loads
 % mathbbol, whose font is missing from a default MiKTeX install.
@@ -22,6 +22,12 @@
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 
 \newcommand*{\PathToOutput}{../_output}
+
+% Every statistic in the prose is a macro written by src/report_numbers.py
+% (`doit report_numbers`) and quoted as \stat{Name}. A number that has not been
+% built prints as a bold ?? rather than stopping the build.
+\IfFileExists{\PathToOutput/report_numbers.tex}{\input{\PathToOutput/report_numbers.tex}}{}
+\newcommand{\stat}[1]{\ifcsname rn#1\endcsname\csname rn#1\endcsname\else\textbf{??}\fi}
 
 % Include a generated table, or a visible placeholder if it has not been built.
 \newcommand{\exhibit}[1]{%
@@ -69,12 +75,13 @@
 returns and find that it forecasts each stock's next-minute return out of sample,
 that the forecasts support a profitable trading strategy, and that the stocks it
 selects as predictors tend to be ones with fresh news. We rebuild the full pipeline
-from raw TAQ, CRSP and SEC EDGAR data and run it on 96 randomly drawn days of the
-paper's 2005--2012 sample, five target stocks a day, and on twelve days of 2024. The
-direction of the main result replicates: the LASSO adds out-of-sample fit over an
-autoregressive benchmark, by about three standard errors. Its size does not: our
-gains are five to twenty times smaller than the paper's, and so is the fit of the
-benchmark itself, which involves no LASSO. The trading strategy loses money after
+from raw TAQ, CRSP and SEC EDGAR data and run it on \stat{SampleDays} randomly
+drawn days of the paper's 2005--2012 sample, \stat{TargetsPerDay} target stocks a
+day, and on \stat{UpdateDays} days of 2024. The direction of the main result
+replicates: the LASSO adds out-of-sample fit over an autoregressive benchmark, by
+\stat{ArGainT} standard errors. Its size does not: our gains are \stat{GapMin} to
+\stat{GapMax} times smaller than the paper's, and the fit of the benchmark itself,
+which involves no LASSO, is \stat{ArBmkGap} times smaller. The trading strategy loses money after
 costs, and the news result is not distinguishable from zero in our sample. We find
 no evidence that the effect has decayed by 2024, but we have little power to detect
 decay.
@@ -84,8 +91,9 @@ decay.
 
 The paper's claim is that sparse, short-lived signals exist in the cross-section of
 returns and that a LASSO can find them without any economic prior about which stocks
-should matter. Each minute, it regresses one stock's return on three lags of every
-NYSE stock's return over the previous thirty minutes, lets cross-validation choose
+should matter. Each minute, it regresses one stock's return on \stat{Lags} lags of
+every NYSE stock's return over the previous \stat{WindowMinutes} minutes, lets
+cross-validation choose
 how many predictors survive, and forecasts the next minute. Section~3 of the paper
 reports the out-of-sample fit (its Tables~I and~II), Section~4 the performance of a
 strategy that trades on the forecasts (Tables~IV and~V), and Section~5 what the
@@ -108,21 +116,22 @@ not have.
 
 \paragraph{Universe.} Following Section~II.A of the paper, we take NYSE-listed
 stocks, keep common shares, ADRs and closed-end funds, and drop any stock-day whose
-previous close is below \$5. Table~\ref{tab:universe_attrition} shows what each
-screen removes over 2005--2012. The result is 1,962 stocks a day on average, against
-roughly 2,000 in the paper. One caveat matters for everything that follows: the
-minute panels behind our reported results were built before the universe was widened
-to ADRs and closed-end funds, so they hold common stock only (about 1,300 to 1,500
-stocks a day; Table~\ref{tab:panel_summary}). A fresh run of the pipeline would
+previous close is below \$\stat{MinPrice}. Table~\ref{tab:universe_attrition} shows what each
+screen removes over 2005--2012. The result is \stat{UniverseStocksPerDay} stocks a
+day on average, against \stat{PaperCandidates} in the paper. One caveat matters for
+everything that follows: the minute panels behind our reported results were built
+before the universe was widened to ADRs and closed-end funds, so they hold common
+stock only (\stat{PanelStocksMin} to \stat{PanelStocksMax} stocks a day on average,
+depending on the year; Table~\ref{tab:panel_summary}). A fresh run of the pipeline would
 build the wider panel.
 
 \exhibit{table_universe_attrition.tex}
 \updateexhibit{table_universe_attrition_update_window.tex}
 
 \paragraph{The minute panel.} For each sampled day the panel holds one return per
-stock per minute of the 390-minute session. The paper says nothing about minutes in
+stock per minute of the trading session. The paper says nothing about minutes in
 which a stock does not trade; we keep a return only if the stock traded in that
-minute and its previous trade is at most five minutes old.
+minute and its previous trade is at most \stat{StaleMinutes} minutes old.
 Table~\ref{tab:staleness_sensitivity} shows the choice barely matters: allowing any
 staleness recovers well under one percent of returns.
 Table~\ref{tab:panel_summary} and Figure~\ref{fig:coverage} summarise coverage by
@@ -136,13 +145,15 @@ paper's sample: how much of the session each stock traded in, by sampled day.}{f
 
 \section{Design, and where it departs from the paper}
 
-The LASSO is fitted on the previous thirty minutes, with three lags of every stock
-as predictors, standardised within the window, and a penalty chosen by ten-fold
-cross-validation; it forecasts each target from 10:04 to 15:59, 356 forecasts per
-target per day. The paper runs this for 250 targets on all 2,013 trading days. That
-was beyond our compute budget, so we draw one day per month at random (96 days) and
-five targets per day (480 stock-days), using a cluster job array. The update window
-uses the same design on one day per month of 2024 (12 days, 60 stock-days).
+The LASSO is fitted on the previous \stat{WindowMinutes} minutes, with \stat{Lags}
+lags of every stock as predictors, standardised within the window, and a penalty
+chosen by \stat{Folds}-fold cross-validation; it forecasts each target from 10:04 to 15:59,
+\stat{ForecastsPerDay} forecasts per target per day. The paper runs this for
+\stat{PaperTargets} targets on all \stat{PaperDays} trading days. That was beyond our
+compute budget, so we draw one day per month at random (\stat{SampleDays} days) and
+\stat{TargetsPerDay} targets per day (\stat{SampleTargetDays} stock-days), using a
+cluster job array. The update window uses the same design on one day per month of
+2024 (\stat{UpdateDays} days, \stat{UpdateTargetDays} stock-days).
 Table~\ref{tab:departures} lists every departure.
 
 \begin{table}[htbp]
@@ -152,11 +163,11 @@ Table~\ref{tab:departures} lists every departure.
 \toprule
 Choice & Paper & Ours \\
 \midrule
-Sample & every trading day 2005--2012 (2,013 days) & 96 randomly drawn days, one per month \\
-Targets & 250 stocks a day & 5 stocks a day, with at least 200 returns that day \\
-Universe & about 2,000 NYSE stocks & common stock only in the reported panels \\
+Sample & every trading day 2005--2012 (\stat{PaperDays} days) & \stat{SampleDays} randomly drawn days, one per month \\
+Targets & \stat{PaperTargets} stocks a day & \stat{TargetsPerDay} stocks a day, among those with enough returns that day \\
+Universe & \stat{PaperCandidates} NYSE stocks a day & common stock only in the reported panels \\
 LASSO software & R \texttt{cv.glmnet} & scikit-learn \texttt{LassoCV} \\
-Missing returns & not stated & predictors set to 0; target minutes dropped \\
+Missing returns & not stated & predictors set to zero; target minutes dropped \\
 Market benchmark & iShares ETF return & equal-weighted mean of the panel \\
 Trading cost & TAQ quoted spread & Roll (1984) spread from the minute returns, fixed fallback where it is undefined \\
 News (Table VII) & Dow Jones news flashes via RavenPack & SEC EDGAR 8-K acceptance times \\
@@ -173,16 +184,19 @@ Not replicated & & AR($h^*$), industry, size and value benchmarks \\
 
 Table~\ref{tab:oos_fit} reports the adjusted $R^2$ of each benchmark alone and how
 much adding the LASSO forecast improves it, averaged over stock-days. The direction
-replicates. The LASSO alone has a positive out-of-sample fit (0.131\%, s.e.\ 0.052,
-against the paper's 2.467\%) and adds 0.208 points over an AR(3) benchmark (s.e.\
-0.071), about three standard errors. The size does not replicate: our gains are five
-to twenty times smaller than the paper's. Even the AR(3) benchmark, which involves
-no LASSO at all, fits fifteen times worse (0.485\% against 7.365\%), so the gap lies
-in the data or the sample rather than in the LASSO step. Two explanations we ruled
-out: our target screen keeps 84\% of stocks, and treating quiet minutes as zero
-returns rather than missing barely moves the AR(3) fit. One claim fails outright:
-in the paper, the LASSO adds more over the market benchmark than over AR(3); in
-ours, it adds less.
+replicates. The LASSO alone has a positive out-of-sample fit (\stat{LassoRsq}\%,
+s.e.\ \stat{LassoRsqSe}, against the paper's \stat{PaperLassoRsq}\%) and adds
+\stat{ArGain} points over an AR(3) benchmark (s.e.\ \stat{ArGainSe}), or
+\stat{ArGainT} standard errors. The size does not replicate: our gains are
+\stat{GapMin} to \stat{GapMax} times smaller than the paper's. Even the AR(3)
+benchmark, which involves no LASSO at all, fits \stat{ArBmkGap} times worse
+(\stat{ArBmkRsq}\% against \stat{PaperArBmkRsq}\%), so the gap lies in the data or
+the sample rather than in the LASSO step. The diagnostics in the project README
+rule out two explanations: our screen on target stocks, and treating quiet minutes
+as zero returns rather than missing. One claim fails outright: in the paper, the
+LASSO adds more over the market benchmark than over AR(3) (\stat{PaperMarketGain}
+against \stat{PaperArGain} points); in ours, it adds \stat{MarketVsArWord}
+(\stat{MarketGain} against \stat{ArGain}).
 
 \exhibit{table_oos_fit.tex}
 
@@ -196,15 +210,18 @@ it loses heavily (Table~\ref{tab:strategy_sharpe}; Sharpe ratios are annualised)
 for the LASSO and the AR(3) forecasts alike, and
 the factor regressions in Table~\ref{tab:strategy_alpha} show large negative alphas
 that the factors do not explain. The likely cause is visible in
-Table~\ref{tab:trade_frequency}: both strategies trade about 12.8\% of their targets
-each minute, against 3.5\% (LASSO) and 7.1\% (AR(3)) in the paper. A strategy that
+Table~\ref{tab:trade_frequency}: our strategies trade \stat{LassoTradePct}\% (LASSO)
+and \stat{ArTradePct}\% (AR(3)) of their targets each minute, against
+\stat{PaperLassoTradePct}\% and \stat{PaperArTradePct}\% in the paper. A strategy that
 trades this often is dominated by its costs. We do not have TAQ quotes, so the
 spread, which both decides whether a stock is traded and is the cost of trading it,
 is estimated from the bid-ask bounce in the minute returns \citep{roll1984}, with a
-fixed fallback for the 30\% of stock-days where that estimate is undefined (mean 7.6
-basis points). If it understates the intraday quoted spread, the screen passes too
-many trades and each one pays a cost the forecast cannot cover. The paper's finding that AR(3) trades about twice
-as often as the LASSO does not replicate: the two rates are equal in our data.
+fixed fallback for the \stat{FallbackPct}\% of stock-days where that estimate is
+undefined (mean \stat{SpreadBps} basis points). If it understates the intraday
+quoted spread, the screen passes too many trades and each one pays a cost the
+forecast cannot cover. The paper's AR(3) strategy trades \stat{PaperTradeRatio}
+times as often as its LASSO strategy; ours trades \stat{TradeRatio} times as often,
+so that finding does not replicate.
 
 \exhibit{table_strategy.tex}
 \exhibit{table_trade_frequency.tex}
@@ -214,22 +231,27 @@ as often as the LASSO does not replicate: the two rates are equal in our data.
 The paper finds that the stocks the LASSO selects are not systematically large,
 liquid or volatile. Table~\ref{tab:predictor_characteristics} shows that ours tilt
 toward high-volatility stocks and, once all characteristics are controlled for
-jointly, away from large ones. The LASSO also selects at least once 57\% of the
-candidate predictors per target-day, above the 40--50\% the paper implies. With five
-targets a day, a few targets with unusual days weigh heavily in these averages.
+jointly, away from large ones. The LASSO also selects at least once
+\stat{EverSelectedPct}\% of the candidate predictors per target-day, against the
+\stat{ImpliedSelectedLow}--\stat{ImpliedSelectedHigh}\% the paper implies. With
+\stat{TargetsPerDay} targets a day, a few targets with unusual days weigh heavily in
+these averages.
 
 \exhibit{table_predictor_characteristics.tex}
 
 \subsection{Sparse and short-lived (Figures 5 to 7)}
 
 The paper's case that the signals are sparse and short-lived rests on three figures
-(numbered 4 to 6 in the published version). Figure~\ref{fig:n_predictors} shows the
-LASSO is sparse in our data too: it uses 8.9 predictors per forecast on average,
-against the paper's 12.7, out of well over a thousand candidates, and 35.5\% of our
-forecasts use none at all. Figure~\ref{fig:duration} shows the predictors are even
-shorter-lived than in the paper: 5\% of runs of consecutive minutes in which a stock
-predicts the same target last longer than 5 minutes and 1\% longer than 9, against
-14.2 and 25.2 minutes in the paper. Our sample cannot tell whether the shorter runs
+(each numbered one lower in the published version). Figure~\ref{fig:n_predictors} shows the
+LASSO is sparse in our data too: it uses \stat{PredictorsMean} predictors per
+forecast on average, against the paper's \stat{PaperPredictorsMean}, out of
+\stat{PanelStocksMin} to \stat{PanelStocksMax} candidates a day on average, and \stat{ZeroPredictorPct}\% of our forecasts use
+none at all. Figure~\ref{fig:duration} shows the predictors are even shorter-lived
+than in the paper. Of the runs of consecutive minutes in which a stock predicts the
+same target, the top \stat{DurationTailFive}\% last longer than
+\stat{DurationPctFive} minutes and the top \stat{DurationTailOne}\% longer than
+\stat{DurationPctOne}, against \stat{PaperDurationPctFive} and
+\stat{PaperDurationPctOne} minutes in the paper. Our sample cannot tell whether the shorter runs
 come from the narrower panel or from noisier estimates, so we read this as the same
 qualitative finding rather than a stronger one. The penalty in
 Figure~\ref{fig:penalty} is not comparable in level, because it depends on how the
@@ -249,24 +271,26 @@ Figure 6).}{fig:duration}
 The paper's most distinctive result is that a stock is selected as a predictor more
 often in the ten minutes before unscheduled news about it. Table~\ref{tab:news}
 repeats the test with 8-K filings. The coefficient on the ten minutes before
-unscheduled filings has the paper's sign and a similar size (0.164 against 0.203
-selections per minute out of 250), but our standard error is more than three times
-the paper's, so we cannot distinguish it from zero. That is what we would expect:
-only events that fall on one of our 96 days with a target that might select them
+unscheduled filings has the paper's sign and a similar size (\stat{NewsCoef} against
+\stat{PaperNewsCoef} selections per minute out of \stat{PaperTargets}), but our
+standard error is \stat{NewsSeRatio} times the paper's, so we cannot distinguish it
+from zero. That is what we would expect: only events that fall on one of our
+\stat{SampleDays} days with a target that might select them
 enter the test, and 8-K acceptance times are a coarser news clock than news flashes.
 
 \exhibit{table_news.tex}
 
 \section{The 2024 update}
 
-We reran the same design on twelve days of 2024, one per month. The LASSO adds 0.290
-points over AR(3) (s.e.\ 0.171), against 0.208 (0.071) in 2005--2012
-(Table~\ref{tab:oos_fit-2024}). No difference between the two periods exceeds two
-standard errors, so we find no evidence that the effect has decayed, but with 60
-stock-days we also have little power to detect modest decay. The strategy still
-loses after costs (Table~\ref{tab:strategy_sharpe-2024}). The 2024 versions of
-Tables~V to~VII and Figures~5 to~7 are in the appendix; with twelve days they say
-little.
+We reran the same design on \stat{UpdateDays} days of 2024, one per month. The LASSO
+adds \stat{UpdateArGain} points over AR(3) (s.e.\ \stat{UpdateArGainSe}), against
+\stat{ArGain} (\stat{ArGainSe}) in 2005--2012 (Table~\ref{tab:oos_fit-2024}). The
+largest difference between the periods, in the LASSO's own fit or in its gain over
+AR(3), is \stat{UpdateMaxZ} standard errors, so we find no evidence that the effect
+has decayed, but with \stat{UpdateTargetDays} stock-days we also have little power
+to detect modest decay. The strategy still loses after costs
+(Table~\ref{tab:strategy_sharpe-2024}). The 2024 versions of Tables~V to~VII and
+Figures~5 to~7 are in the appendix; with \stat{UpdateDays} days they say little.
 
 \updateexhibit{table_oos_fit_update_window.tex}
 \updateexhibit{table_strategy_update_window.tex}
@@ -276,14 +300,14 @@ little.
 The pipeline is tested against the raw data rather than only against itself. The
 strongest check is an identity: because our trade filters keep a subset of the
 consolidated tape, a stock's TAQ volume cannot exceed its CRSP volume. On the
-reference day, 2005-01-03, the median ratio of our volume to CRSP's is 0.96, and
-2,154 of 2,155 stocks pass. The exception is ABV, an ADR whose TAQ volume is fifteen
-times its CRSP volume, most likely because the ticker matched the wrong one of two
-listed share lines. It is one stock out of about two thousand and cannot move our
-results, but it is a real mismatch. The tolerances for comparing our numbers with
-the paper's were committed before any result existed: within three of our own
-standard errors. Most of the numeric comparisons fail, and we report them as failing
-rather than loosening the tolerances.
+reference day, 2005-01-03, the median ratio of our volume to CRSP's is
+\stat{VolumeMedianRatio}, and \stat{VolumePass} of \stat{VolumeStocks} stocks pass.
+The worst is \stat{VolumeWorstSymbol}, whose TAQ volume is \stat{VolumeWorstRatio}
+times its CRSP volume, most likely because its ticker matched another security's
+TAQ line. So few stocks cannot move our results, but each failure is a real
+mismatch. The tolerances for comparing our numbers with the paper's were committed
+before any result existed: within \stat{ToleranceSe} of our own standard errors. We
+report the comparisons that fail as failing rather than loosening the tolerances.
 
 \section{Conclusion}
 
@@ -293,7 +317,8 @@ them does not survive our cost estimate, and the news result is too noisy in our
 sample to confirm or reject. The largest single gap, in the fit of a plain AR(3)
 benchmark, involves no LASSO at all, which points to differences in the panel itself
 (the universe, price definitions and trade filters the paper does not fully specify)
-as the first place to look. Running all 2,013 days with 250 targets, and the
+as the first place to look. Running all \stat{PaperDays} days with
+\stat{PaperTargets} targets, and the
 intraday quoted spread for costs, would show whether the remaining gap is sampling
 noise.
 

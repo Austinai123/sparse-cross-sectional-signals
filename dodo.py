@@ -527,6 +527,32 @@ REPORT_EXHIBITS = [
 ]
 
 
+def task_report_numbers():
+    """Every statistic quoted in the report's prose, as LaTeX macros.
+
+    Reads replication_estimates.csv, which every exhibit merges its headline
+    numbers into, so it is not one task's target; task_dep runs the exhibits
+    first, and file_dep notices when their numbers change.
+    """
+    return {
+        "actions": ["python ./src/report_numbers.py"],
+        "targets": [OUTPUT_DIR / "report_numbers.tex"],
+        "file_dep": [
+            "./src/report_numbers.py",
+            "./src/paper_values.py",
+            "./src/settings.py",
+            OUTPUT_DIR / "replication_estimates.csv",
+            DATA_DIR / "universe.parquet",
+        ],
+        "task_dep": [
+            "oos_fit", "strategy_exhibits", "trade_frequency_exhibits",
+            "predictor_characteristics_exhibits", "selection_figures",
+            "table_news", "panel_exhibits",
+        ],
+        "clean": True,
+    }
+
+
 def task_report():
     """Compile the replication report, reports/report.tex, to PDF.
 
@@ -542,7 +568,8 @@ def task_report():
             "latexmk -c -cd ./reports/report.tex",
         ],
         "targets": ["./reports/report.pdf"],
-        "file_dep": ["./reports/report.tex", *exhibits],
+        "file_dep": ["./reports/report.tex", OUTPUT_DIR / "report_numbers.tex",
+                     *exhibits],
         "clean": True,
     }
 
