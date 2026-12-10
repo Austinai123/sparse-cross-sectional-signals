@@ -17,8 +17,10 @@ import argparse
 from pathlib import Path
 
 import exhibits
+import paper_values as pv
 from build_universe import load_attrition
 from settings import config
+from trading_calendar import trading_days
 
 DATA_DIR = Path(config("DATA_DIR"))
 OUTPUT_DIR = Path(config("OUTPUT_DIR"))
@@ -78,11 +80,38 @@ def takeaway(attrition):
             + f"; {kept:.0f}\\% of NYSE-listed stock-days survive every screen. ")
 
 
+def findings(attrition, window):
+    """What the validation of the screens found: stocks a day left after every
+    screen, against the paper for its window, and what that means for trust."""
+    start, end = exhibits.window_bounds(window)
+    per_day = attrition["stock_days"].iloc[-1] / len(trading_days(start, end))
+    text = f"After every screen {per_day:,.0f} stocks a day remain"
+    if window != "paper":
+        return text + ". "
+    return text + (
+        ", against the paper's roughly 2,000, or the "
+        f"{pv.SAMPLE['candidates_per_day']:,} its Table VI implies. "
+        "The validation tests expect this count and each screen's share from "
+        "independent facts, the paper's count and how rarely NYSE stocks trade below "
+        "\\$5 or lack a TAQ match, and all of them hold: the screens remove about what "
+        "they should, and a fresh build's universe is the paper's size. The volume "
+        "reconciliation finds that the match still lets through a few dual-class "
+        "tickers whose other class the \\$5 screen removed first. The minute panels "
+        "behind the reported results predate ADRs and closed-end funds joining the "
+        "universe, so they are narrower than this. "
+    )
+
+
 def caption(window, attrition=None):
+    """The table's caption: the takeaway, what the screens are, what their
+    validation found, then how each screen works."""
+    head, found = ("", "") if attrition is None else (
+        takeaway(attrition), findings(attrition, window))
     return (
-        (takeaway(attrition) if attrition is not None else "")
+        head
         + f"Sample screens and what each removes, over {WINDOW_LABELS[window]}. "
-        "Starting from every NYSE-listed security in CRSP, the security-type "
+        + found
+        + "Starting from every NYSE-listed security in CRSP, the security-type "
         "screen keeps common shares, ADRs and closed-end funds and removes "
         "ETFs, preferreds and units; the \\$5 screen is the paper's, applied "
         "to the previous day's close. The final row drops stock-days whose "

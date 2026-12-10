@@ -472,6 +472,32 @@ def add_validation(n, data_dir):
     n.number("VolumeWorstRatio", ratio[worst], 0)
 
 
+# Written by src/validation_exhibits.py alongside the validation table and figure.
+VALIDATION_SUMMARY = "validation_summary.csv"
+VALIDATION_SUMMARY_NAMES = (
+    "ValidationChecks", "ValidationPassed", "CoverageMinSharePct",
+    "AllDaysMedianPaper", "AllDaysMedianUpdate", "AllDaysStockDaysPaper",
+    "AllDaysAbovePaper", "AllDaysAboveRoundingPaper", "FarAboveCount",
+    "FarAboveSymbols", "FarAboveTargetSentence", "KnownCollisions",
+)
+
+
+def add_validation_summary(n, output_dir):
+    """What the validation exhibit found: the checks passed, the volume
+    reconciliation over every sampled day and the ticker collisions."""
+    path = Path(output_dir) / VALIDATION_SUMMARY
+    if not path.exists():
+        for name in VALIDATION_SUMMARY_NAMES:
+            n.lack(name, f"{path} missing; run `doit validation_exhibits`")
+        return
+    values = dict(pd.read_csv(path, dtype=str).itertuples(index=False))
+    for name in VALIDATION_SUMMARY_NAMES:
+        if name in values:
+            n.add(name, values[name])
+        else:
+            n.lack(name, f"not in {path.name}")
+
+
 def add_screen(n, job=LASSO_JOB):
     """The target screen the reported LASSO run used (cluster job)."""
     text = Path(job).read_text() if Path(job).exists() else ""
@@ -538,6 +564,7 @@ def build_numbers(data_dir=DATA_DIR, output_dir=OUTPUT_DIR):
     add_news_raw(n, data_dir)
     add_extension(n, output_dir)
     add_validation(n, data_dir)
+    add_validation_summary(n, output_dir)
     add_screen(n)
     add_edgar_check(n, data_dir)
     add_tests(n)

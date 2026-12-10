@@ -149,8 +149,14 @@ year.
 stocks trade in most of the session throughout: \stat{PanelStocksMin} to
 \stat{PanelStocksMax} stocks a day on average depending on the year, trading in
 \stat{MinutesTradedMin}\% to \stat{MinutesTradedMax}\% of the session's minutes.
-Coverage of the one-minute panel over the paper's sample, by sampled
-day.}{fig:coverage}
+Coverage of the one-minute panel over the paper's sample, by sampled day. The
+validation check is for unexplained breaks: a failed pull or a misfiring screen
+would show as one sampled day falling far below its neighbours. None does. The
+smallest of all sampled days holds \stat{CoverageMinSharePct}\% of the median day's
+stocks, against the validation test's floor of one half. The thinning comes from the
+\$\stat{MinPrice} screen removing more stocks in the crash, and the rise in minutes
+traded from trading becoming more continuous. Both are economic, not failures, so
+every sampled day is fully covered.}{fig:coverage}
 
 \section{Design, and where it departs from the paper}
 
@@ -413,17 +419,57 @@ persistence, but not all of it.
 \section{Validation}
 \label{sec:validation}
 
-The pipeline is tested against the raw data rather than only against itself. The
-strongest check is an identity: because our trade filters keep a subset of the
-consolidated tape, a stock's TAQ volume cannot exceed its CRSP volume. On the
-reference day, 2005-01-03, the median ratio of our volume to CRSP's is
-\stat{VolumeMedianRatio}, and \stat{VolumePass} of \stat{VolumeStocks} stocks pass.
-The worst is \stat{VolumeWorstSymbol}, whose TAQ volume is \stat{VolumeWorstRatio}
-times its CRSP volume, most likely because its ticker matched another security's
-TAQ line. So few stocks cannot move our results, but each failure is a real
-mismatch. The 8-K acceptance times are checked the same way: for a random sample of
+The pipeline checks the data against things we know independently, not only the
+code against inputs we made up. Table~\ref{tab:validation} lists every check, the
+tolerance its test enforces and what it found. The tests run in the pipeline and
+stop it on a failure, and \stat{ValidationPassed} of \stat{ValidationChecks} pass.
+Their tolerances were written down before the results were seen, with two
+exceptions we state. The band for the universe's size comes from the paper's count
+of about two thousand stocks, but our own count was already known when we wrote it.
+And \stat{KnownCollisions}, an AmBev ADR whose TAQ trades belong to a different
+AmBev security, was named as a known collision after the volume identity caught it.
+
+That identity is the strongest check: because our trade filters keep a subset of
+the consolidated tape, a stock's TAQ volume cannot exceed its CRSP volume. On the
+reference day the median ratio of our volume to CRSP's is \stat{VolumeMedianRatio},
+and \stat{VolumePass} of \stat{VolumeStocks} stocks are at or below CRSP's.
+Figure~\ref{fig:volume_reconciliation} extends the comparison from that day to the
+\stat{AllDaysStockDaysPaper} stock-days of the sampled 2005--2012 days, and to 2024.
+In 2005--2012 the median stock-day's TAQ volume is \stat{AllDaysMedianPaper} of
+CRSP's, the shortfall being the auction and irregular trades we remove on purpose.
+In 2024 it is \stat{AllDaysMedianUpdate}, consistent with auctions taking a larger
+share of trading. Only \stat{AllDaysAbovePaper} of the 2005--2012 stock-days exceed
+CRSP's volume, \stat{AllDaysAboveRoundingPaper} of them by less than a round lot of
+one hundred shares, a difference in rounding or odd-lot reporting rather than
+double counting.
+
+The same comparison found a real flaw: \stat{FarAboveCount} stock-days have more
+than twice CRSP's volume, \stat{FarAboveSymbols}. Each is a company with two share
+classes under one CRSP ticker. On those days the more liquid class had closed below
+\$\stat{MinPrice}, so the price screen removed it before the screen for shared
+tickers ran, and the remaining class then looked unique and was matched to the
+liquid class's TAQ trades. \stat{FarAboveTargetSentence} The fix is to look for
+shared tickers before the price screen, which means rebuilding the universe and
+the panels.
+
+The 8-K acceptance times are checked the same way: for a random sample of
 \stat{EdgarChecked} filings, the time EDGAR's API reports matches the acceptance
-time in the filing's own header in \stat{EdgarExact} cases.
+time in the filing's own header in \stat{EdgarExact} cases. Finally,
+Table~\ref{tab:universe_attrition} and Figure~\ref{fig:coverage} show that each
+screen removes about what independent facts predict and that coverage has no
+unexplained break.
+
+\exhibit{table_validation.tex}
+\figureexhibit{figure_volume_reconciliation.png}{Our filtered TAQ volume against
+CRSP's daily volume, stock by stock, on every sampled day. Top: the median stock
+each day, with the interquartile range. Bottom: the distribution over each window's
+stock-days. TAQ volume sits just below CRSP's in 2005--2012, as it must when our
+filters remove only auction and irregular trades, and further below in 2024. The
+lowest 2005--2012 days fall on index rebalancing dates, likely because their
+closing auctions are unusually large. Almost nothing lies above CRSP's volume, the
+dashed line, and the few stock-days far above it are the ticker collisions described
+in the text, so the panel's trades belong to the stocks CRSP says they
+do.}{fig:volume_reconciliation}
 
 The tolerances for comparing our numbers with the paper's were committed
 before any result existed: within \stat{ToleranceSe} of our own standard errors. We
@@ -497,8 +543,11 @@ panel-construction details.
 \item \emph{Scale on ordinary machines.} The TAQ and CRSP pulls over eight years
 exhausted memory on our laptops and had to be split by window and filtered before
 loading. Linking tickers to stocks produced duplicate stock-days until the link was
-deduplicated, and the volume check still flags \stat{VolumeWorstSymbol}, an ADR whose
-ticker most likely matches another security's TAQ line.
+deduplicated. The volume check still flags \stat{KnownCollisions}, an ADR whose TAQ
+trades belong to a different AmBev security, and, over every sampled day,
+\stat{FarAboveCount} stock-days of dual-class companies whose share classes were
+matched to each other's trades (Section~\ref{sec:validation}). Fixing the screen order
+that lets them through means rebuilding the universe and the panels.
 \item \emph{Time.} The minute panels behind our results were built before the
 universe was widened to ADRs and closed-end funds, and the reported LASSO run used a
 same-day target screen the pipeline has since dropped. Rebuilding the panels and
@@ -551,7 +600,8 @@ variation, not a trend. The cross-validated penalty, monthly mean.}{fig:penalty-
 \figureexhibit{figure_coverage_update_window.png}{\textbf{2024 update window.}
 Stocks trade in more of the session than in any year of 2005--2012: \stat{UpdateMinutesTraded}\%
 of its minutes on average, against at most \stat{MinutesTradedMax}\% then. Coverage
-of the one-minute panel.}{fig:coverage-2024}
+of the one-minute panel. As in the paper's sample, no sampled day falls far below
+the others, so every 2024 day is fully covered.}{fig:coverage-2024}
 \figureexhibit{figure_news_event_time_update_window.png}{\textbf{2024 update window.}
 Too few 8-K events fall on the sampled 2024 days to show a pattern (see the 2024
 Table~VII above). Raw mean selections per minute around 8-K

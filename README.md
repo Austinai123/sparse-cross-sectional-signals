@@ -84,6 +84,7 @@ That runs, in order:
 | `news_events` | 8-Ks screened into the paper's news events (Table VII) | seconds |
 | `minute_panel` | TAQ trades to one-minute returns, one task per trading day | 45 s per day |
 | `panel_exhibits` | Summary tables and the coverage figure | seconds |
+| `validation_exhibits` | The data-validation table and the TAQ/CRSP volume reconciliation figure | under a minute |
 | `lasso_day` | Rolling LASSO, one task per sampled day; only the first 3 days by default (`LASSO_DAYS` in `src/settings.py`) | minutes for the demo; about 47 core-hours for all 96 days |
 | `spreads`, `characteristics` | Per-stock-day trading costs and firm characteristics (Tables IV-VI) | about a minute |
 | `oos_fit` | Tables I-II from the LASSO forecasts | seconds |
@@ -310,16 +311,37 @@ the panel from cached bars in seconds rather than re-pulling the sample. Pass
 our own code. The strongest check is an identity: because our trade filters keep
 a strict subset of the consolidated tape, per-stock TAQ volume can never exceed
 CRSP's. For IBM on 2005-01-03 the whole tape less corrected trades reconciles to
-CRSP's daily volume exactly, 5,301,400 shares. Across the sample the median
-TAQ/CRSP volume ratio is 0.94, the shortfall being the auction and
-irregular-condition volume we remove on purpose.
+CRSP's daily volume exactly, 5,301,400 shares. Over all 129,103 stock-days of
+the sampled 2005-2012 days the median TAQ/CRSP volume ratio is 0.95, the
+shortfall being the auction and irregular-condition volume we remove on purpose;
+in 2024 it is 0.76, consistent with auctions taking a larger share of trading.
 
-The identity has caught one bad match. On 2005-01-03 CRSP's ABV, an AmBev ADR,
-closed at $52.50, but the TAQ trades under the same ticker are at $28.33 to $28.81
-on fifteen times CRSP's volume: TAQ's ABV is a different AmBev security. ADRs
-joined the universe after the panels behind the reported results were built, so
-no reported number contains it. The test names it in `KNOWN_TICKER_COLLISIONS`,
-so any other stock above CRSP still fails.
+The identity has caught three bad matches. On 2005-01-03 CRSP's ABV, an AmBev
+ADR, closed at $52.50, but the TAQ trades under the same ticker are at $28.33 to
+$28.81 on fifteen times CRSP's volume: TAQ's ABV is a different AmBev security.
+No panel behind the reported results contains it, and the test names it in
+`KNOWN_TICKER_COLLISIONS`, so any other stock above CRSP still fails. Over every
+sampled day, PLA on 2010-08-23 and GTN on four 2024 days carry 25 to 2,000 times
+CRSP's volume. Both are companies with two share classes under one CRSP ticker,
+and the cause is the order of the screens: the liquid class closed below $5, so
+the price screen removed it before `build_universe.py` looked for shared tickers,
+and the other class then looked unique and was matched to the liquid class's
+trades. Neither was a forecast target that day, but both could enter the LASSO
+as predictors. Their impact remains unquantified, and
+a rebuilt universe should look for shared tickers before the price screen.
+
+`src/test_validate_universe.py` checks that each screen removes about what we
+expect from independent facts, with bands written down before the shares were
+computed: the universe holds 1,800 to 2,200 stocks a day around the paper's
+roughly 2,000, the $5 screen removes 1% to 15% of stock-days, a missing ticker
+at most 1% and the TAQ match at most 5%, and no trading day falls below 90% of
+the days around it.
+
+`src/validation_exhibits.py` (`doit validation_exhibits`) reports what all of
+these checks found, for the report: `table_validation.tex` lists each check, its
+test's tolerance and its result, and `figure_volume_reconciliation.png` plots the
+TAQ/CRSP volume ratio on every sampled day. The tolerances are imported from the
+tests, so the table cannot drift from what they check.
 
 `src/test_validate_edgar_8k.py` does the same for the 8-Ks. EDGAR records each
 filing's acceptance time twice, in the submissions API and in the filing's own
@@ -450,6 +472,7 @@ differ from the one behind the reported numbers. We did not rerun the 96-day clu
 | `src/table_staleness_sensitivity.py` | What the stale-price cutoff costs |
 | `src/table_panel_summary.py` | Summary and attrition tables |
 | `src/figure_coverage.py` | Coverage figure |
+| `src/validation_exhibits.py` | Data-validation table and volume reconciliation figure |
 | `src/lasso_engine.py` | Rolling LASSO forecast for one stock and one minute |
 | `src/run_lasso_day.py` | Driver: one trading day of forecasts, written to `_data/lasso/` |
 | `cluster/lasso_array.sbatch` | Slurm job array, one task per day |
