@@ -155,6 +155,25 @@ def task_news_events():
     }
 
 
+def task_table_news():
+    """Table VII: the LASSO's selection rate around 8-K news.
+
+    Reads whatever LASSO output exists (the demo days by default), so it
+    always reruns; it takes seconds.
+    """
+    return {
+        "actions": ["python ./src/table_news.py"],
+        "file_dep": [
+            "./src/settings.py",
+            "./src/paper_values.py",
+            "./src/table_news.py",
+            DATA_DIR / "news_events.parquet",
+        ],
+        "uptodate": [False],
+        "verbosity": 2,
+    }
+
+
 def task_minute_panel():
     """Build the one-minute return panel, one task per trading day.
 
@@ -218,6 +237,172 @@ def task_panel_exhibits():
         "actions": ["python ./src/figure_coverage.py"],
         "targets": [OUTPUT_DIR / "figure_coverage.png"],
         "file_dep": ["./src/figure_coverage.py", *coverage_files],
+        "clean": True,
+    }
+
+
+def task_factors():
+    """Pull the daily risk factors, riskless rate and S&P 500 return (Table IV)."""
+    return {
+        "actions": ["python ./src/pull_factors.py"],
+        "targets": [DATA_DIR / "factors" / "factors_daily.parquet"],
+        "file_dep": ["./src/pull_factors.py"],
+        "clean": True,
+    }
+
+
+def task_spreads():
+    """Estimate the per-stock-day bid-ask spread used as the trading cost.
+
+    NOT the paper's TAQ quoted spread, which needs a quote pull we do not
+    have; see the docstring of src/build_spreads.py for what is used instead.
+    """
+    panel_files = [
+        DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in PANEL_DATES
+    ]
+    return {
+        "actions": ["python ./src/build_spreads.py"],
+        "targets": [DATA_DIR / "spreads" / "spreads_daily.parquet"],
+        "file_dep": ["./src/build_spreads.py", *panel_files],
+        "clean": True,
+    }
+
+
+def task_characteristics():
+    """Per-stock-day firm characteristics and median splits (Tables V and VI)."""
+    panel_files = [
+        DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in PANEL_DATES
+    ]
+    return {
+        "actions": ["python ./src/build_characteristics.py"],
+        "targets": [DATA_DIR / "characteristics" / "characteristics_daily.parquet"],
+        "file_dep": [
+            "./src/build_characteristics.py",
+            DATA_DIR / "universe.parquet",
+            DATA_DIR / "spreads" / "spreads_daily.parquet",
+            *panel_files,
+        ],
+        "clean": True,
+    }
+
+
+def task_trade_frequency_exhibits():
+    """Table V: how often the forecast-implied strategies trade."""
+    return {
+        "actions": ["python ./src/table_trade_frequency.py"],
+        "targets": [OUTPUT_DIR / "table_trade_frequency.tex"],
+        "file_dep": [
+            "./src/table_trade_frequency.py",
+            "./src/table_strategy.py",
+            "./src/build_characteristics.py",
+            "./src/benchmarks.py",
+            "./src/exhibits.py",
+            "./src/paper_values.py",
+            DATA_DIR / "characteristics" / "characteristics_daily.parquet",
+            DATA_DIR / "spreads" / "spreads_daily.parquet",
+        ],
+        "clean": True,
+    }
+
+
+def task_predictor_characteristics_exhibits():
+    """Table VI: what the LASSO's selected predictors look like.
+
+    The per-day inputs are named from `_lasso_dates()` rather than globbed, as
+    in `task_oos_fit`. The difference matters: an expected path that does not
+    exist yet is a target of `task_lasso_day`, so doit builds the LASSO output
+    first and rebuilds this table when a day changes. A glob of existing files
+    would be empty before the first LASSO run and would silently leave this
+    task with nothing to depend on.
+
+    The scope is `settings.LASSO_DAYS`, so with the default `demo` these are
+    three days while `_data/lasso` may hold many more. `main` globs every file
+    it finds, so doit's view of the inputs is narrower than the exhibit's: edit
+    a day outside the demo and the table is not rebuilt. `task_oos_fit` has the
+    same mismatch, so this is consistent rather than correct -- fixing it means
+    deciding project-wide whether the exhibits should read only LASSO_DAYS.
+    """
+    dates = _lasso_dates()
+    selected_files = [DATA_DIR / "lasso" / f"selected_{d:%Y%m%d}.parquet" for d in dates]
+    forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in dates]
+    panel_files = [DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet" for d in dates]
+    return {
+        "actions": ["python ./src/table_predictor_characteristics.py"],
+        "targets": [OUTPUT_DIR / "table_predictor_characteristics.tex"],
+        "file_dep": [
+            "./src/table_predictor_characteristics.py",
+            "./src/build_characteristics.py",
+            "./src/exhibits.py",
+            "./src/paper_values.py",
+            DATA_DIR / "characteristics" / "characteristics_daily.parquet",
+            # The exhibit reads these directly: the selections are the
+            # dependent variable, the forecasts define which stocks were
+            # targets, and the panel's columns are the candidate predictors.
+            *selected_files,
+            *forecast_files,
+            *panel_files,
+        ],
+        "clean": True,
+    }
+
+
+def task_selection_figures():
+    """Figures 5-7: the LASSO's penalty, predictor duration and sparsity.
+
+    The per-day inputs are named from `_lasso_dates()` rather than globbed, as
+    in `task_oos_fit` and `task_predictor_characteristics_exhibits`. An
+    expected path that does not exist yet is a target of `task_lasso_day`, so
+    doit builds the LASSO output first; a glob of existing files is empty
+    before the first LASSO run and leaves this task with nothing to depend on.
+
+    Scope is `settings.LASSO_DAYS`, so with the default `demo` these are three
+    days while `_data/lasso` may hold more, and `main` globs every file it
+    finds. The same mismatch as the other two exhibits; consistent rather than
+    correct.
+
+    Only the paper-window figures are targets. The `*_update_window` files
+    exist only when the data covers days after 2012, which a pure replication
+    run does not, and naming them would make the task fail in that case.
+    """
+    dates = _lasso_dates()
+    forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in dates]
+    selected_files = [DATA_DIR / "lasso" / f"selected_{d:%Y%m%d}.parquet" for d in dates]
+    return {
+        "actions": ["python ./src/figures_selection.py"],
+        "targets": [
+            OUTPUT_DIR / "figure_penalty.png",
+            OUTPUT_DIR / "figure_duration.png",
+            OUTPUT_DIR / "figure_n_predictors.png",
+        ],
+        "file_dep": [
+            "./src/figures_selection.py",
+            "./src/exhibits.py",
+            "./src/paper_values.py",
+            # Read directly: the forecasts carry alpha and n_selected for
+            # Figures 5 and 7, the selections give the runs behind Figure 6.
+            *forecast_files,
+            *selected_files,
+        ],
+        "clean": True,
+    }
+
+
+def task_strategy_exhibits():
+    """Table IV: forecast-implied strategy performance net of trading costs."""
+    return {
+        "actions": ["python ./src/table_strategy.py"],
+        "targets": [
+            OUTPUT_DIR / "table_strategy.tex",
+            OUTPUT_DIR / "strategy_daily_returns.csv",
+        ],
+        "file_dep": [
+            "./src/table_strategy.py",
+            "./src/benchmarks.py",
+            "./src/exhibits.py",
+            "./src/paper_values.py",
+            DATA_DIR / "factors" / "factors_daily.parquet",
+            DATA_DIR / "spreads" / "spreads_daily.parquet",
+        ],
         "clean": True,
     }
 

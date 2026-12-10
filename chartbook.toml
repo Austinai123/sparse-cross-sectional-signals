@@ -42,6 +42,32 @@ pull_method = "Derived from the universe build"
 tags = ["Validation", "Filters"]
 path = "./_data/universe_attrition.parquet"
 
+[dataframes.factors_daily]
+name = "Daily risk factors and index return"
+description = """Daily Fama-French (1993) three factors, the Carhart (1997) momentum factor, the riskless rate and the S&P 500 total return, used for the Sharpe ratios and abnormal returns of Table IV. Ken French publishes in percent per day; everything here is converted once to decimals, because a percent/decimal mix-up would move an annualized alpha by a factor of 100."""
+sources = ["Kenneth R. French Data Library", "CRSP Daily Stock Market Indices (WRDS)"]
+providers = ["Dartmouth/Tuck", "CRSP"]
+access_types = ["Public", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "HTTP via pandas-datareader; SQL via the wrds Python package"
+tags = ["Factors", "Fama-French", "Carhart", "Table IV"]
+date_col = "date"
+path = "./_data/factors/factors_daily.parquet"
+
+[dataframes.spreads_daily]
+name = "Per-stock-day bid-ask spreads"
+description = """The round-trip trading cost used by the forecast-implied strategies, in decimals. NOT the paper's TAQ quoted spread: we pull the trades tape only, so there are no quotes and no high/low. These are Roll (1984) effective spreads estimated from the minute return panel and then lagged by one sampled session, so the trading rule never sees the day it is screening. The date column is the session the spread applies to; estimated_from is the session it was measured on. The lag is one sampled day, not one calendar day: the panel holds one trading day per month, so the spread used on a day was measured about a month earlier and is stale as well as estimated. Rows where the Roll covariance was non-negative fall back to a flat assumed spread and are labelled roll_fallback."""
+sources = ["NYSE TAQ (WRDS)"]
+providers = ["NYSE", "WRDS"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from the minute return panel"
+tags = ["Trading costs", "Spreads", "Roll 1984", "Table IV", "Table V"]
+date_col = "date"
+path = "./_data/spreads/spreads_daily.parquet"
+
 [dataframes.panel_coverage]
 name = "Minute panel coverage"
 description = """One row per stock-day recording how much of the trading session the stock actually traded in, how many minutes were carried forward, how many returns survived the staleness rule, and the mean and standard deviation of its one-minute returns. The summary table and coverage figure are built from this rather than from the full return panel."""

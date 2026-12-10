@@ -56,8 +56,11 @@ That runs, in order:
 | `pull:edgar_8k` | permno-to-CIK link, then every 8-K's acceptance time from SEC EDGAR | 1 hour the first time, seconds after |
 | `universe` | Applies the paper's sample screens, day by day | 1 min |
 | `news_events` | 8-Ks screened into the paper's news events (Table VII) | seconds |
+| `table_news` | Table VII: selection rate around news, from the LASSO output | seconds |
 | `minute_panel` | TAQ trades to one-minute returns, one task per trading day | 45 s per day |
 | `panel_exhibits` | Summary tables and the coverage figure | seconds |
+| `lasso_day` | Rolling LASSO, one task per sampled day; only the first 3 days by default (`LASSO_DAYS` in `src/settings.py`) | minutes for the demo; about 47 core-hours for all 96 days |
+| `oos_fit` | Tables I-II from the LASSO forecasts | seconds |
 | `run_pytest` | Unit tests and data validation | seconds |
 
 `PANEL_FREQUENCY = "monthly"` in `src/settings.py` builds one randomly chosen
@@ -204,6 +207,28 @@ explanation for selections rising before h = 0, while an 8-K often lags the
 company's own press release, so with 8-Ks a rise before h = 0 can appear for
 scheduled news too.
 
+`src/table_news.py` then counts, for each event, how many of the day's targets
+the LASSO uses the event stock to forecast in each minute from h = -30 to 30,
+scaled to selections out of 250 forecasts so coefficients read in the paper's
+units, and regresses that on event-time buckets (h = 0 omitted) with event fixed
+effects, so each event (one filing about one stock: a filing attached to two
+share classes is two events) is compared with its own h = 0. Without them the
+unbalanced windows (events near the open lose negative h, near the close
+positive h) let an event's time of day masquerade as a change in event time.
+Standard errors are clustered by year as in the paper, and by day as a
+robustness check, since 8 year clusters are too few to trust. Forecasts the
+LASSO could not make (NaN, about 3% of rows) leave the denominator. The count at h is for the LASSO's forecasts *of*
+minute t + h, matching how `run_lasso_day.py` labels its output, so at h = 0 only
+the event stock's returns from before the filing minute can be selected. Minutes
+with forecasts but no selection are zeros; minutes with no forecasts (before
+10:04, after the close) are left out. The script prints how many events survive
+onto the LASSO days before it regresses, and repeats Table VII on the `narrow`
+and `on_cycle` subsets. Expect wide confidence intervals: the 96 sampled days
+hold about 1,260 events (950 unscheduled), roughly a twentieth of the paper's
+sample, and we forecast fewer targets, so our standard errors should be several
+times the paper's. That is why `TOLERANCES.md` tests Table VII only for the
+paper's qualitative claim.
+
 ## Caching
 
 Minute bars are kept in `_data/taq_bars/` as they are pulled, about 4 MB a day
@@ -230,6 +255,111 @@ at least 99%. On the first full pull all 100 agreed.
 These tests skip, rather than fail, when the pulled data is absent, which is how
 they behave in CI where there are no WRDS credentials.
 
+## The LASSO stage
+
+`src/lasso_engine.py` forecasts one stock's return in minute t+1 from a LASSO fitted on
+the previous 30 minutes, with 3 lags of every stock as predictors, in-window
+standardization and a 10-fold cross-validated penalty (sklearn `LassoCV`). It also
+stores the one-standard-error penalty forecast, the intercept and the coefficients.
+`src/run_lasso_day.py` runs it for one trading day (356 forecasts per target stock, 10:04
+to 15:59) and writes `forecasts_YYYYMMDD.parquet` and `selected_YYYYMMDD.parquet` to
+`_data/lasso/`. The choices the paper leaves open are in `docs_src/lasso_spec.md`.
+
+Ways to run it, from cheapest:
+
+- Trial (minutes): `python src/run_lasso_day.py 2005-04-20 --n-targets 2 --max-minutes 20`.
+  Trials write to `_data/lasso_trial/`, so they can never be mistaken for finished days.
+- The demo set: `doit lasso_day` covers the first 3 sampled days. `LASSO_DAYS = "all"` in
+  `src/settings.py` (a committed constant) covers all 96, about 47 core-hours.
+- Cluster: `sbatch cluster/lasso_array.sbatch` is a Slurm job array, one task per day,
+  each 30 to 60 minutes. Its inputs and outputs live under `$DATA_DIR`.
+
+**What produced the reported numbers.** Midway job 64482572 (tag `results-v1`, commit
+55cd9e2; Python 3.11.9, numpy 2.4.6, pandas 3.1.2, scikit-learn 1.9.1): 96 sampled days,
+5 target stocks per day, 356 forecasts each, with the screen `--min-target-returns 200`.
+The 192 output files (about 9 MB) were copied back to `_data/lasso/`. New runs default to
+the paper's design (every stock can be drawn); we did not have time to rerun the full
+sample.
+
+## Results and the gap with the paper
+
+`src/table_oos_fit.py` computes Tables I and II (`doit oos_fit`). Adjusted R-squared in
+percent, mean over stock-days, standard error in brackets, over 480 stock-days:
+
+| | Paper | Ours |
+|---|---|---|
+| LASSO alone | 2.467 | 0.131 (0.052) |
+| AR(3) alone | 7.365 | 0.485 (0.089) |
+| LASSO adds to AR(3), points | 1.185 | 0.208 (0.071) |
+| Market alone | 0.311 | 0.201 (0.037) |
+| LASSO adds to Market, points | 2.469 | 0.090 (0.042) |
+
+The direction replicates and the size does not. The LASSO forecast is positively
+related to realized returns (mean correlation 0.009 over 480 stock-days, 53% positive)
+and adds about 2.9 standard errors of fit over an AR(3) benchmark, but our magnitudes
+are 5 to 20 times below the paper's, and even the AR(3) benchmark, which involves no
+LASSO, is 15 times lower. Our standard errors imply a per-stock-day standard deviation of
+about 1.1 points; the paper's imply about 19, so its averages come from far heavier tails.
+
+The tolerances were committed before any result existed (`docs_src/TOLERANCES.md`: within
+three of our own standard errors), so the numeric tests in `src/test_replication.py`
+fail. We report that as a finding and did not loosen anything. With the estimates file
+present, 15 tests fail and 4 pass (the LASSO fit is positive, AR(3) fits better than the
+LASSO alone, the LASSO adds fit over AR(3), and the market benchmark alone is within
+tolerance); the rest are skipped as not replicated. The estimates file is not
+committed, so CI stays green; to see the failures run `doit oos_fit` on all 96 days of
+forecasts and then `pytest src/test_replication.py`.
+
+Two explanations we ruled out with diagnostics: our target screen (at least 200 returns that
+day) keeps 84% of all stocks, so it cannot account for the gap; and treating quiet minutes
+as zero returns instead of missing changes the AR(3) fit only from 0.38 to 0.35 percent
+(480 sampled stock-days; the paper's 7.365). Still untested: the universe (the paper's
+ADRs and closed-end funds), its price definition, and its trade filters, none of which it
+specifies. The screen itself uses same-day information, which the paper's design avoids,
+so we state it as a departure.
+
+## Update: 2024
+
+To check whether the result persists in recent data, we reran the same design on 12 sampled
+days of 2024 (one per month, drawn with the project's seed: 2024-01-05, 02-13, 03-22, 04-19,
+05-13, 06-26, 07-26, 08-22, 09-09, 10-25, 11-22 and 12-31), with 5 target stocks a day, the
+same screens and the same common-stock universe file as the main run (Midway job 64811391,
+run from `main` at commit d3ffa36, with `--min-target-returns 200`). That is 60 stock-days
+against 480 for 2005-2012, so only large changes are detectable.
+
+The LASSO's adjusted R-squared is 0.32% (s.e. 0.13) against 0.13% (0.05) in 2005-2012, and
+it adds 0.29 points over an AR(3) benchmark (s.e. 0.17) against 0.21 (0.07). No difference
+between the periods exceeds two standard errors, so we find no evidence of decay, but also
+no power to detect modest decay. The size gap with the paper (1.185 points over AR(3))
+remains. Stocks drawn on the same day share market moves, so the true uncertainty is larger
+than these stock-day standard errors.
+
+To reproduce: build the 12 days with `python src/run_minute_panel.py YYYY-MM-DD`, run
+`DATA_DIR=<folder> sbatch --array=0-11 cluster/lasso_array.sbatch` on a cluster with that
+folder holding `minute_panel/`, then `python src/table_oos_fit.py --data-dir <folder>
+--output-dir <out>`.
+
+## Universe used for the reported results
+
+The panels behind the numbers above were built before PR #7 widened the universe, so they
+hold common stock only (1,478 stocks on 2005-04-20; 1,249 to 1,275 on the 2024 days). The
+screen described under "Universe breadth" above, with ADRs and closed-end funds, is what
+a fresh `doit` on `main` now builds (about 1,962 stocks a day), so a rebuilt panel will
+differ from the one behind the reported numbers. We did not rerun the 96-day cluster stage.
+
+## Departures from the paper
+
+| Choice | Paper | Ours |
+|---|---|---|
+| Sample | every trading day 2005-2012 (2,013 days) | 96 randomly drawn days, one per month |
+| Targets | 250 stocks a day | 5 stocks a day, with the 200-returns screen in the reported run |
+| Universe | about 2,000 NYSE stocks | common stock only in the reported run |
+| LASSO software | R `cv.glmnet` | sklearn `LassoCV` |
+| Missing returns | not stated | predictors set to 0; target minutes dropped; at least 15 usable minutes |
+| Market benchmark | iShares ETF return | equal-weighted mean of the panel |
+| Not replicated | | AR(h*), industry, size and value benchmarks, Table I a-bar and b-bar |
+| News (Table VII) | Dow Jones news flashes | SEC EDGAR 8-K acceptance times |
+
 ## Code layout
 
 | File | Purpose |
@@ -244,6 +374,13 @@ they behave in CI where there are no WRDS credentials.
 | `src/table_staleness_sensitivity.py` | What the stale-price cutoff costs |
 | `src/table_panel_summary.py` | Summary and attrition tables |
 | `src/figure_coverage.py` | Coverage figure |
+| `src/lasso_engine.py` | Rolling LASSO forecast for one stock and one minute |
+| `src/run_lasso_day.py` | Driver: one trading day of forecasts, written to `_data/lasso/` |
+| `cluster/lasso_array.sbatch` | Slurm job array, one task per day |
+| `src/table_oos_fit.py` | Tables I-II: fit of the LASSO against rolling OLS benchmarks |
+| `src/paper_values.py` | The paper's published numbers, transcribed (data only) |
+| `src/test_replication.py` | Our estimates against the paper; tolerances in `docs_src/TOLERANCES.md` |
+| `src/pull_edgar_8k.py` | 8-K timestamps from SEC EDGAR (Table VII) |
 | `src/test_*.py` | Unit tests and data validation |
 
 Data cleaning (`pull_*`, `build_*`) is kept separate from analysis
@@ -266,8 +403,7 @@ Data cleaning (`pull_*`, `build_*`) is kept separate from analysis
 
  - I'm using the `doit` Python module as a task runner. It works like `make` and
    the associated `Makefile`s. To rerun the code, install `doit`
-   (https://pydoit.org/) and execute the command `doit` from the `src`
-   directory. Note that doit is very flexible and can be used to run code
+   (https://pydoit.org/) and execute the command `doit` from the repository root. Note that doit is very flexible and can be used to run code
    commands from the command prompt, thus making it suitable for projects that
    use scripts written in multiple different programming languages.
 
