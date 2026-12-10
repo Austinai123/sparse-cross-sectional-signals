@@ -38,7 +38,14 @@ from trading_calendar import session_minute_grid
 MIN_MEDIAN_VOLUME_RATIO = 0.85
 MAX_MEDIAN_VOLUME_RATIO = 1.00
 MIN_SHARE_WITHIN_15PCT = 0.85
+WITHIN_15PCT = (0.85, 1.15)
 MIN_SHARE_FOUND_IN_TAQ = 0.95
+# The identity's only slack: our volume may exceed CRSP's by rounding alone.
+MAX_VOLUME_RATIO = 1.001
+# The first bar's open against CRSP's official open, in dollars.
+OPEN_PRICE_TOLERANCE = 0.01
+# A sampled day holding under half the median day's stocks is a failed pull.
+MIN_SHARE_OF_MEDIAN_STOCKS = 0.5
 
 # A full NYSE session is 390 minutes; a scheduled early close is 210. Two days
 # in the paper's sample are neither, and both are real: on 2005-06-01 the NYSE
@@ -114,7 +121,7 @@ def test_taq_volume_never_exceeds_crsp(reference_day_bars, reference_day_univers
     """
     _, both = _volume_comparison(reference_day_bars, reference_day_universe)
     assert len(both) > 100, "too few stocks to validate against"
-    offenders = both[(both["ratio"] > 1.001)
+    offenders = both[(both["ratio"] > MAX_VOLUME_RATIO)
                      & ~both["symbol"].isin(KNOWN_TICKER_COLLISIONS)]
     assert offenders.empty, (
         f"{len(offenders)} stocks have more TAQ volume than CRSP, "
@@ -137,7 +144,7 @@ def test_median_volume_ratio_is_in_the_expected_band(
 def test_most_stocks_reconcile_individually(reference_day_bars, reference_day_universe):
     """A good median can hide a badly matched tail, so check the spread too."""
     _, both = _volume_comparison(reference_day_bars, reference_day_universe)
-    share = both["ratio"].between(0.85, 1.15).mean()
+    share = both["ratio"].between(*WITHIN_15PCT).mean()
     assert share >= MIN_SHARE_WITHIN_15PCT, (
         f"only {share:.1%} of stocks within 15% of CRSP volume"
     )
@@ -167,7 +174,7 @@ def test_opening_price_matches_crsp(reference_day_bars, reference_day_crsp):
     crsp_open = reference_day_crsp.loc[
         reference_day_crsp["ticker"] == "IBM", "dlyopen"
     ].iloc[0]
-    assert taq_open == pytest.approx(crsp_open, abs=0.01)
+    assert taq_open == pytest.approx(crsp_open, abs=OPEN_PRICE_TOLERANCE)
 
 
 # --------------------------------------------------------------------------
@@ -213,9 +220,10 @@ def test_coverage_has_no_unexplained_break():
         pytest.skip("too few panel days to judge a break in coverage")
     coverage = load_coverage(dates)
     per_day = coverage.groupby("date").size()
-    assert (per_day > 0.5 * per_day.median()).all(), (
+    floor = MIN_SHARE_OF_MEDIAN_STOCKS * per_day.median()
+    assert (per_day > floor).all(), (
         "a trading day has less than half the usual number of stocks: "
-        f"{per_day[per_day <= 0.5 * per_day.median()].to_dict()}"
+        f"{per_day[per_day <= floor].to_dict()}"
     )
 
 

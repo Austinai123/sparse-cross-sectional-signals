@@ -539,6 +539,11 @@ EXTENSION_NUMBERS = [
     "influence_robustness/concentration_benchmark.csv",
     "influence_robustness/run_lengths.csv",
 ]
+# The data-validation exhibits: one version covering both windows.
+VALIDATION_EXHIBITS = [
+    "table_validation.tex",
+    "figure_volume_reconciliation.png",
+]
 
 
 def task_report_numbers():
@@ -562,11 +567,12 @@ def task_report_numbers():
             OUTPUT_DIR / "replication_estimates.csv",
             DATA_DIR / "universe.parquet",
             *(OUTPUT_DIR / name for name in EXTENSION_NUMBERS),
+            OUTPUT_DIR / "validation_summary.csv",
         ],
         "task_dep": [
             "oos_fit", "strategy_exhibits", "trade_frequency_exhibits",
             "predictor_characteristics_exhibits", "selection_figures",
-            "table_news", "panel_exhibits",
+            "table_news", "panel_exhibits", "validation_exhibits",
         ],
         "clean": True,
     }
@@ -582,6 +588,7 @@ def task_report():
     exhibits += [OUTPUT_DIR / windowed(name, "update") for name in REPORT_EXHIBITS
                  if name != "table_staleness_sensitivity.tex"]
     exhibits += [OUTPUT_DIR / name for name in EXTENSION_EXHIBITS]
+    exhibits += [OUTPUT_DIR / name for name in VALIDATION_EXHIBITS]
     return {
         "actions": [
             "latexmk -xelatex -halt-on-error -interaction=nonstopmode -cd ./reports/report.tex",
@@ -921,5 +928,37 @@ def task_influence_table():
             OUTPUT_DIR / "influence_characteristics" / "regression_summary.csv",
             OUTPUT_DIR / "influence_robustness" / "regression_summary.csv",
         ],
+        "clean": True,
+    }
+
+
+def task_validation_exhibits():
+    """The data-validation table and the TAQ-CRSP volume reconciliation figure.
+
+    The reference day's TAQ bars are cached by the staleness task, not declared
+    as any task's target, so that task is a task_dep rather than a file_dep.
+    The validation tests are file_deps because the table prints their tolerances.
+    """
+    coverage_files = [
+        DATA_DIR / "minute_panel" / f"coverage_{d:%Y%m%d}.parquet"
+        for dates in PANEL_DATES_BY_WINDOW.values() for d in dates
+    ]
+    return {
+        "actions": ["python ./src/validation_exhibits.py"],
+        "targets": [OUTPUT_DIR / name for name in VALIDATION_EXHIBITS]
+                   + [OUTPUT_DIR / "validation_summary.csv"],
+        "file_dep": [
+            "./src/validation_exhibits.py",
+            "./src/test_validate_panel.py",
+            "./src/test_validate_universe.py",
+            "./src/test_validate_edgar_8k.py",
+            DATA_DIR / "universe.parquet",
+            DATA_DIR / "universe_attrition.parquet",
+            DATA_DIR / "edgar_timestamp_check.parquet",
+            DATA_DIR / windowed("crsp_daily.parquet", "paper"),
+            DATA_DIR / windowed("crsp_daily.parquet", "update"),
+            *coverage_files,
+        ],
+        "task_dep": ["panel_exhibits:staleness_sensitivity"],
         "clean": True,
     }
