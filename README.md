@@ -23,7 +23,9 @@ remains positive after controlling for firm characteristics.
 
 See [extension methodology and results](docs_src/predictive_influence.md)
 for definitions, reproduction commands, regression results and limitations, and
-the Extension section of [the report](reports/report.pdf) for the write-up.
+the Extension section of the report for the write-up. The report is
+`reports/report.pdf`, which `doit` compiles; PDFs are not committed, so build it
+first (see [Running it](#running-it)).
 
 ## Requirements
 
@@ -48,8 +50,17 @@ Then create the WRDS password file once, interactively:
 python -c "import wrds; wrds.Connection(wrds_username='YOUR_USERNAME')"
 ```
 
-Enter your password and answer `y` when it offers to create `.pgpass`. The rest
-of the pipeline runs unattended after this.
+Enter your password and answer `y` when it offers to create `.pgpass`.
+
+Last, trust the project in ChartBook, once per machine. A plain `doit` builds the
+documentation site, and ChartBook only runs the full build of a cloned project
+you have trusted:
+
+```bash
+chartbook trust
+```
+
+The rest of the pipeline runs unattended after this.
 
 Note that `START_DATE`, `END_DATE` and `PANEL_FREQUENCY` are committed constants
 in `src/settings.py`, deliberately *not* read from `.env`, so that two people
@@ -335,7 +346,7 @@ about 1.1 points; the paper's imply about 19, so its averages come from far heav
 The tolerances were committed before any result existed (`docs_src/TOLERANCES.md`: within
 three of our own standard errors), so the numeric tests in `src/test_replication.py`
 fail. We report that as a finding and did not loosen anything. For how many pass, fail
-and are skipped, see the Validation section of [the report](reports/report.pdf): it is
+and are skipped, see the Validation section of the report, `reports/report.pdf`: it is
 the one place the counts are kept, because `src/report_numbers.py` reruns the tests on
 every build. `doit run_pytest` runs them after the unit tests and validation and
 prints one line per failing comparison, but does not stop the pipeline on them: a
