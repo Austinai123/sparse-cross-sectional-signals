@@ -361,6 +361,76 @@ pull_method = "Derived from LASSO selections and stock characteristics"
 tags = ["Extension", "Predictive influence"]
 path = "./_output/influence_characteristics/monthly_coefficients.csv"
 
+[dataframes.influence_run_lengths]
+name = "Predictor run lengths"
+description = """How long a predictor stays selected for the same target, in consecutive minutes: the number of runs, their mean and maximum length, and the effective length (runs weighted by their own length). The effective length sets the block sizes in *Influence concentration against sampling noise*."""
+docs = """Written by `src/influence_robustness.py` (doit task `influence_robustness`) from *Daily predictive influence*, the minute return panels, the LASSO selections and the daily stock characteristics."""
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+provider_links = ["https://www.nyse.com/market-data/historical", "https://www.crsp.org/"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections, the minute panel and stock characteristics"
+tags = ["Extension", "Predictive influence", "Robustness"]
+path = "./_output/influence_robustness/run_lengths.csv"
+
+[dataframes.influence_concentration_benchmark]
+name = "Influence concentration against sampling noise"
+description = """The observed share of each day's influence held by the top tenth of predictors, averaged over days, next to the share sampling noise alone would produce if every predictor had the same selection rate. One row per block length: the noise model treats selections within a block of minutes as perfectly dependent, which makes the benchmark more conservative as blocks lengthen."""
+docs = """Written by `src/influence_robustness.py` (doit task `influence_robustness`) from *Daily predictive influence*, the minute return panels, the LASSO selections and the daily stock characteristics."""
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+provider_links = ["https://www.nyse.com/market-data/historical", "https://www.crsp.org/"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections, the minute panel and stock characteristics"
+tags = ["Extension", "Predictive influence", "Robustness"]
+path = "./_output/influence_robustness/concentration_benchmark.csv"
+
+[dataframes.influence_concentration_by_day]
+name = "Daily influence concentration against sampling noise"
+description = """The same comparison as *Influence concentration against sampling noise*, one row per sampled day and block length."""
+docs = """Written by `src/influence_robustness.py` (doit task `influence_robustness`) from *Daily predictive influence*, the minute return panels, the LASSO selections and the daily stock characteristics."""
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+provider_links = ["https://www.nyse.com/market-data/historical", "https://www.crsp.org/"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections, the minute panel and stock characteristics"
+tags = ["Extension", "Predictive influence", "Robustness"]
+path = "./_output/influence_robustness/concentration_by_day.csv"
+
+[dataframes.influence_robust_regression_summary]
+name = "Influence regressions with a return-coverage control"
+description = """The characteristics regressions of *Influence regression summary* with one more control: the within-day rank of how many minute returns the stock has, so that a stock is not counted as influential merely because it trades more often and is available as a predictor in more minutes. Models with and without the spread, for current influence and for next month's influence given this month's."""
+docs = """Written by `src/influence_robustness.py` (doit task `influence_robustness`) from *Daily predictive influence*, the minute return panels, the LASSO selections and the daily stock characteristics."""
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+provider_links = ["https://www.nyse.com/market-data/historical", "https://www.crsp.org/"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections, the minute panel and stock characteristics"
+tags = ["Extension", "Predictive influence", "Robustness"]
+path = "./_output/influence_robustness/regression_summary.csv"
+
+[dataframes.influence_robust_regression_monthly]
+name = "Monthly influence coefficients with a return-coverage control"
+description = """One cross-sectional regression per sampled month behind *Influence regressions with a return-coverage control*."""
+docs = """Written by `src/influence_robustness.py` (doit task `influence_robustness`) from *Daily predictive influence*, the minute return panels, the LASSO selections and the daily stock characteristics."""
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+provider_links = ["https://www.nyse.com/market-data/historical", "https://www.crsp.org/"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections, the minute panel and stock characteristics"
+tags = ["Extension", "Predictive influence", "Robustness"]
+path = "./_output/influence_robustness/monthly_coefficients.csv"
+
 [charts]
 
 [charts.coverage]

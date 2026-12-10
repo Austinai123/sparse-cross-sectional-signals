@@ -499,6 +499,8 @@ notebook_tasks = {
             "selection_figures",
             "table_news",
             "influence_persistence",
+            "influence_characteristics",
+            "influence_robustness",
         ],
         "targets": [OUTPUT_DIR / "figure_news_event_time.png",
                     OUTPUT_DIR / "figure_news_event_time.html"],
@@ -648,8 +650,11 @@ def task_build_chartbook_site():
         ],  # Use docs as build destination
         "targets": sphinx_targets,
         "file_dep": file_dep,
+        # The site frames every chart registered in chartbook.toml; the coverage
+        # figure is the one chart no notebook dependency already builds.
         "task_dep": [
             "run_notebooks",
+            "panel_exhibits",
         ],
         "clean": True,
     }
@@ -801,11 +806,27 @@ def task_oos_fit():
     }
 
 
-def task_predictive_influence():
-    """Build daily predictor influence from the configured LASSO days."""
+def _influence_dates():
+    """Paper-window days the influence extension covers.
+
+    Every sampled 2005-2012 day whose LASSO output and minute panel are on
+    disk, plus the demo days `lasso_day` builds. The reported LASSO output
+    came from the cluster (all 96 days) while LASSO_DAYS stays "demo" so a
+    clean clone is cheap; following LASSO_DAYS alone would rebuild the
+    extension on 3 days and silently overwrite the 96-day results.
+    """
     from build_predictive_influence import input_paths
 
-    dates = _lasso_dates()
+    on_disk = [d for d in PANEL_DATES_BY_WINDOW["paper"]
+               if all(p.exists() for p in input_paths(DATA_DIR, d))]
+    return sorted(set(_lasso_dates_by_window()["paper"]) | set(on_disk))
+
+
+def task_predictive_influence():
+    """Build daily predictor influence from every paper-window LASSO day available."""
+    from build_predictive_influence import input_paths
+
+    dates = _influence_dates()
     date_args = " ".join(f"{day:%Y-%m-%d}" for day in dates)
     inputs = [path for day in dates for path in input_paths(DATA_DIR, day)]
 

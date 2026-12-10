@@ -334,3 +334,18 @@ def test_the_report_depends_on_every_exhibit_it_inputs():
 
     deps = {Path(d).name for d in _dodo().task_report()["file_dep"]}
     assert inputs and inputs <= deps, sorted(inputs - deps)
+
+
+def test_influence_covers_every_paper_day_on_disk_not_just_the_demo():
+    """LASSO_DAYS = "demo" keeps a clean clone cheap, but the reported LASSO
+    output covers every sampled day; the extension must follow what is on
+    disk, or a doit rerun would rebuild it on 3 days."""
+    from build_predictive_influence import input_paths
+
+    dodo = _dodo()
+    dates = set(dodo._influence_dates())
+    assert set(dodo._lasso_dates_by_window()["paper"]) <= dates
+    on_disk = {d for d in dodo.PANEL_DATES_BY_WINDOW["paper"]
+               if all(p.exists() for p in input_paths(dodo.DATA_DIR, d))}
+    assert on_disk <= dates
+    assert all(d.year <= 2012 for d in dates)

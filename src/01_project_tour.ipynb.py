@@ -36,7 +36,7 @@
 # | 3 | Rolling LASSO forecasts and selected predictors | `run_lasso_day.py` | `lasso_day` |
 # | 4 | Tables I-VI and the selection figures | `table_*.py`, `figures_selection.py` | `oos_fit`, `strategy_exhibits`, ... |
 # | 5 | 8-K news events and Table VII | `pull_edgar_8k.py`, `build_news_events.py`, `table_news.py` | `pull:edgar_8k`, `news_events`, `table_news` |
-# | 6 | Extension: 2024 update window, predictive influence | `exhibits.py`, `influence_persistence.py` | `*:update`, `influence_persistence` |
+# | 6 | 2024 update window; extension: predictive influence | `exhibits.py`, `influence_persistence.py`, `influence_characteristics.py`, `influence_robustness.py` | `*:update`, `influence_persistence`, `influence_characteristics`, `influence_robustness` |
 #
 # **A note on scale.** The paper runs 250 target stocks on every trading day
 # from 2005 to 2012: 2,013 days x 250 targets x 356 forecasts, about 179
@@ -311,6 +311,42 @@ pd.read_csv(OUTPUT_DIR / "influence_persistence" / "summary.csv")
 
 # %%
 Image(filename=str(OUTPUT_DIR / "influence_persistence" / "persistence.png"))
+
+# %% [markdown]
+# `influence_characteristics.py` asks what explains influence. Each sampled
+# month, it regresses the cross-section of influence ranks on within-day ranks
+# of market capitalization, volume, volatility and spread (model `current`),
+# and asks whether this month's influence predicts next month's, with and
+# without those characteristics (`next_adjusted`, `next_unadjusted`). The
+# coefficients are averaged across months, with standard errors from their
+# month-to-month variation.
+
+# %%
+characteristics = pd.read_csv(OUTPUT_DIR / "influence_characteristics" / "regression_summary.csv")
+characteristics[characteristics["term"] != "intercept"].round(3)
+
+# %% [markdown]
+# `influence_robustness.py` runs two checks. First, how concentrated would
+# influence look from sampling noise alone, if every predictor had the same
+# selection rate? Selections within a block of minutes are treated as
+# dependent, and the block lengths include the effective run length of a
+# predictor.
+
+# %%
+pd.read_csv(OUTPUT_DIR / "influence_robustness" / "run_lengths.csv").round(2)
+
+# %%
+pd.read_csv(OUTPUT_DIR / "influence_robustness" / "concentration_benchmark.csv").round(3)
+
+# %% [markdown]
+# Second, a stock that trades in more minutes is available as a predictor more
+# often. The regressions are rerun with the rank of its return coverage as a
+# control; the influence and coverage terms are shown here, the full table is
+# on the *Influence regressions with a return-coverage control* page.
+
+# %%
+robust = pd.read_csv(OUTPUT_DIR / "influence_robustness" / "regression_summary.csv")
+robust[robust["term"].isin(["influence_rank", "return_coverage_rank"])].round(3)
 
 # %% [markdown]
 # ## Where to go from here
