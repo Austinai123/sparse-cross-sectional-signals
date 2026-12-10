@@ -33,6 +33,14 @@ def correlation(a, b):
     return float(a @ b / denom) if denom > 0 else np.nan
 
 
+def top_decile_share(values):
+    """Share of total influence belonging to the top 10% of stocks."""
+    values = np.asarray(values, dtype=float)
+    k = int(np.ceil(len(values) * .1))
+    total = values.sum()
+    return np.sort(values)[-k:].sum() / total if total > 0 else np.nan
+
+
 def analyze(panel, identity, n_shuffle=199, seed=42):
     if n_shuffle < 1:
         raise ValueError("at least one shuffle required")
@@ -59,14 +67,10 @@ def analyze(panel, identity, n_shuffle=199, seed=42):
         values = group.set_index(identity).influence.sort_index()
         days[date] = values.rank(method="average", pct=True)
 
-        n_top = int(np.ceil(len(values) * .1))
-        total = values.sum()
-
         concentration.append({
             "date": date,
             "n_stocks": len(values),
-            "top_decile_share": values.nlargest(n_top).sum() / total
-            if total > 0 else np.nan,
+            "top_decile_share": top_decile_share(values),
         })
 
     dates = list(days)
