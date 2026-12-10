@@ -1,0 +1,296 @@
+# ---
+# jupyter:
+#   jupytext:
+#     text_representation:
+#       extension: .py
+#       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.18.1
+#   kernelspec:
+#     display_name: Python 3
+#     language: python
+#     name: python3
+# ---
+
+# %% [markdown]
+# # A Tour of the Sparse Signals Replication
+#
+# This notebook walks through the data and the analysis behind our replication
+# of Chinco, Clark-Joseph and Ye (2019), *Sparse Signals in the Cross-Section
+# of Returns*. The paper hands the LASSO the entire cross-section of lagged
+# one-minute NYSE returns and asks it to forecast each stock's next-minute
+# return, with no prior about which stocks should matter. It finds that the
+# LASSO improves both forecast fit and trading performance by picking
+# predictors that are **unexpected, short-lived and sparse**, and that those
+# predictors tend to be stocks with fresh news.
+#
+# Everything shown here is read from files the pipeline (`doit`) has already
+# built; the notebook computes nothing that matters. Each section names the
+# module that does the real work, so you can go from a number here to the code
+# that produced it.
+#
+# | Step | What it produces | Module | doit task |
+# |---|---|---|---|
+# | 1 | Sample universe: eligible NYSE stock-days | `build_universe.py` | `universe` |
+# | 2 | One-minute return panel for each sampled day | `build_minute_panel.py` | `minute_panel` |
+# | 3 | Rolling LASSO forecasts and selected predictors | `run_lasso_day.py` | `lasso_day` |
+# | 4 | Tables I-VI and the selection figures | `table_*.py`, `figures_selection.py` | `oos_fit`, `strategy_exhibits`, ... |
+# | 5 | 8-K news events and Table VII | `pull_edgar_8k.py`, `build_news_events.py`, `table_news.py` | `pull:edgar_8k`, `news_events`, `table_news` |
+# | 6 | Extension: 2024 update window, predictive influence | `exhibits.py`, `influence_persistence.py` | `*:update`, `influence_persistence` |
+#
+# **A note on scale.** The paper runs 250 target stocks on every trading day
+# from 2005 to 2012, about 31,000 core-hours of LASSO fits. We keep the method
+# exactly (every NYSE stock as a candidate predictor, a 30-minute window,
+# 3 lags, 10-fold cross-validation, 356 forecasts a day) and shrink the sample:
+# one random trading day per month (96 days) and 5 targets per day. Averages
+# should come out similar; standard errors are much wider.
+
+# %%
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import pandas as pd
+from IPython.display import Image
+
+import paper_values as pv
+import test_replication as rep
+from build_news_events import load_news_events
+from build_universe import load_attrition, load_universe
+from pull_edgar_8k import load_edgar_8k, load_timestamp_check
+from settings import PAPER_END_DATE, PAPER_START_DATE, config
+
+DATA_DIR = Path(config("DATA_DIR"))
+OUTPUT_DIR = Path(config("OUTPUT_DIR"))
+PAPER = (pd.Timestamp(PAPER_START_DATE), pd.Timestamp(PAPER_END_DATE))
+
+# %% [markdown]
+# ## 1. The sample universe
+#
+# The paper uses every NYSE-listed stock priced at $5 or more at the previous
+# close. `build_universe.py` applies those screens day by day to the CRSP daily
+# file and matches each stock to its TAQ symbol. The result is one row per
+# eligible stock-day.
+
+# %%
+universe = load_universe()
+paper_universe = universe[universe["date"].between(*PAPER)]
+paper_universe.head()
+
+# %% [markdown]
+# How many stocks pass the screens on a typical day, year by year? The paper
+# reports about 2,000 a day; we get about 1,960 in 2005-2012. The dip in 2009
+# is the $5 screen biting during the financial crisis.
+
+# %%
+per_day = paper_universe.groupby("date")["permno"].size()
+per_day.groupby(per_day.index.year).mean().round(0).rename("stocks per day").to_frame()
+
+# %% [markdown]
+# Each screen removes some stock-days. `universe_attrition` records how many,
+# in the order the screens are applied, so a reader can see what each one did.
+
+# %%
+load_attrition()
+
+# %% [markdown]
+# ## 2. The minute panel and the LASSO
+#
+# For each sampled day, `build_minute_panel.py` turns TAQ trades into
+# one-minute returns for every stock in the universe: a grid of 390 minutes by
+# about 1,400 stocks. `run_lasso_day.py` then picks 5 target stocks at random
+# and, every minute from 10:04 to 15:59, fits a LASSO of each target's return on
+# the previous 3 minutes of returns for *every* stock in the panel, about 4,000
+# candidate predictors fitted on only 30 observations. The LASSO is what makes
+# that possible: it sets almost every coefficient to exactly zero.
+#
+# Here is the output for one sampled day. `forecasts` has one row per target
+# and minute; `selected` has one row per predictor the LASSO kept.
+
+# %%
+lasso_dir = DATA_DIR / "lasso"
+one_day = sorted(lasso_dir.glob("forecasts_2*.parquet"))[0].stem.split("_")[1]
+forecasts = pd.read_parquet(lasso_dir / f"forecasts_{one_day}.parquet")
+selected = pd.read_parquet(lasso_dir / f"selected_{one_day}.parquet")
+forecasts.head()
+
+# %%
+selected.head()
+
+# %% [markdown]
+# Sparsity in one line: out of thousands of candidates, how many predictors
+# does each forecast use? (A forecast that could not be made, because the
+# target had too few usable minutes, is left out.)
+
+# %%
+forecasts.loc[forecasts["forecast"].notna(), "n_selected"].describe().round(2)
+
+# %% [markdown]
+# `figures_selection.py` turns the full run into the paper's three selection
+# figures. The penalty the LASSO chooses by cross-validation:
+
+# %%
+Image(filename=str(OUTPUT_DIR / "figure_penalty.png"))
+
+# %% [markdown]
+# How long a predictor stays selected, in consecutive minutes. Most last only
+# a few minutes: the "short-lived" in the paper's title.
+
+# %%
+Image(filename=str(OUTPUT_DIR / "figure_duration.png"))
+
+# %% [markdown]
+# And how many predictors each forecast uses: a handful, out of thousands.
+
+# %%
+Image(filename=str(OUTPUT_DIR / "figure_n_predictors.png"))
+
+# %% [markdown]
+# ## 3. The replication scorecard
+#
+# Every exhibit writes its estimates to one shared file,
+# `_output/replication_estimates.csv`, keyed by table, row and column. The
+# tolerances were fixed before any LASSO result existed (`docs_src/TOLERANCES.md`):
+# a numeric cell passes if it is within 3 of our standard errors of the paper's
+# value. The cell list below is the one `test_replication.py` itself checks,
+# so this table and the test suite can never disagree.
+
+# %%
+estimates = pd.read_csv(OUTPUT_DIR / "replication_estimates.csv")
+indexed = estimates.set_index(["table", "row", "column"])
+
+rows = []
+for table, row, column, paper in rep._numeric_cells():
+    if (table, row, column) not in indexed.index:
+        continue
+    ours, se = indexed.loc[(table, row, column), ["estimate", "se"]]
+    rows.append({"table": table, "row": row, "column": column, "paper": paper,
+                 "ours": ours, "se": se,
+                 "within 3 SE": abs(ours - paper) <= rep.K_SE * se})
+scorecard = pd.DataFrame(rows)
+scorecard.round(4)
+
+# %%
+scorecard.groupby("table")["within 3 SE"].agg(cells="size", passing="sum")
+
+# %% [markdown]
+# Where we disagree with the paper, it is mostly in the trading results: after
+# trading costs our forecast-implied strategies lose money, and they trade
+# about four times as often as the paper's. Our spreads are Roll (1984)
+# estimates from trades rather than the paper's TAQ quotes, and are measured a
+# sampled month earlier, so trading costs are the least comparable part.
+
+# %% [markdown]
+# ## 4. What gets selected around news (Table VII)
+#
+# The paper's last result is that the LASSO selects a stock more often in the
+# minutes *before* unscheduled news about it. The paper times news with Dow
+# Jones news flashes, which we do not have; we use 8-K filings, which the SEC
+# timestamps to the second.
+#
+# `pull_edgar_8k.py` pulls every 8-K for the sample's stocks from EDGAR. EDGAR
+# records each filing's acceptance time twice, in its API and in the filing's
+# own header, and a random sample of 100 filings is checked against each other:
+
+# %%
+check = load_timestamp_check()
+check["diff_hours"].value_counts().rename("filings").to_frame()
+
+# %% [markdown]
+# Companies increasingly file outside trading hours, which is why in-session
+# news is plentiful for the paper's period and scarce for a recent year:
+
+# %%
+filings = load_edgar_8k()
+clock = filings["accepted_et"].dt.strftime("%H:%M")
+in_session = (clock >= "10:04") & (clock <= "15:59")
+in_session.groupby(filings["filing_date"].dt.year).mean().rename("share 10:04-15:59").to_frame().round(3)
+
+# %% [markdown]
+# `build_news_events.py` applies the paper's Section 5.1 screens, in the
+# paper's order: revenue-related items, novelty (no other such 8-K for the
+# stock in the previous 5 days, at any hour), the stock is in the universe that
+# day, and the filing lands between 10:04 and 15:59. Item 2.02 (results of
+# operations) counts as scheduled news; 1.01, 1.02, 2.01, 2.05, 2.06, 7.01 and
+# 8.01 as unscheduled.
+
+# %%
+pd.read_parquet(DATA_DIR / "news_event_attrition.parquet")
+
+# %%
+events = load_news_events()
+paper_events = events[events["date"].between(*PAPER)]
+paper_events.groupby([paper_events["date"].dt.year, "kind"]).size().unstack()
+
+# %% [markdown]
+# `table_news.py` then counts, for each event on a LASSO day, how many of the
+# day's targets use the event stock as a predictor in each minute from 30
+# before to 30 after the filing, scaled to "out of 250 forecasts" so the
+# numbers read in the paper's units. The raw event-time averages:
+
+# %%
+panel = pd.read_parquet(DATA_DIR / "news_selection_panel.parquet")
+by_h = panel.groupby(["kind", "h"])["y"].mean().unstack("kind")
+
+fig, ax = plt.subplots(figsize=(8, 4))
+for kind in by_h.columns:
+    ax.plot(by_h.index, by_h[kind], marker=".", label=kind.capitalize())
+ax.axvline(0, color="grey", linewidth=0.8, linestyle="--")
+ax.set_xlabel("Minutes relative to the 8-K filing (h)")
+ax.set_ylabel("Selections per minute, out of 250 forecasts")
+ax.set_title("How often the LASSO selects a stock around its 8-K news")
+ax.legend()
+fig.tight_layout()
+fig.savefig(OUTPUT_DIR / "figure_news_event_time.png", dpi=150)
+plt.show()
+
+# %% [markdown]
+# Raw averages mix events from different times of day, so the regression in
+# `table_news.py` compares each event only with its own minute of the filing
+# (event fixed effects). Its key coefficient, the change in the ten minutes
+# before the news, next to the paper's:
+
+# %%
+pre10 = estimates[(estimates["table"] == "VII") & estimates["row"].str.endswith("pre10")]
+pre10 = pre10.assign(paper=pre10["row"].map({
+    "unscheduled_pre10": pv.TABLE_VII_UNSCHEDULED_FINE["-10<=h<0"][0],
+    "scheduled_pre10": pv.TABLE_VII_SCHEDULED_FINE["-10<=h<0"][0],
+}))
+pre10[["row", "estimate", "se", "paper"]].round(3)
+
+# %% [markdown]
+# Two cautions for reading this. Our 96 days hold about 1,260 events, roughly a
+# twentieth of the paper's sample, with 5 targets a day instead of 250, so our
+# standard errors are several times the paper's. And an 8-K often follows the
+# company's own press release, so a rise before the filing can appear for
+# scheduled news too, unlike a journalist's news flash.
+
+# %% [markdown]
+# ## 5. Extension
+#
+# Two extensions build on the replication. First, every exhibit can be rerun
+# on a 2024 update window (`--window update`), kept strictly apart from the
+# paper's 2005-2012 sample: separate output files, and estimate keys suffixed
+# `_update_window`, so a 2024 number can never be scored against the paper.
+
+# %%
+estimates[estimates["row"].str.endswith("_update_window")].head(10)
+
+# %% [markdown]
+# Second, `influence_persistence.py` asks whether the same stocks keep turning
+# up as predictors from one sampled month to the next, against a shuffled
+# benchmark in which they could not.
+
+# %%
+pd.read_csv(OUTPUT_DIR / "influence_persistence" / "summary.csv")
+
+# %%
+Image(filename=str(OUTPUT_DIR / "influence_persistence" / "persistence.png"))
+
+# %% [markdown]
+# ## Where to go from here
+#
+# Every dataframe and chart above is registered in `chartbook.toml`, with its
+# sources, so each one has its own page on this site tracing it back to the raw
+# WRDS and EDGAR pulls. The README covers how to rebuild everything with
+# `doit`, and `docs_src/TOLERANCES.md` records the replication rules this
+# scorecard applies.

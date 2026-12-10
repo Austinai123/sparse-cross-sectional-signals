@@ -80,6 +80,36 @@ its code is unchanged. To build everything except it, name the tasks:
 `doit config pull:crsp_daily universe minute_panel panel_exhibits run_pytest`. CI never
 runs doit, only pytest, so it never touches WRDS or the SEC.
 
+## The ChartBook site
+
+The project's documentation site is built by the pipeline from `chartbook.toml`,
+which registers every dataframe and chart with its sources and, in its `docs`
+field, the module and doit task that build it and what it is built from. So a
+reader can follow any table back through the exhibits, the LASSO output and the
+minute panel to the raw WRDS and EDGAR pulls. The site also renders
+`src/01_project_tour.ipynb.py`, a tour of the cleaned data and the analysis.
+
+```bash
+doit run_notebooks          # executes the tour notebook (after the exhibits it reads)
+doit build_chartbook_site   # renders the site into docs/
+chartbook docs open         # look at it locally
+```
+
+The notebook reads the LASSO output and every exhibit's results, so build the
+site on a machine that has run the full pipeline. `chartbook run --check`
+validates the manifest without building anything.
+
+To publish it on GitHub Pages, push the built `docs/` folder to the `gh-pages`
+branch (`docs/` itself is gitignored, so the site never lands on `main`):
+
+```bash
+uv run --with ghp-import ghp-import -n -p -f docs
+```
+
+`-n` adds the `.nojekyll` file Sphinx's `_static/` folder needs, `-p` pushes and
+`-f` replaces the previous version. Once, in the repository's Settings → Pages,
+set the source to "Deploy from a branch", branch `gh-pages`, folder `/ (root)`.
+
 ## Data sources
 
 | Source | Table | Used for |

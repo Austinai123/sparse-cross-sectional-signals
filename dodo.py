@@ -467,7 +467,33 @@ def task_strategy_exhibits():
     }
 
 
-notebook_tasks = {}
+notebook_tasks = {
+    "01_project_tour.ipynb.py": {
+        "path": "./src/01_project_tour.ipynb.py",
+        "file_dep": [
+            "./src/settings.py",
+            "./src/paper_values.py",
+            "./src/test_replication.py",
+            DATA_DIR / "universe.parquet",
+            DATA_DIR / "edgar_8k.parquet",
+            DATA_DIR / "edgar_timestamp_check.parquet",
+            DATA_DIR / "news_events.parquet",
+            DATA_DIR / "news_event_attrition.parquet",
+        ],
+        # The tour reads what these tasks write (LASSO output, the shared
+        # replication_estimates.csv, the figures), so it runs after them.
+        "task_dep": [
+            "universe_attrition",
+            "lasso_day",
+            "oos_fit",
+            "strategy_exhibits",
+            "selection_figures",
+            "table_news",
+            "influence_persistence",
+        ],
+        "targets": [OUTPUT_DIR / "figure_news_event_time.png"],
+    },
+}
 
 
 # fmt: off
@@ -497,6 +523,7 @@ def task_run_notebooks():
                 OUTPUT_DIR / f"{notebook_name}.html",
                 *notebook_tasks[notebook]["targets"],
             ],
+            "task_dep": notebook_tasks[notebook].get("task_dep", []),
             "clean": True,
         }
 # fmt: on

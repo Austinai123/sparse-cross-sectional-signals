@@ -2,7 +2,7 @@
 name = "sparse cross sectional signals"
 description = "Replication and extension of Chinco, Clark-Joseph and Ye (2019), Sparse Signals in the Cross-Section of Returns"
 maintainer = "Jarin Sutton"
-contributors = ["Jarin Sutton"]
+contributors = ["Jarin Sutton", "Spyros Notis", "Michal Czaplinski", "Austin"]
 os_compatibility = ["Windows", "Linux", "macOS"]
 requires_chartbook = ">=0.4.0"
 
@@ -11,6 +11,10 @@ build = "doit"
 
 [notebooks]
 
+[notebooks.project_tour]
+description = "A tour of the cleaned data and the analysis: the sample universe, the minute panel and the LASSO, the replication scorecard against the paper, the 8-K news event study (Table VII) and the extension."
+path = "./_output/01_project_tour.ipynb"
+
 
 
 
@@ -18,6 +22,7 @@ build = "doit"
 [dataframes]
 
 [dataframes.universe]
+docs = """Built by `src/build_universe.py` (doit task `universe`) from the CRSP daily stock file and the CRSP-TAQ link, both pulled by `src/pull_crsp_daily.py` (`pull:crsp_daily_paper`, `pull:crsp_daily_update`). Each screen is applied day by day; what each removes is in *Sample screen attrition*. Downstream: the minute panel, the 8-K event sample and the stock characteristics all start from this file."""
 name = "Sample universe"
 description = """One row per eligible stock-day: the NYSE-listed common shares, ADRs and closed-end funds priced above $5 at the previous close that are matched to a TAQ symbol. This is the cross-section the LASSO draws its candidate predictors from."""
 sources = ["CRSP Daily Stock File (WRDS)", "CRSP-TAQ Link (WRDS)"]
@@ -31,6 +36,7 @@ date_col = "date"
 path = "./_data/universe.parquet"
 
 [dataframes.universe_attrition]
+docs = """Written by `src/build_universe.py` (doit task `universe_attrition`) alongside the universe, one block per sample window. Read it top to bottom: each row is the stock-days left after one more screen."""
 name = "Sample screen attrition"
 description = """How many stock-days each sample screen removes, in order. Shows how many stock-days the security-type screen, the paper's $5 screen and the TAQ match each remove."""
 sources = ["CRSP Daily Stock File (WRDS)"]
@@ -43,6 +49,7 @@ tags = ["Validation", "Filters"]
 path = "./_data/universe_attrition.parquet"
 
 [dataframes.factors_daily]
+docs = """Pulled by `src/pull_factors.py` (doit task `factors`): Fama-French and momentum factors from the Ken French data library, the S&P 500 return from CRSP. Used by `src/table_strategy.py` for Table IV's Sharpe ratios and alphas."""
 name = "Daily risk factors and index return"
 description = """Daily Fama-French (1993) three factors, the Carhart (1997) momentum factor, the riskless rate and the S&P 500 total return, used for the Sharpe ratios and abnormal returns of Table IV. Ken French publishes in percent per day; everything here is converted once to decimals, because a percent/decimal mix-up would move an annualized alpha by a factor of 100."""
 sources = ["Kenneth R. French Data Library", "CRSP Daily Stock Market Indices (WRDS)"]
@@ -56,6 +63,7 @@ date_col = "date"
 path = "./_data/factors/factors_daily.parquet"
 
 [dataframes.spreads_daily]
+docs = """Built by `src/build_spreads.py` (doit task `spreads`, one subtask per window) from the minute return panel. Read by `src/table_strategy.py` and `src/table_trade_frequency.py` (Tables IV and V) and by `src/build_characteristics.py`."""
 name = "Per-stock-day bid-ask spreads"
 description = """The round-trip trading cost used by the forecast-implied strategies, in decimals. NOT the paper's TAQ quoted spread: we pull the trades tape only, so there are no quotes and no high/low. These are Roll (1984) effective spreads estimated from the minute return panel and then lagged by one sampled session, so the trading rule never sees the day it is screening. The date column is the session the spread applies to; estimated_from is the session it was measured on. The lag is one sampled day, not one calendar day: the panel holds one trading day per month, so the spread used on a day was measured about a month earlier and is stale as well as estimated. Rows where the Roll covariance was non-negative fall back to a flat assumed spread and are labelled roll_fallback."""
 sources = ["NYSE TAQ (WRDS)"]
@@ -69,6 +77,7 @@ date_col = "date"
 path = "./_data/spreads/spreads_daily.parquet"
 
 [dataframes.panel_coverage]
+docs = """Written by `src/build_minute_panel.py` (doit task `minute_panel`) for each sampled day, next to that day's return panel. Feeds the panel summary table and the coverage chart."""
 name = "Minute panel coverage"
 description = """One row per stock-day recording how much of the trading session the stock actually traded in, how many minutes were carried forward, how many returns survived the staleness rule, and the mean and standard deviation of its one-minute returns. The summary table and coverage figure are built from this rather than from the full return panel."""
 sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
@@ -83,6 +92,7 @@ path = "./_data/minute_panel/coverage_20050103.parquet"
 
 
 [dataframes.predictive_influence]
+docs = """Built by `src/build_predictive_influence.py` (doit task `predictive_influence`) from the LASSO forecasts and selections and the minute panels. The input to the persistence analysis."""
 name = "Daily predictive influence"
 description = """One row per eligible candidate symbol with finite minute returns in the 2005-2012 sample, including never-selected stocks. Influence is the fraction of valid other-stock forecasts selecting the predictor, with multiple lags counted once."""
 sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
@@ -98,6 +108,7 @@ path = "./_data/predictive_influence.parquet"
 
 
 [dataframes.influence_persistence_summary]
+docs = """Written by `src/influence_persistence.py` (doit task `influence_persistence`) from *Daily predictive influence*."""
 name = "Influence persistence summary"
 description = "Influence persistence summary, derived from the historical predictive influence panel."
 sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
@@ -111,6 +122,7 @@ path = "./_output/influence_persistence/summary.csv"
 
 
 [dataframes.influence_month_pairs]
+docs = """Written by `src/influence_persistence.py` (doit task `influence_persistence`): one row per pair of consecutive sampled months."""
 name = "Monthly influence rank correlations"
 description = "Monthly influence rank correlations, derived from the historical predictive influence panel."
 sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
@@ -124,6 +136,7 @@ path = "./_output/influence_persistence/month_pairs.csv"
 
 
 [dataframes.influence_concentration]
+docs = """Written by `src/influence_persistence.py` (doit task `influence_persistence`): how concentrated influence is on each sampled day."""
 name = "Daily influence concentration"
 description = "Daily influence concentration, derived from the historical predictive influence panel."
 sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
@@ -137,6 +150,7 @@ path = "./_output/influence_persistence/concentration.csv"
 
 
 [dataframes.influence_shuffled]
+docs = """Written by `src/influence_persistence.py` (doit task `influence_persistence`): the same statistics with influence shuffled within each day, the benchmark the persistence is compared against."""
 name = "Shuffled influence benchmark"
 description = "Shuffled influence benchmark, derived from the historical predictive influence panel."
 sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
@@ -148,9 +162,157 @@ pull_method = "Derived from LASSO selections and CRSP security identifiers"
 tags = ["Extension", "Predictive influence"]
 path = "./_output/influence_persistence/shuffled.csv"
 
+[dataframes.minute_returns]
+name = "One-minute return panel"
+description = """One trading day's one-minute returns, one column per stock in that day's universe and one row per minute from 9:30 to the close. This is the full cross-section the LASSO draws its predictors from. One file per sampled day; the path below is the first."""
+docs = """Built by `src/build_minute_panel.py` (doit task `minute_panel`) from TAQ trades aggregated to minute bars in SQL by `src/pull_taq_minute_bars.py`, for the stocks in the sample universe. A minute with no trade carries the last price forward, up to the staleness limit in `settings.py`. Read by `src/run_lasso_day.py`."""
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "TAQ trades aggregated to minute bars in SQL, then differenced"
+tags = ["TAQ", "Minute returns", "LASSO input"]
+path = "./_data/minute_panel/returns_20050103.parquet"
+
+[dataframes.lasso_forecasts]
+name = "Rolling LASSO forecasts"
+description = """One row per target stock and minute: the LASSO's one-minute-ahead forecast, the realized return, the cross-validated penalty, how many predictors it kept, and the same at the one-standard-error penalty. A forecast that could not be made (too few usable minutes) is NaN. One file per sampled day."""
+docs = """Built by `src/run_lasso_day.py` (doit task `lasso_day`, one subtask per sampled day; on the cluster, `cluster/lasso_array.sbatch`) from the minute return panel, using the rolling LASSO in `src/lasso_engine.py`: a 30-minute window, 3 lags of every stock, 10-fold cross-validation. The `minute` column is the minute being forecast. Read by every exhibit: Tables I-II (`table_oos_fit.py`), IV-V, VI, VII (`table_news.py`) and the selection figures."""
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived: rolling LASSO estimated on the minute return panel"
+tags = ["LASSO", "Forecasts"]
+path = "./_data/lasso/forecasts_20050103.parquet"
+
+[dataframes.lasso_selected]
+name = "LASSO selected predictors"
+description = """One row per predictor the LASSO kept in a forecast: the target, the minute being forecast, the predictor stock, which of its 3 lags, and the coefficient. One file per sampled day."""
+docs = """Written by `src/run_lasso_day.py` (doit task `lasso_day`) next to *Rolling LASSO forecasts*. Read by Table VI (`table_predictor_characteristics.py`), Table VII (`table_news.py`), the selection figures (`figures_selection.py`) and the predictive influence extension."""
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived: rolling LASSO estimated on the minute return panel"
+tags = ["LASSO", "Selection"]
+path = "./_data/lasso/selected_20050103.parquet"
+
+[dataframes.replication_estimates]
+name = "Replication estimates"
+description = """Every number the exhibits replicate, one row per table, row and column, with its standard error. Paper-window rows carry the paper's keys; update-window rows are suffixed `_update_window`, so a 2024 number can never be scored against the paper."""
+docs = """Each exhibit merges its own rows into this one file: `table_oos_fit.py` (Tables I-II), `table_strategy.py` (IV), `table_trade_frequency.py` (V), `table_predictor_characteristics.py` (VI), `table_news.py` (VII) and `figures_selection.py`. `src/test_replication.py` reads it and compares each cell with the paper's value in `src/paper_values.py`, using the tolerances fixed in `docs_src/TOLERANCES.md`."""
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)", "SEC EDGAR"]
+providers = ["NYSE", "CRSP", "SEC"]
+access_types = ["Subscription", "Subscription", "Public"]
+contact_required = ["No", "No", "No"]
+pre_approved = ["Yes", "Yes", "Yes"]
+pull_method = "Derived from the LASSO output and the exhibits"
+tags = ["Replication", "Tables I-VII"]
+path = "./_output/replication_estimates.csv"
+
+[dataframes.cik_link]
+name = "CRSP permno to SEC CIK link"
+description = """Which SEC company identifier (CIK) each NYSE stock (CRSP permno) belongs to, and over which dates. One row per link period, so a stock can map to different CIKs over time. Rows with no CIK in Compustat are kept, with cik missing, so the loss can be counted."""
+docs = """Pulled by `src/pull_edgar_8k.py` (doit task `pull:edgar_8k`) from WRDS: the CRSP-Compustat link (`crsp.ccmxpf_lnkhist`, link types LU/LC, primary links P/C) gives permno to gvkey, and `comp.company` gives gvkey to CIK, restricted to permnos that traded on NYSE during the sample. Used to attach every 8-K to its stock in *8-K filings by stock*."""
+sources = ["CRSP-Compustat Merged Link (WRDS)", "Compustat Company File (WRDS)"]
+providers = ["CRSP", "S&P Global"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "SQL via the wrds Python package"
+tags = ["Identifiers", "8-K", "Table VII"]
+path = "./_data/cik_link.parquet"
+
+[dataframes.edgar_8k]
+name = "8-K filings with acceptance times"
+description = """Every Form 8-K filed by the sample's companies, 2005-2025: the filer's CIK, the accession number, the filing date, the second EDGAR accepted it (converted to US Eastern time) and the 8-K item numbers, which say what the filing is about (2.02 earnings, 1.01 a material agreement, ...). Amendments (8-K/A) are left out, since they are not new news."""
+docs = """Pulled by `src/pull_edgar_8k.py` (doit task `pull:edgar_8k`) from the SEC submissions API (`data.sec.gov/submissions/`), one JSON file per company plus continuation files, cached in `_data/edgar/submissions/`. It stands in for the paper's Dow Jones news flashes, which we do not have. Requests are throttled to the SEC's 10 per second and retried with backoff. The API's acceptance times are checked against the filings' own headers in *8-K timestamp check*."""
+sources = ["SEC EDGAR submissions API"]
+providers = ["SEC"]
+access_types = ["Public"]
+contact_required = ["No"]
+pre_approved = ["Yes"]
+pull_method = "HTTPS JSON API, with a User-Agent as the SEC requires"
+tags = ["News", "8-K", "EDGAR", "Table VII"]
+date_col = "filing_date"
+path = "./_data/edgar_8k.parquet"
+
+[dataframes.edgar_timestamp_check]
+name = "8-K timestamp check"
+description = """A random sample of 100 8-Ks with the acceptance time from the SEC API next to the one printed in the filing's own header, and the difference in hours. Zero means the API is right. The data validation test requires at least 99% to agree to the second."""
+docs = """Written by `src/pull_edgar_8k.py` (doit task `pull:edgar_8k`), which reads the first few kilobytes of each sampled filing from `sec.gov/Archives`. Checked by `src/test_validate_edgar_8k.py`."""
+sources = ["SEC EDGAR submissions API", "SEC EDGAR filing archive"]
+providers = ["SEC", "SEC"]
+access_types = ["Public", "Public"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "HTTPS"
+tags = ["Validation", "8-K", "EDGAR"]
+path = "./_data/edgar_timestamp_check.parquet"
+
+[dataframes.edgar_8k_by_permno]
+name = "8-K filings by stock"
+description = """The 8-K filings attached to CRSP permnos, using only the link in force on the day each filing was accepted, so after a merger a filing goes to the stock of its own date. A company with two linked share classes gives the filing to both; a joint filing counts once per stock."""
+docs = """Built by `attach_permnos` in `src/pull_edgar_8k.py` (doit task `pull:edgar_8k`) from *8-K filings with acceptance times* and *CRSP permno to SEC CIK link*. The input to the news event sample."""
+sources = ["SEC EDGAR submissions API", "CRSP-Compustat Merged Link (WRDS)", "Compustat Company File (WRDS)"]
+providers = ["SEC", "CRSP", "S&P Global"]
+access_types = ["Public", "Subscription", "Subscription"]
+contact_required = ["No", "No", "No"]
+pre_approved = ["Yes", "Yes", "Yes"]
+pull_method = "Derived: date-aware join of filings to the link"
+tags = ["News", "8-K", "Table VII"]
+date_col = "filing_date"
+path = "./_data/edgar_8k_by_permno.parquet"
+
+[dataframes.news_events]
+name = "News event sample"
+description = """The paper's news events, built from 8-Ks: revenue-related (item 2.02 as scheduled news; 1.01, 1.02, 2.01, 2.05, 2.06, 7.01 and 8.01 as unscheduled), novel (no other such 8-K for the stock in the previous 5 days, at any hour), for a stock in the universe that day, and filed between 10:04 and 15:59. `event_minute` is the filing's minute, h = 0 in Table VII. The `narrow` and `on_cycle` flags mark the robustness subsets."""
+docs = """Built by `src/build_news_events.py` (doit task `news_events`) from *8-K filings by stock* and *Sample universe*, applying the paper's Section 5.1 screens in the paper's order. What each screen removes is in *News event screen attrition*. Read by `src/table_news.py`."""
+sources = ["SEC EDGAR submissions API", "CRSP Daily Stock File (WRDS)"]
+providers = ["SEC", "CRSP"]
+access_types = ["Public", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from the 8-K filings and the universe"
+tags = ["News", "8-K", "Table VII", "Events"]
+date_col = "date"
+path = "./_data/news_events.parquet"
+
+[dataframes.news_event_attrition]
+name = "News event screen attrition"
+description = """How many 8-Ks each of the paper's news screens removes, in order, with the number of stocks left after each."""
+docs = """Written by `src/build_news_events.py` (doit task `news_events`) next to *News event sample*."""
+sources = ["SEC EDGAR submissions API", "CRSP Daily Stock File (WRDS)"]
+providers = ["SEC", "CRSP"]
+access_types = ["Public", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from the news event build"
+tags = ["Validation", "Filters", "Table VII"]
+path = "./_data/news_event_attrition.parquet"
+
+[dataframes.news_selection_panel]
+name = "Selections around news"
+description = """One row per news event (a filing about one stock) and minute h = -30 to 30: how many of the day's targets the LASSO used the event stock to forecast in that minute, out of how many forecasts, and that count scaled to out of 250 forecasts (`y`), the paper's units. Minutes with no forecasts are absent; minutes with forecasts and no selection are zeros."""
+docs = """Built by `src/table_news.py` (doit task `table_news:paper`) from *News event sample*, *Rolling LASSO forecasts* and *LASSO selected predictors*. Table VII regresses `y` on event-time buckets with event fixed effects."""
+sources = ["SEC EDGAR submissions API", "NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["SEC", "NYSE", "CRSP"]
+access_types = ["Public", "Subscription", "Subscription"]
+contact_required = ["No", "No", "No"]
+pre_approved = ["Yes", "Yes", "Yes"]
+pull_method = "Derived from the news events and the LASSO output"
+tags = ["News", "LASSO", "Table VII"]
+date_col = "date"
+path = "./_data/news_selection_panel.parquet"
+
 [charts]
 
 [charts.coverage]
+docs = """Drawn by `src/figure_coverage.py` (doit task `panel_exhibits`) from *Minute panel coverage*, one file per sample window."""
 name = "Panel coverage through time"
 description = """Stocks passing the sample screens on each trading day, and the share of the session in which they actually traded. Both series move for economic reasons: the cross-section thins to 1,057 stocks in early 2009 as the $5 screen bites during the crisis, and the share of minutes traded rises from 79% to 97% as algorithmic trading fills in previously quiet minutes. A single day falling off a cliff while its neighbours did not would be a pipeline failure; neither of these is."""
 dataframe = "panel_coverage"
@@ -161,3 +323,63 @@ units = "Count; percent of session minutes"
 series = ["Stocks in sample", "Session minutes traded"]
 path = "./_output/figure_coverage.png"
 
+
+[charts.penalty]
+docs = """Drawn by `src/figures_selection.py` (doit task `selection_figures`) from *Rolling LASSO forecasts*; months with a single sampled day show no confidence band."""
+name = "LASSO penalty through time"
+description = """The penalty the LASSO picks by 10-fold cross-validation, averaged by month (the paper's Figure 4 in the journal version, Figure 5 in the working paper). Only the shape is comparable with the paper: the conversion of the penalty to percent per month is an assumption, stated in `figures_selection.py`."""
+dataframe = "lasso_forecasts"
+tags = ["LASSO", "Penalty"]
+frequency = "Monthly"
+observation_period = "Sampled trading day"
+units = "Percent per month (assumed conversion)"
+series = ["Cross-validated penalty"]
+path = "./_output/figure_penalty.png"
+
+[charts.duration]
+docs = """Drawn by `src/figures_selection.py` (doit task `selection_figures`) from *LASSO selected predictors*. The paper's wording allows two readings of duration, so both are shown; runs are cut at 10:04, 15:59 and at failed-forecast minutes."""
+name = "How long predictors stay selected"
+description = """The share of selected predictors still in use after x consecutive minutes (the paper's Figure 5 in the journal version, 6 in the working paper). Most predictors last only a few minutes: the "short-lived" in the paper's title."""
+dataframe = "lasso_selected"
+tags = ["LASSO", "Duration"]
+frequency = "Intraday"
+observation_period = "Minute"
+units = "Share of predictors"
+series = ["Run once", "Forward from every minute"]
+path = "./_output/figure_duration.png"
+
+[charts.n_predictors]
+docs = """Drawn by `src/figures_selection.py` (doit task `selection_figures`) from *Rolling LASSO forecasts*, with standard errors clustered by trading day."""
+name = "Predictors per forecast"
+description = """How many predictors each LASSO forecast keeps, by month (the paper's Figure 6 in the journal version, 7 in the working paper). A handful, out of thousands of candidates: the "sparse" in the paper's title. Forecasts that could not be made are left out."""
+dataframe = "lasso_forecasts"
+tags = ["LASSO", "Sparsity"]
+frequency = "Monthly"
+observation_period = "Sampled trading day"
+units = "Count"
+series = ["Mean predictors per forecast"]
+path = "./_output/figure_n_predictors.png"
+
+[charts.news_event_time]
+docs = """Drawn by the project tour notebook (`src/01_project_tour.ipynb.py`) from *Selections around news*. The regression version, with event fixed effects and both year- and day-clustered errors, is Table VII in `src/table_news.py`."""
+name = "Selections around 8-K news"
+description = """How often the LASSO selects a stock in each minute from 30 before to 30 after its 8-K filing, for scheduled and unscheduled news, in selections per minute out of 250 forecasts. Raw averages; Table VII's regression compares each event with its own filing minute instead."""
+dataframe = "news_selection_panel"
+tags = ["News", "Table VII"]
+frequency = "Intraday"
+observation_period = "Minute relative to the filing"
+units = "Selections per minute, out of 250 forecasts"
+series = ["Scheduled", "Unscheduled"]
+path = "./_output/figure_news_event_time.png"
+
+[charts.influence_persistence]
+docs = """Drawn by `src/influence_persistence.py` (doit task `influence_persistence`) from *Daily predictive influence*."""
+name = "Persistence of predictive influence"
+description = """Whether the stocks the LASSO relies on in one sampled month are the same ones it relies on the next, against a shuffled benchmark in which they could not be."""
+dataframe = "influence_month_pairs"
+tags = ["Extension", "Predictive influence"]
+frequency = "Monthly"
+observation_period = "Pair of consecutive sampled months"
+units = "Rank correlation"
+series = ["Observed", "Shuffled"]
+path = "./_output/influence_persistence/persistence.png"
