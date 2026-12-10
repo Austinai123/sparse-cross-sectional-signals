@@ -403,6 +403,47 @@ def task_predictor_characteristics_exhibits():
     }
 
 
+def task_selection_figures():
+    """Figures 5-7: the LASSO's penalty, predictor duration and sparsity.
+
+    The per-day inputs are named from `_lasso_dates()` rather than globbed, as
+    in `task_oos_fit` and `task_predictor_characteristics_exhibits`. An
+    expected path that does not exist yet is a target of `task_lasso_day`, so
+    doit builds the LASSO output first; a glob of existing files is empty
+    before the first LASSO run and leaves this task with nothing to depend on.
+
+    Scope is `settings.LASSO_DAYS`, so with the default `demo` these are three
+    days while `_data/lasso` may hold more, and `main` globs every file it
+    finds. The same mismatch as the other two exhibits; consistent rather than
+    correct.
+
+    Only the paper-window figures are targets. The `*_update_window` files
+    exist only when the data covers days after 2012, which a pure replication
+    run does not, and naming them would make the task fail in that case.
+    """
+    dates = _lasso_dates()
+    forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in dates]
+    selected_files = [DATA_DIR / "lasso" / f"selected_{d:%Y%m%d}.parquet" for d in dates]
+    return {
+        "actions": ["python ./src/figures_selection.py"],
+        "targets": [
+            OUTPUT_DIR / "figure_penalty.png",
+            OUTPUT_DIR / "figure_duration.png",
+            OUTPUT_DIR / "figure_n_predictors.png",
+        ],
+        "file_dep": [
+            "./src/figures_selection.py",
+            "./src/exhibits.py",
+            "./src/paper_values.py",
+            # Read directly: the forecasts carry alpha and n_selected for
+            # Figures 5 and 7, the selections give the runs behind Figure 6.
+            *forecast_files,
+            *selected_files,
+        ],
+        "clean": True,
+    }
+
+
 def task_strategy_exhibits():
     """Table IV: forecast-implied strategy performance net of trading costs."""
     for window in windows_with_data():
@@ -669,5 +710,49 @@ def task_oos_fit():
         "actions": [f'python ./src/table_oos_fit.py --data-dir "{DATA_DIR}" --output-dir "{OUTPUT_DIR}" --window ' + window],
         "targets": [OUTPUT_DIR / windowed("table_oos_fit.tex", window)],
         "file_dep": ["./src/table_oos_fit.py", "./src/paper_values.py", *forecast_files, *panel_files],
+        "clean": True,
+    }
+
+
+def task_predictive_influence():
+    """Build daily predictor influence from the configured LASSO days."""
+    from build_predictive_influence import input_paths
+
+    dates = _lasso_dates()
+    date_args = " ".join(f"{day:%Y-%m-%d}" for day in dates)
+    inputs = [path for day in dates for path in input_paths(DATA_DIR, day)]
+
+    return {
+        "actions": [
+            f'python ./src/build_predictive_influence.py --data-dir "{DATA_DIR}" '
+            f'--dates {date_args}'
+        ],
+        "targets": [DATA_DIR / "predictive_influence.parquet"],
+        "file_dep": [
+            "./src/settings.py",
+            "./src/trading_calendar.py",
+            "./src/predictive_influence.py",
+            "./src/build_predictive_influence.py",
+            *inputs,
+        ],
+        "clean": True,
+    }
+
+
+def task_influence_persistence():
+    """Measure monthly predictor persistence and concentration."""
+    out = OUTPUT_DIR / "influence_persistence"
+    return {
+        "actions": ["python ./src/influence_persistence.py"],
+        "targets": [out / name for name in (
+            "summary.csv", "month_pairs.csv", "concentration.csv",
+            "shuffled.csv", "persistence.png",
+        )],
+        "file_dep": [
+            "./src/influence_persistence.py",
+            "./src/settings.py",
+            DATA_DIR / "predictive_influence.parquet",
+            DATA_DIR / "universe.parquet",
+        ],
         "clean": True,
     }

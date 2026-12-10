@@ -21,3 +21,57 @@ Subsequent analysis will compare persistence against a shuffled baseline
 and examine its relationship with firm characteristics.
 
 This measures selection frequency, not causality.
+
+## Building the stock-day dataset
+
+Stocks without finite minute returns are excluded. The CLI and doit use the same configured dates by default.
+
+To build the complete historical sample:
+
+    python src/build_predictive_influence.py --data-dir _data --full-paper
+
+The revised dataset contains 128,833 stock-days across 96 sampled days (2005-2012). The 2024 sample is excluded.
+
+Persistence measures general predictor influence across changing target sets, not persistence of individual stock pairs.
+
+## Concentration and persistence
+
+We match each date-symbol pair to CRSP PERMNO using universe.parquet.
+Unmatched observations are excluded and ambiguous matches raise errors.
+
+We calculate daily influence percentile ranks and correlate them across
+adjacent sampled months for securities present on both dates.
+The reference distribution independently shuffles ranks within each
+day 199 times using seed 42.
+
+Concentration is measured as the share of total influence attributable
+to the top 10% of predictors on each sampled day.
+
+Preliminary ticker-based results (2005-2012):
+
+- 128,833 stock-day observations.
+- 95 adjacent-month comparisons.
+- Mean rank correlation: 0.147729.
+- Mean shuffled correlation: -0.000396.
+- Mean top-decile influence share: 26.91%.
+
+These results are preliminary because ticker changes and reuse are not
+accounted for until permanent identifiers are matched.
+
+The influence measure excludes stocks without usable daily returns,
+but predictors with insufficient variation in individual estimation
+windows may still enter the denominator. This may mechanically reduce
+measured influence for less active stocks.
+
+The unconditional shuffled baseline does not control for persistent
+firm characteristics. The next stage investigates that explanation.
+
+Run the permanent-identifier analysis with:
+
+    python src/influence_persistence.py --data-dir _data
+
+For exploratory ticker-based results:
+
+    python src/influence_persistence.py --data-dir _data --ticker-only
+
+The two modes write to separate output directories.
