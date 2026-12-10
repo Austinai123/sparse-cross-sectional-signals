@@ -148,6 +148,32 @@ pull_method = "Derived from LASSO selections and CRSP security identifiers"
 tags = ["Extension", "Predictive influence"]
 path = "./_output/influence_persistence/shuffled.csv"
 
+
+[dataframes.influence_regression_summary]
+name = "Influence regression summary"
+description = "Cross-sectional influence regressions using firm characteristics."
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections and stock characteristics"
+tags = ["Extension", "Predictive influence"]
+path = "./_output/influence_characteristics/regression_summary.csv"
+
+
+[dataframes.influence_regression_monthly]
+name = "Monthly influence coefficients"
+description = "Cross-sectional influence regressions using firm characteristics."
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections and stock characteristics"
+tags = ["Extension", "Predictive influence"]
+path = "./_output/influence_characteristics/monthly_coefficients.csv"
+
 [charts]
 
 [charts.coverage]

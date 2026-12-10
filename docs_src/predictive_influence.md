@@ -75,3 +75,49 @@ For exploratory ticker-based results:
     python src/influence_persistence.py --data-dir _data --ticker-only
 
 The two modes write to separate output directories.
+
+## Final historical results
+
+All 128,833 stock-day observations matched permanent CRSP identifiers.
+
+Across 95 adjacent-month comparisons, the average influence rank
+correlation was 0.147734. The mean shuffled correlation was 0.000157,
+with a 95% reference interval of [-0.004832, 0.005139].
+
+The top 10% of predictors accounted for an average of 26.91% of
+total daily influence.
+
+## Firm characteristics and persistence
+
+We estimate monthly cross-sectional regressions using percentile
+ranks of influence, market capitalization, volume, volatility and
+spread. Coefficients are averaged across months, with HAC standard
+errors using three lags.
+
+| Variable | Current influence | Next month, unadjusted | Next month, adjusted |
+|---|---:|---:|---:|
+| Current influence | -- | 0.1199 (0.0180) | 0.0874 (0.0128) |
+| Market capitalization | -0.1918 (0.0184) | -- | -0.1072 (0.0150) |
+| Volume | 0.0580 (0.0191) | -- | -0.0070 (0.0194) |
+| Volatility | -0.0310 (0.0075) | -- | -0.0273 (0.0082) |
+| Spread | 0.0235 (0.0059) | -- | 0.0314 (0.0049) |
+| Months | 95 | 94 | 94 |
+
+Standard errors are in parentheses. Both forward regressions use
+the same complete-case sample.
+
+Controlling for stock characteristics reduces the estimated
+persistence coefficient by approximately 27%, but the remaining
+association is positive. Observable characteristics therefore
+explain part, but not all, of measured persistence.
+
+These findings are descriptive rather than causal. Only five targets
+are sampled per day, target sets change across months, and selection
+opportunities do not account for predictor availability within each
+individual estimation window.
+
+Run the characteristics analysis with:
+
+    python src/influence_characteristics.py --data-dir _data
+
+Results are written to _output/influence_characteristics/.

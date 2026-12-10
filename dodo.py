@@ -634,3 +634,25 @@ def task_influence_persistence():
         ],
         "clean": True,
     }
+
+
+def task_influence_characteristics():
+    """Explain predictor persistence using stock characteristics."""
+    out = OUTPUT_DIR / "influence_characteristics"
+
+    return {
+        "actions": ["python ./src/influence_characteristics.py"],
+        "targets": [
+            out / "monthly_coefficients.csv",
+            out / "regression_summary.csv",
+        ],
+        "file_dep": [
+            "./src/influence_characteristics.py",
+            "./src/influence_persistence.py",
+            "./src/settings.py",
+            DATA_DIR / "predictive_influence.parquet",
+            DATA_DIR / "universe.parquet",
+            DATA_DIR / "characteristics" / "characteristics_daily.parquet",
+        ],
+        "clean": True,
+    }
