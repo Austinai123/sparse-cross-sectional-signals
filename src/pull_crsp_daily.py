@@ -263,61 +263,118 @@ def _clean_link_symbols(df):
     return df
 
 
-def crsp_daily_path(data_dir=DATA_DIR):
-    """Path the CRSP daily file is written to."""
-    return Path(data_dir) / "crsp_daily.parquet"
+PULL_WINDOWS = ("paper", "update")
 
 
-def taq_crsp_link_path(data_dir=DATA_DIR):
-    """Path the CRSP-TAQ link is written to."""
-    return Path(data_dir) / "taq_crsp_link.parquet"
+def _windowed(filename, window):
+    """`crsp_daily.parquet` -> `crsp_daily_update_window.parquet`, etc."""
+    import exhibits
+
+    return exhibits.windowed_name(filename, window)
+
+
+def crsp_daily_path(data_dir=DATA_DIR, window="paper"):
+    """Path one sample window's CRSP daily file is written to."""
+    return Path(data_dir) / _windowed("crsp_daily.parquet", window)
+
+
+def taq_crsp_link_path(data_dir=DATA_DIR, window="paper"):
+    """Path one sample window's CRSP-TAQ link is written to.
+
+    Per window, not one file for the whole span. The link is the entire CRSP
+    cross-section, so a single 2005-2025 file is tens of millions of rows --
+    the full-span pull died with a MemoryError at 26.1M -- and with only one
+    path, pulling the update window would overwrite the paper window's link.
+    """
+    return Path(data_dir) / _windowed("taq_crsp_link.parquet", window)
+
+
+def _load_all_windows(path_for, data_dir, date_col, what):
+    """Read every window's file that exists and combine them.
+
+    `build_universe` is keyed by date and should cover every day we have, so
+    it reads all windows; the exhibits then take their own window from the
+    universe. The windows are disjoint by construction, so a date present in
+    two files means they overlap, and that raises rather than keeping one copy.
+    """
+    frames = []
+    for window in PULL_WINDOWS:
+        path = path_for(data_dir, window)
+        if path.exists():
+            frames.append(pd.read_parquet(path))
+    if not frames:
+        raise SystemExit(
+            f"no {what} file under {Path(data_dir)}; run "
+            "`python src/pull_crsp_daily.py --window paper` first")
+    if len(frames) > 1:
+        days = [set(pd.to_datetime(frame[date_col]).dt.normalize()) for frame in frames]
+        if days[0] & days[1]:
+            raise ValueError(f"{what} files from different windows share dates; "
+                             "the sample windows overlap")
+    return pd.concat(frames, ignore_index=True)
 
 
 def load_crsp_daily(data_dir=DATA_DIR):
-    """Read back the CRSP daily file."""
-    return pd.read_parquet(crsp_daily_path(data_dir))
+    """Read back every window's CRSP daily file, combined."""
+    return _load_all_windows(crsp_daily_path, data_dir, "dlycaldt", "CRSP daily")
 
 
 def load_taq_crsp_link(data_dir=DATA_DIR):
-    """Read back the CRSP-TAQ link."""
-    return pd.read_parquet(taq_crsp_link_path(data_dir))
+    """Read back every window's CRSP-TAQ link, combined."""
+    return _load_all_windows(taq_crsp_link_path, data_dir, "date", "CRSP-TAQ link")
 
 
 def main(argv=None):
-    """Pull both tables and write them to DATA_DIR.
+    """Pull both tables for one sample window and write them to DATA_DIR.
 
     Each pull opens and closes its own connection: a pull that had to reconnect
     leaves any shared connection object dead.
     """
     import argparse
 
+    import exhibits
+
     parser = argparse.ArgumentParser(description=__doc__.split(chr(10) + chr(10))[0])
     parser.add_argument(
-        "--start-date", default=START_DATE,
-        help="first date to pull (default: settings.START_DATE)")
+        "--window", choices=list(PULL_WINDOWS), default="paper",
+        help="which sample window to pull. Sets the date range from settings "
+             "(PAPER_* or UPDATE_*) and the output files, so the two windows "
+             "never overwrite each other and no pull ever asks for the whole "
+             "2005-2025 span")
     parser.add_argument(
-        "--end-date", default=END_DATE,
-        help="last date to pull. The link table is the whole CRSP "
-             "cross-section, so a full 2005-2025 span is tens of millions of "
-             "rows; narrow this to the days you actually analyse")
+        "--start-date", default=None,
+        help="override the window's first date (rarely needed)")
+    parser.add_argument(
+        "--end-date", default=None,
+        help="override the window's last date (rarely needed)")
     parser.add_argument(
         "--only", choices=["daily", "link"], default=None,
         help="pull just one of the two tables, so a failure in the second "
              "does not mean re-pulling the first")
     args = parser.parse_args(argv)
 
-    start = pd.Timestamp(args.start_date)
-    end = pd.Timestamp(args.end_date)
+    window_start, window_end = exhibits.window_bounds(args.window)
+    start = pd.Timestamp(args.start_date) if args.start_date else window_start
+    end = pd.Timestamp(args.end_date) if args.end_date else window_end
+    if not (window_start <= start <= end <= window_end):
+        raise SystemExit(
+            f"{start.date()} to {end.date()} is not inside the {args.window} "
+            f"window ({window_start.date()} to {window_end.date()}); the output "
+            "file is named for the window, so pulling outside it would label "
+            "data as the wrong sample")
 
     tables = [
-        ("daily", "CRSP daily", pull_crsp_daily, crsp_daily_path()),
-        ("link", "CRSP-TAQ link", pull_taq_crsp_link, taq_crsp_link_path()),
+        ("daily", "CRSP daily", pull_crsp_daily,
+         crsp_daily_path(window=args.window)),
+        ("link", "CRSP-TAQ link", pull_taq_crsp_link,
+         taq_crsp_link_path(window=args.window)),
     ]
     for key, name, puller, path in tables:
         if args.only is not None and key != args.only:
             print(f"Skipping {name} (--only {args.only})")
             continue
-        print(f"Pulling {name} from {start.date()} to {end.date()} ...")
+        print(f"Pulling {name} for the {args.window} window, "
+              f"{start.date()} to {end.date()} ...")
         df = puller(start_date=start, end_date=end)
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_parquet(path, index=False)

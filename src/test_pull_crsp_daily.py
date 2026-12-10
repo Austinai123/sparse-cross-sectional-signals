@@ -199,3 +199,54 @@ def test_the_transform_runs_per_window_not_on_the_joined_frame():
     assert len(windows) == 3
     assert calls == [1, 1]               # the empty window is not transformed
     assert list(out["symbol"]) == ["IBM", "IBM"]
+
+
+# ------------------------------------------- one file per sample window
+
+def test_each_window_writes_its_own_files(tmp_path):
+    """One path for the whole span meant pulling 2024 would overwrite 2005-2012."""
+    assert pcd.crsp_daily_path(tmp_path, "paper").name == "crsp_daily.parquet"
+    assert pcd.crsp_daily_path(tmp_path, "update").name == \
+        "crsp_daily_update_window.parquet"
+    assert pcd.taq_crsp_link_path(tmp_path, "update").name == \
+        "taq_crsp_link_update_window.parquet"
+
+
+def _write_daily(path, dates):
+    pd.DataFrame({"dlycaldt": pd.to_datetime(dates), "permno": 1}).to_parquet(path)
+
+
+def test_the_loader_combines_every_window(tmp_path):
+    """build_universe is keyed by date and should cover every day we hold."""
+    _write_daily(pcd.crsp_daily_path(tmp_path, "paper"), ["2005-01-03"])
+    _write_daily(pcd.crsp_daily_path(tmp_path, "update"), ["2024-01-05"])
+    out = pcd.load_crsp_daily(tmp_path)
+    assert sorted(pd.to_datetime(out["dlycaldt"]).dt.year) == [2005, 2024]
+
+
+def test_the_loader_works_with_only_the_paper_window(tmp_path):
+    _write_daily(pcd.crsp_daily_path(tmp_path, "paper"), ["2005-01-03"])
+    assert len(pcd.load_crsp_daily(tmp_path)) == 1
+
+
+def test_overlapping_window_files_raise(tmp_path):
+    """A full-span file left at the paper path, beside an update file, overlaps.
+
+    That is exactly the state the old single-file layout leaves behind, so it
+    must fail loudly rather than double-count 2024.
+    """
+    _write_daily(pcd.crsp_daily_path(tmp_path, "paper"), ["2005-01-03", "2024-01-05"])
+    _write_daily(pcd.crsp_daily_path(tmp_path, "update"), ["2024-01-05"])
+    with pytest.raises(ValueError, match="windows overlap"):
+        pcd.load_crsp_daily(tmp_path)
+
+
+def test_no_files_is_a_clear_error(tmp_path):
+    with pytest.raises(SystemExit, match="no CRSP daily file"):
+        pcd.load_crsp_daily(tmp_path)
+
+
+def test_a_date_range_outside_the_window_is_refused():
+    """The file is named for the window, so off-window data would be mislabelled."""
+    with pytest.raises(SystemExit, match="not inside the update window"):
+        pcd.main(["--window", "update", "--start-date", "2012-01-01"])

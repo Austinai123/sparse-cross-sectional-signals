@@ -100,17 +100,21 @@ def task_config():
 
 def task_pull():
     """Pull raw data from WRDS."""
-    yield {
-        "name": "crsp_daily",
-        "doc": "CRSP daily stock file and the CRSP-TAQ symbol link",
-        "actions": ["python ./src/pull_crsp_daily.py"],
-        "targets": [
-            DATA_DIR / "crsp_daily.parquet",
-            DATA_DIR / "taq_crsp_link.parquet",
-        ],
-        "file_dep": ["./src/settings.py", "./src/pull_crsp_daily.py"],
-        "clean": True,
-    }
+    # One pull per sample window. A single task covering 2005-2025 asked WRDS
+    # for the whole CRSP cross-section at once and died with a MemoryError at
+    # 26.1M link rows; it also re-ran in full whenever the script changed.
+    for window in ("paper", "update"):
+        yield {
+            "name": f"crsp_daily_{window}",
+            "doc": f"CRSP daily stock file and CRSP-TAQ link, {window} window",
+            "actions": [f"python ./src/pull_crsp_daily.py --window {window}"],
+            "targets": [
+                DATA_DIR / windowed("crsp_daily.parquet", window),
+                DATA_DIR / windowed("taq_crsp_link.parquet", window),
+            ],
+            "file_dep": ["./src/settings.py", "./src/pull_crsp_daily.py"],
+            "clean": True,
+        }
     yield {
         "name": "edgar_8k",
         "doc": "permno-to-CIK link (WRDS) and 8-K filing timestamps (SEC EDGAR)",
@@ -134,11 +138,15 @@ def task_universe():
             DATA_DIR / "universe.parquet",
             DATA_DIR / "universe_attrition.parquet",
         ],
+        # Every window's pulls: the universe is keyed by date and covers each
+        # day we hold, and the exhibits take their own window from it.
         "file_dep": [
             "./src/settings.py",
             "./src/build_universe.py",
-            DATA_DIR / "crsp_daily.parquet",
-            DATA_DIR / "taq_crsp_link.parquet",
+            "./src/pull_crsp_daily.py",
+            *[DATA_DIR / windowed(name, window)
+              for window in ("paper", "update")
+              for name in ("crsp_daily.parquet", "taq_crsp_link.parquet")],
         ],
         "clean": True,
     }
