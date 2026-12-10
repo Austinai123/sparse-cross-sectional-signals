@@ -98,3 +98,29 @@ def test_the_target_screen_is_read_from_the_cluster_job(tmp_path):
     n = rn.Numbers()
     rn.add_screen(n, job)
     assert "MinTargetReturns" in n.missing
+
+
+def test_an_unbuilt_extension_is_visible_not_stale(tmp_path):
+    n = rn.Numbers()
+    rn.add_extension(n, tmp_path)
+    assert set(rn.EXTENSION_NAMES) <= set(n.missing)
+    assert all(n.values[name] == rn.MISSING for name in rn.EXTENSION_NAMES)
+
+
+def test_the_influence_table_reads_both_regression_summaries():
+    import pandas as pd
+    import table_influence
+
+    def summary(rows):
+        return pd.DataFrame(rows, columns=["model", "term", "coefficient", "se",
+                                           "n_months", "mean_n_obs"])
+    chars = summary([("current", "market_cap_rank", -0.2, 0.02, 95, 1272.5),
+                     ("next_unadjusted", "influence_rank", 0.12, 0.018, 94, 1259.7),
+                     ("next_adjusted", "influence_rank", 0.087, 0.013, 94, 1259.7)])
+    robust = summary([("next_adjusted", "influence_rank", 0.081, 0.012, 94, 1259.7),
+                      ("next_adjusted", "return_coverage_rank", -0.16, 0.029, 94, 1259.7)])
+    tex = table_influence.build_table({"influence_characteristics": chars,
+                                       "influence_robustness": robust})
+    assert "Current influence & -- & 0.120 (0.018) & 0.087 (0.013) & 0.081 (0.012)" in tex
+    assert "Return availability & -- & -- & -- & -0.160 (0.029)" in tex
+    assert "\label{tab:influence_characteristics}" in tex

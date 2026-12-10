@@ -333,6 +333,79 @@ def add_news(n, lookup):
     n.add("CycleHigh", count(CYCLE_DAYS[1]))
 
 
+EXTENSION_NAMES = (
+    "InflStockDays", "InflDays", "InflMonthPairs", "InflRankCorr", "InflShuffleMean",
+    "InflShuffleLow", "InflShuffleHigh", "InflShuffles", "InflTopDecile",
+    "InflNoiseShare", "InflEffectiveRun", "InflRunBlock", "InflNoiseAtRun",
+    "InflNoiseTen", "InflNoiseTenWord", "InflPersistUnadj", "InflPersistUnadjSe",
+    "InflPersistAdj", "InflPersistAdjSe", "InflPersistDropPct", "InflPersistAvail",
+    "InflPersistAvailSe", "InflMonths",
+)
+
+
+def add_extension(n, output_dir):
+    """The predictive-influence extension: persistence, concentration, characteristics."""
+    out = Path(output_dir)
+    try:
+        persistence = pd.read_csv(out / "influence_persistence" / "summary.csv").iloc[0]
+        concentration = pd.read_csv(out / "influence_persistence" / "concentration.csv")
+        chars = pd.read_csv(out / "influence_characteristics" / "regression_summary.csv")
+        robust = pd.read_csv(out / "influence_robustness" / "regression_summary.csv")
+        bench = pd.read_csv(out / "influence_robustness" / "concentration_benchmark.csv")
+        runs = pd.read_csv(out / "influence_robustness" / "run_lengths.csv").iloc[0]
+    except FileNotFoundError as error:
+        for name in EXTENSION_NAMES:
+            n.lack(name, f"extension not built: {error.filename}")
+        return
+
+    n.add("InflStockDays", count(persistence.n_matched_stock_days))
+    n.add("InflDays", count(concentration.date.nunique()))
+    n.add("InflMonthPairs", count(persistence.n_month_pairs))
+    n.number("InflRankCorr", persistence.mean_rank_correlation, 3)
+    n.number("InflShuffleMean", persistence.shuffle_mean, 3)
+    n.number("InflShuffleLow", persistence.shuffle_p025, 3)
+    n.number("InflShuffleHigh", persistence.shuffle_p975, 3)
+    n.add("InflShuffles", count(persistence.n_shuffles))
+    n.number("InflTopDecile", 100 * persistence.mean_top_decile_share, 1)
+
+    # Concentration a pure-noise selector would produce, by how many
+    # consecutive minutes its selections come in.
+    by_block = bench.set_index("block_minutes")["noise_benchmark"]
+    effective = float(runs.effective_length)
+    run_block = int(math.ceil(effective))
+    n.number("InflEffectiveRun", effective, 1)
+    n.add("InflRunBlock", count(run_block))
+    for name, block in (("InflNoiseShare", 1), ("InflNoiseAtRun", run_block),
+                        ("InflNoiseTen", 10)):
+        n.number(name, 100 * by_block[block] if block in by_block else None, 1)
+    if 10 in by_block:
+        n.add("InflNoiseTenWord", "above" if by_block[10] > persistence.mean_top_decile_share
+              else "below")
+    else:
+        n.lack("InflNoiseTenWord", "no ten-minute block benchmark")
+
+    def coefficient(summary, model):
+        row = summary[(summary.model == model) & (summary.term == "influence_rank")]
+        return (float(row.coefficient.iloc[0]), float(row.se.iloc[0]),
+                int(row.n_months.iloc[0])) if len(row) else (None, None, None)
+
+    unadj, unadj_se, months = coefficient(chars, "next_unadjusted")
+    adj, adj_se, _ = coefficient(chars, "next_adjusted")
+    avail, avail_se, _ = coefficient(robust, "next_adjusted")
+    n.number("InflPersistUnadj", unadj, 3)
+    n.number("InflPersistUnadjSe", unadj_se, 3)
+    n.number("InflPersistAdj", adj, 3)
+    n.number("InflPersistAdjSe", adj_se, 3)
+    n.number("InflPersistDropPct",
+             100 * (1 - adj / unadj) if finite(adj, unadj) and unadj else None, 0)
+    n.number("InflPersistAvail", avail, 3)
+    n.number("InflPersistAvailSe", avail_se, 3)
+    if months is None:
+        n.lack("InflMonths", "no forward regressions")
+    else:
+        n.add("InflMonths", count(months))
+
+
 def add_validation(n, data_dir):
     """The TAQ-CRSP volume identity on VALIDATION_DAY."""
     from build_universe import universe_path
@@ -422,6 +495,7 @@ def build_numbers(data_dir=DATA_DIR, output_dir=OUTPUT_DIR):
     add_trading(n, lookup, data_dir)
     add_selection(n, lookup)
     add_news(n, lookup)
+    add_extension(n, output_dir)
     add_validation(n, data_dir)
     add_screen(n)
     add_edgar_check(n, data_dir)

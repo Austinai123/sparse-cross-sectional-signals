@@ -525,6 +525,20 @@ REPORT_EXHIBITS = [
     "figure_penalty.png",
     "table_news.tex",
 ]
+# The predictive-influence extension: paper window only, so no 2024 version.
+EXTENSION_EXHIBITS = [
+    "table_influence_characteristics.tex",
+    "influence_persistence/persistence.png",
+]
+# The extension outputs the report quotes statistics from.
+EXTENSION_NUMBERS = [
+    "influence_persistence/summary.csv",
+    "influence_persistence/concentration.csv",
+    "influence_characteristics/regression_summary.csv",
+    "influence_robustness/regression_summary.csv",
+    "influence_robustness/concentration_benchmark.csv",
+    "influence_robustness/run_lengths.csv",
+]
 
 
 def task_report_numbers():
@@ -547,6 +561,7 @@ def task_report_numbers():
             "./cluster/lasso_array.sbatch",
             OUTPUT_DIR / "replication_estimates.csv",
             DATA_DIR / "universe.parquet",
+            *(OUTPUT_DIR / name for name in EXTENSION_NUMBERS),
         ],
         "task_dep": [
             "oos_fit", "strategy_exhibits", "trade_frequency_exhibits",
@@ -566,6 +581,7 @@ def task_report():
     exhibits = [OUTPUT_DIR / name for name in REPORT_EXHIBITS]
     exhibits += [OUTPUT_DIR / windowed(name, "update") for name in REPORT_EXHIBITS
                  if name != "table_staleness_sensitivity.tex"]
+    exhibits += [OUTPUT_DIR / name for name in EXTENSION_EXHIBITS]
     return {
         "actions": [
             "latexmk -xelatex -halt-on-error -interaction=nonstopmode -cd ./reports/report.tex",
@@ -854,6 +870,21 @@ def task_influence_robustness():
                  for d in _lasso_dates()}
                 | set((DATA_DIR / "lasso").glob("selected_*.parquet"))
             ),
+        ],
+        "clean": True,
+    }
+
+
+def task_influence_table():
+    """The extension's regression table for the report."""
+    return {
+        "actions": ["python ./src/table_influence.py"],
+        "targets": [OUTPUT_DIR / "table_influence_characteristics.tex"],
+        "file_dep": [
+            "./src/table_influence.py",
+            "./src/exhibits.py",
+            OUTPUT_DIR / "influence_characteristics" / "regression_summary.csv",
+            OUTPUT_DIR / "influence_robustness" / "regression_summary.csv",
         ],
         "clean": True,
     }

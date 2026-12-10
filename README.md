@@ -22,7 +22,8 @@ with approximately zero under a shuffled baseline. Persistence
 remains positive after controlling for firm characteristics.
 
 See [extension methodology and results](docs_src/predictive_influence.md)
-for definitions, reproduction commands, regression results and limitations.
+for definitions, reproduction commands, regression results and limitations, and
+the Extension section of [the report](reports/report.pdf) for the write-up.
 
 ## Requirements
 
@@ -326,10 +327,10 @@ about 1.1 points; the paper's imply about 19, so its averages come from far heav
 
 The tolerances were committed before any result existed (`docs_src/TOLERANCES.md`: within
 three of our own standard errors), so the numeric tests in `src/test_replication.py`
-fail. We report that as a finding and did not loosen anything. With the estimates file
-present, many fail, some pass and the rest are skipped as not replicated; the report's Validation
-section quotes the current counts, which `src/report_numbers.py` gets by rerunning the
-tests on every build. The estimates file is not committed, so CI stays green; to see
+fail. We report that as a finding and did not loosen anything. For how many pass, fail
+and are skipped, see the Validation section of [the report](reports/report.pdf): it is
+the one place the counts are kept, because `src/report_numbers.py` reruns the tests on
+every build. The estimates file is not committed, so CI stays green; to see
 the failures, build the exhibits (`doit`) and then run `pytest src/test_replication.py`.
 
 Two explanations we ruled out with diagnostics: our target screen (at least 200 returns that
