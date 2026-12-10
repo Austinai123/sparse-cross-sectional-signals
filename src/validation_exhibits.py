@@ -371,7 +371,7 @@ def target_sentence(targets):
     if targets is None:
         return "Whether any was a forecast target cannot be checked without the LASSO output."
     if targets == 0:
-        return "None was a forecast target, so they cannot move the reported results."
+        return "None was a forecast target, but they could enter the LASSO as predictors. Their impact on reported results remains unquantified."
     return f"{targets} were forecast targets, so they enter the reported results."
 
 

@@ -294,7 +294,8 @@ CRSP's volume. Both are companies with two share classes under one CRSP ticker,
 and the cause is the order of the screens: the liquid class closed below $5, so
 the price screen removed it before `build_universe.py` looked for shared tickers,
 and the other class then looked unique and was matched to the liquid class's
-trades. Neither was a forecast target that day, so no reported number moves, but
+trades. Neither was a forecast target that day, but both could enter the LASSO
+as predictors. Their impact remains unquantified, and
 a rebuilt universe should look for shared tickers before the price screen.
 
 `src/test_validate_universe.py` checks that each screen removes about what we
