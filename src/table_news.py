@@ -411,6 +411,53 @@ def events_in_window(events, window):
     return events[days.isin(kept).to_numpy()]
 
 
+EVENT_TIME_FIGURE = "figure_news_event_time.png"
+#: Ten-minute buckets drawn over the per-minute means, matching Table VII's.
+FIGURE_BUCKETS = [(-30, -21), (-20, -11), (-10, -1), (1, 10), (11, 20), (21, 30)]
+
+
+def event_time_means(panel):
+    """Mean selections per minute (out of 250 forecasts) by news kind and minute h."""
+    return panel.groupby(["kind", "h"])["y"].mean().unstack("kind").sort_index()
+
+
+def plot_event_time(panel, path, sample=""):
+    """Raw selection rates around the filing minute, by news kind.
+
+    Per-minute means are noisy, so each kind's ten-minute bucket means are
+    drawn over them; Table VII is the regression version, which compares
+    each event with its own filing minute instead of pooling raw averages.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    means = event_time_means(panel)
+    colors = {"scheduled": "#2a78d6", "unscheduled": "#d6612a"}
+    fig, ax = plt.subplots(figsize=(8, 4))
+    for kind in means.columns:
+        color = colors.get(kind, "grey")
+        ax.plot(means.index, means[kind], color=color, alpha=0.35, linewidth=1)
+        for lo, hi in FIGURE_BUCKETS:
+            level = means.loc[lo:hi, kind].mean()
+            ax.hlines(level, lo - 0.5, hi + 0.5, color=color, linewidth=2.2)
+        ax.plot([], [], color=color, linewidth=2.2,
+                label=f"{kind.capitalize()} (thin: each minute; thick: ten-minute mean)")
+    ax.axvline(0, color="grey", linewidth=0.8, linestyle="--")
+    ax.set_xlabel("Minutes relative to the 8-K filing (h)")
+    ax.set_ylabel("Selections per minute, out of 250 forecasts")
+    ax.legend(fontsize=8, frameon=False, loc="upper left")
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    fig.tight_layout()
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+    print(f"Wrote {path}" + (f" ({sample})" if sample else ""))
+    return path
+
+
 def main(argv=None):
     """Command-line entry point for Table VII: count the LASSO's selections of
     each event stock around its 8-K, regress them on event-time buckets for every
@@ -434,6 +481,8 @@ def main(argv=None):
               .replace(" days, ", " sampled days with at least one event, ", 1))
     print(sample)
     panel.to_parquet(news_panel_path(window=args.window), index=False)
+    plot_event_time(panel, Path(args.output_dir)
+                    / exhibits.windowed_name(EVENT_TIME_FIGURE, args.window), sample)
 
     overlap, median_targets = overlap_report(events, panel)
     print("\nevents surviving onto LASSO days:")

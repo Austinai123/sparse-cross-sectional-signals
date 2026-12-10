@@ -63,6 +63,52 @@ def model_stat(summary, model, column, fmt):
     return fmt(rows[column].iloc[0]) if not rows.empty else "--"
 
 
+#: How a significant coefficient reads in the takeaway, by term and sign.
+DESCRIBE = {
+    ("market_cap_rank", 1): "larger", ("market_cap_rank", -1): "smaller",
+    ("volume_rank", 1): "higher-volume", ("volume_rank", -1): "lower-volume",
+    ("volatility_rank", 1): "more volatile", ("volatility_rank", -1): "less volatile",
+    ("spread_rank", 1): "wider-spread", ("spread_rank", -1): "narrower-spread",
+}
+
+
+def _estimate(summary, model, term):
+    row = summary[(summary.model == model) & (summary.term == term)]
+    if row.empty:
+        return None, None
+    return float(row.coefficient.iloc[0]), float(row.se.iloc[0])
+
+
+def takeaway(summaries, z=1.96):
+    """The caption's first sentences, computed from the regression summaries."""
+    chars = summaries["influence_characteristics"]
+    traits = []
+    for term in ("market_cap_rank", "volume_rank", "volatility_rank", "spread_rank"):
+        coef, se = _estimate(chars, "current", term)
+        if coef is not None and se and abs(coef / se) >= z:
+            traits.append(DESCRIBE[(term, 1 if coef > 0 else -1)])
+    text = ""
+    if traits:
+        listed = traits[0] if len(traits) == 1 else ", ".join(traits[:-1]) + " and " + traits[-1]
+        text += f"This month, influential stocks are {listed} than others (significant at 5\\%). "
+
+    persistence = [(label, *_estimate(summaries[s], m, "influence_rank"))
+                   for label, (s, m) in COLUMNS.items() if label != "This month"]
+    persistence = [(label, c, se) for label, c, se in persistence if c is not None]
+    if persistence:
+        unadjusted = persistence[0][1]
+        significant = all(se and abs(c / se) >= z for _, c, se in persistence)
+        text += ("This month's influence predicts next month's: its coefficient is "
+                 + ", ".join(f"{c:.3f} ({label.lower()})" for label, c, _ in persistence)
+                 + (", significant in every column" if significant else "")
+                 + ". ")
+        if len(persistence) > 1 and unadjusted > 0:
+            drop = 100 * (1 - persistence[1][1] / unadjusted)
+            text += (f"The characteristics lower it by {drop:.0f}\\%, so they explain part "
+                     "of the persistence but not all of it. ")
+    return text
+
+
 def build_table(summaries):
     """Format the extension's regressions as the report's LaTeX table:
     one row per characteristic, one column per model, with the number of months
@@ -77,7 +123,8 @@ def build_table(summaries):
         for s, m in COLUMNS.values()])
     return exhibits.latex_table(
         rows, ["Explanatory variable", *COLUMNS],
-        "What explains a stock's influence as a predictor, 2005--2012. Each month's "
+        takeaway(summaries)
+        + "What explains a stock's influence as a predictor, 2005--2012. Each month's "
         "cross-section regresses the within-day percentile rank of influence (the "
         "share of other stocks' forecasts that select the stock) on percentile ranks "
         "of the characteristics; coefficients are averaged over months, with HAC "
