@@ -23,7 +23,7 @@ def test_index_query_covers_the_requested_window():
 
 
 def test_index_query_orders_by_date():
-    assert "ORDER BY caldt" in pf.build_index_query("2005-01-03", "2005-12-31")
+    assert "ORDER BY date" in pf.build_index_query("2005-01-03", "2005-12-31")
 
 
 def test_combine_produces_the_documented_schema():
