@@ -795,3 +795,65 @@ def task_influence_persistence():
         ],
         "clean": True,
     }
+
+
+def task_influence_characteristics():
+    """Explain predictor persistence using stock characteristics."""
+    out = OUTPUT_DIR / "influence_characteristics"
+
+    return {
+        "actions": ["python ./src/influence_characteristics.py"],
+        "targets": [
+            out / "monthly_coefficients.csv",
+            out / "regression_summary.csv",
+        ],
+        "file_dep": [
+            "./src/influence_characteristics.py",
+            "./src/influence_persistence.py",
+            "./src/settings.py",
+            DATA_DIR / "predictive_influence.parquet",
+            DATA_DIR / "universe.parquet",
+            DATA_DIR / "characteristics" / "characteristics_daily.parquet",
+        ],
+        "clean": True,
+    }
+
+
+def task_influence_robustness():
+    """Evaluate concentration noise and return availability."""
+    original = DATA_DIR / "universe_panel_days.parquet"
+    universe = original if original.exists() else DATA_DIR / "universe.parquet"
+
+    out = OUTPUT_DIR / "influence_robustness"
+
+    return {
+        "actions": [f'python ./src/influence_robustness.py --universe "{universe}"'],
+        "targets": [out / name for name in (
+            "run_lengths.csv",
+            "concentration_by_day.csv",
+            "concentration_benchmark.csv",
+            "monthly_coefficients.csv",
+            "regression_summary.csv",
+        )],
+        "file_dep": [
+            "./src/settings.py",
+            "./src/influence_persistence.py",
+            "./src/influence_characteristics.py",
+            "./src/influence_robustness.py",
+            "./src/figures_selection.py",
+            DATA_DIR / "predictive_influence.parquet",
+            universe,
+            DATA_DIR / "characteristics" / "characteristics_daily.parquet",
+            *sorted(
+                {DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet"
+                 for d in _lasso_dates()}
+                | set((DATA_DIR / "minute_panel").glob("returns_*.parquet"))
+            ),
+            *sorted(
+                {DATA_DIR / "lasso" / f"selected_{d:%Y%m%d}.parquet"
+                 for d in _lasso_dates()}
+                | set((DATA_DIR / "lasso").glob("selected_*.parquet"))
+            ),
+        ],
+        "clean": True,
+    }

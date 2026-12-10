@@ -12,6 +12,18 @@ stock's return one minute ahead. It works: out-of-sample fit and
 forecast-implied Sharpe ratios both rise, and the predictors it picks are not
 noise -- they tend to be stocks with fresh news about fundamentals.
 
+## Extension: Predictive influence
+
+We examine whether stocks remain influential predictors across sampled
+months, using saved LASSO outputs from 2005-2012.
+
+The average monthly influence rank correlation is 0.148, compared
+with approximately zero under a shuffled baseline. Persistence
+remains positive after controlling for firm characteristics.
+
+See [extension methodology and results](docs_src/predictive_influence.md)
+for definitions, reproduction commands, regression results and limitations.
+
 ## Requirements
 
 - Python 3.12
