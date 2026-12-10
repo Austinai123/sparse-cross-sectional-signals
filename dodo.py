@@ -465,6 +465,39 @@ def task_run_notebooks():
 ###############################################################
 
 
+REPORT_EXHIBITS = [
+    "table_universe_attrition.tex",
+    "table_panel_summary.tex",
+    "table_staleness_sensitivity.tex",
+    "figure_coverage.png",
+    "table_oos_fit.tex",
+    "table_strategy.tex",
+    "table_trade_frequency.tex",
+    "table_predictor_characteristics.tex",
+    "table_news.tex",
+]
+
+
+def task_report():
+    """Compile the replication report, reports/report.tex, to PDF.
+
+    It inputs every exhibit from _output, the paper window's and the 2024
+    window's, so it depends on all of them and rebuilds when any changes.
+    """
+    exhibits = [OUTPUT_DIR / name for name in REPORT_EXHIBITS]
+    exhibits += [OUTPUT_DIR / windowed(name, "update") for name in REPORT_EXHIBITS
+                 if name != "table_staleness_sensitivity.tex"]
+    return {
+        "actions": [
+            "latexmk -xelatex -halt-on-error -interaction=nonstopmode -cd ./reports/report.tex",
+            "latexmk -c -cd ./reports/report.tex",
+        ],
+        "targets": ["./reports/report.pdf"],
+        "file_dep": ["./reports/report.tex", *exhibits],
+        "clean": True,
+    }
+
+
 def task_compile_latex_docs():
     """Compile the LaTeX documents to PDFs"""
     file_dep = [

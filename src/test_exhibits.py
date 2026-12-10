@@ -307,3 +307,16 @@ def test_attrition_table_has_a_task_per_window_and_skips_the_coverage_files():
         assert not any("coverage_" in d for d in _deps(task))
     for task in dodo.task_panel_exhibits():
         assert not any("universe_attrition" in str(t) for t in task.get("targets", []))
+
+
+def test_the_report_depends_on_every_exhibit_it_inputs():
+    """reports/report.tex inputs these; a missing dependency would leave the
+    PDF showing stale numbers after a table changes."""
+    import re
+
+    tex = open("reports/report.tex", encoding="utf-8").read()
+    inputs = set(re.findall(r"exhibit\}?\{([\w.]+\.(?:tex|png))\}", tex))
+    from pathlib import Path
+
+    deps = {Path(d).name for d in _dodo().task_report()["file_dep"]}
+    assert inputs and inputs <= deps, sorted(inputs - deps)
