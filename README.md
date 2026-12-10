@@ -22,7 +22,8 @@ with approximately zero under a shuffled baseline. Persistence
 remains positive after controlling for firm characteristics.
 
 See [extension methodology and results](docs_src/predictive_influence.md)
-for definitions, reproduction commands, regression results and limitations.
+for definitions, reproduction commands, regression results and limitations, and
+the Extension section of [the report](reports/report.pdf) for the write-up.
 
 ## Requirements
 
@@ -64,16 +65,25 @@ That runs, in order:
 
 | Task | What it does | Roughly |
 |---|---|---|
-| `pull:crsp_daily` | CRSP daily stock file and the CRSP-TAQ symbol link | 3 min |
+| `pull:crsp_daily_paper`, `pull:crsp_daily_update` | CRSP daily stock file and the CRSP-TAQ symbol link, one pull per sample window | minutes each |
 | `pull:edgar_8k` | permno-to-CIK link, then every 8-K's acceptance time from SEC EDGAR | 1 hour the first time, seconds after |
-| `universe` | Applies the paper's sample screens, day by day | 1 min |
+| `factors` | Fama-French factors, momentum, riskless rate and the S&P 500 return (Table IV) | 1 min |
+| `universe` | Applies the paper's sample screens, day by day | a few minutes |
+| `universe_attrition` | What each screen removes, one table per window | seconds |
 | `news_events` | 8-Ks screened into the paper's news events (Table VII) | seconds |
-| `table_news` | Table VII: selection rate around news, from the LASSO output | seconds |
 | `minute_panel` | TAQ trades to one-minute returns, one task per trading day | 45 s per day |
 | `panel_exhibits` | Summary tables and the coverage figure | seconds |
 | `lasso_day` | Rolling LASSO, one task per sampled day; only the first 3 days by default (`LASSO_DAYS` in `src/settings.py`) | minutes for the demo; about 47 core-hours for all 96 days |
+| `spreads`, `characteristics` | Per-stock-day trading costs and firm characteristics (Tables IV-VI) | about a minute |
 | `oos_fit` | Tables I-II from the LASSO forecasts | seconds |
-| `run_pytest` | Unit tests and data validation | seconds |
+| `strategy_exhibits`, `trade_frequency_exhibits` | Tables IV-V: strategy performance and how often it trades | seconds |
+| `predictor_characteristics_exhibits` | Table VI: what the selected predictors look like | minutes |
+| `table_news` | Table VII: selection rate around news, from the LASSO output | seconds |
+| `report` | Compiles `reports/report.pdf` from every table and figure | seconds |
+| `run_pytest` | Unit tests and data validation | a few minutes |
+
+Every exhibit task has a `:paper` and an `:update` subtask: the paper's 2005-2012
+sample and the 2024 update window are built, and reported, separately.
 
 `PANEL_FREQUENCY = "monthly"` in `src/settings.py` builds one randomly chosen
 trading day from each month, 96 days, which finishes in about an hour. The day
@@ -89,7 +99,7 @@ as WRDS; without it the task stops at once with a message saying so, before any
 query runs. It is only slow once: the SEC's responses are cached in
 `_data/edgar/submissions/`, and doit skips the task while its outputs exist and
 its code is unchanged. To build everything except it, name the tasks:
-`doit config pull:crsp_daily universe minute_panel panel_exhibits run_pytest`. CI never
+`doit config pull:crsp_daily_paper pull:crsp_daily_update universe minute_panel panel_exhibits run_pytest`. CI never
 runs doit, only pytest, so it never touches WRDS or the SEC.
 
 ## Data sources
@@ -311,18 +321,17 @@ percent, mean over stock-days, standard error in brackets, over 480 stock-days:
 The direction replicates and the size does not. The LASSO forecast is positively
 related to realized returns (mean correlation 0.009 over 480 stock-days, 53% positive)
 and adds about 2.9 standard errors of fit over an AR(3) benchmark, but our magnitudes
-are 5 to 20 times below the paper's, and even the AR(3) benchmark, which involves no
+are 6 to 27 times below the paper's, and even the AR(3) benchmark, which involves no
 LASSO, is 15 times lower. Our standard errors imply a per-stock-day standard deviation of
 about 1.1 points; the paper's imply about 19, so its averages come from far heavier tails.
 
 The tolerances were committed before any result existed (`docs_src/TOLERANCES.md`: within
 three of our own standard errors), so the numeric tests in `src/test_replication.py`
-fail. We report that as a finding and did not loosen anything. With the estimates file
-present, 15 tests fail and 4 pass (the LASSO fit is positive, AR(3) fits better than the
-LASSO alone, the LASSO adds fit over AR(3), and the market benchmark alone is within
-tolerance); the rest are skipped as not replicated. The estimates file is not
-committed, so CI stays green; to see the failures run `doit oos_fit` on all 96 days of
-forecasts and then `pytest src/test_replication.py`.
+fail. We report that as a finding and did not loosen anything. For how many pass, fail
+and are skipped, see the Validation section of [the report](reports/report.pdf): it is
+the one place the counts are kept, because `src/report_numbers.py` reruns the tests on
+every build. The estimates file is not committed, so CI stays green; to see
+the failures, build the exhibits (`doit`) and then run `pytest src/test_replication.py`.
 
 Two explanations we ruled out with diagnostics: our target screen (at least 200 returns that
 day) keeps 84% of all stocks, so it cannot account for the gap; and treating quiet minutes

@@ -101,8 +101,10 @@ def main(argv=None):
         OUTPUT_DIR / exhibits.windowed_name("table_panel_summary.tex", args.window),
         caption=(
             "One-minute return panel, by year. "
-            "\\emph{Stocks/day} is the average number of NYSE stocks "
-            "passing the sample screens. \\emph{Minutes traded} is the share of "
+            "\\emph{Stocks/day} is the average number of stocks in the minute "
+            "panel, which is narrower than the universe in the attrition table "
+            "when the panel was built before the universe was widened. "
+            "\\emph{Minutes traded} is the share of "
             "the trading session in which the average stock actually traded; the "
             "remainder has no price and therefore no return. "
             "\\emph{Stale dropped} is the share of traded minutes whose return "

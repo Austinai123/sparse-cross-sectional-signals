@@ -434,7 +434,7 @@ def plot_duration(durations, path, runs=None, note=""):
                             ha="right" if value >= 0.9 * x.max() else "left")
     ax.set_xlabel("x, consecutive minutes", fontsize=9, color=INK)
     ax.set_ylabel(r"Pr(duration $\geq$ x)", fontsize=9, color=INK)
-    ax.set_title("Figure 6: predictor duration", fontsize=10, color=INK,
+    ax.set_title("Predictor duration", fontsize=10, color=INK,
                  loc="left", pad=8)
     figure.tight_layout()
     _note(figure, note)
@@ -549,7 +549,7 @@ def render_window(forecasts, runs, output_dir, suffix, minutes_per_month,
         pv.FIGURES["penalty_lambda_pct_per_month_mean"],
         f"paper {pv.FIGURES['penalty_lambda_pct_per_month_mean']}",
         output_dir / f"figure_penalty{suffix}.png",
-        "Figure 5: the LASSO's penalty parameter"
+        "The LASSO's penalty parameter"
         + ("" if is_paper else " (update window)"),
         note=(sample_note + " The level depends on our unit conversion "
               f"(alpha x {minutes_per_month:,} minutes per month x 100) and is "
@@ -561,7 +561,7 @@ def render_window(forecasts, runs, output_dir, suffix, minutes_per_month,
         pv.FIGURES["n_predictors_selected_mean"],
         f"paper {pv.FIGURES['n_predictors_selected_mean']}",
         output_dir / f"figure_n_predictors{suffix}.png",
-        "Figure 7: predictor sparsity" + ("" if is_paper else " (update window)"),
+        "Predictor sparsity" + ("" if is_paper else " (update window)"),
         note=(sample_note + f" {zero_share:.1f}% of these forecasts selected no "
               "predictor at all, so the forecast is the window mean; forecasts "
               "that failed outright are excluded, not counted as zeros."

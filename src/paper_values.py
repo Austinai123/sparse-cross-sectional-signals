@@ -32,6 +32,7 @@ SAMPLE = {
     "end": "2012-12-31",
     "n_days": 2013,
     "targets_per_day": 250,
+    "candidates_per_day": 2191,  # NYSE stocks a day; Table VI's 547,750 pairs / 250
     "forecasts_per_stock_day": 356,
     "window_minutes": 30,
     "n_lags": 3,

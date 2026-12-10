@@ -69,6 +69,10 @@ REGRESSORS = ["mktcap_high", "volume_high", "volatility_high", "spread_low",
               "same_industry"]
 DEPENDENT = "ever_selected"
 
+# The paper's marginal effects divided by p(1-p) = 0.25 imply a candidate is
+# ever selected in roughly this share (%) of target-day pairs.
+IMPLIED_EVER_SELECTED_PCT = (40.0, 50.0)
+
 
 def build_pairs(selected, characteristics, targets, industry=None, candidates=None):
     """One row per (target, candidate predictor) for a single day.
@@ -283,6 +287,8 @@ def sample_counts(pairs):
 
 def latex_table(rows, counts):
     """Compare our log-odds and marginal effects to the paper's, column by column."""
+    targets = pv.SAMPLE["targets_per_day"]
+    candidates = pv.SAMPLE["candidates_per_day"]
     ours = exhibits.estimate_lookup(rows)
     body = []
     for name in REGRESSORS:
@@ -310,8 +316,9 @@ def latex_table(rows, counts):
         f"candidates and are excluded. Sample: {counts['pairs']:,} target-predictor "
         f"pairs from {counts['target_days']:,} target-days over {counts['days']} "
         f"days, of which {100 * counts['selection_rate']:.2f}\\% were ever "
-        "selected, against the paper's 547,750 pairs per day over 2,013 days (250 "
-        "targets against 2,191 candidates). The two-way clustered standard errors "
+        f"selected, against the paper's {targets * candidates:,} pairs per day over "
+        f"{pv.SAMPLE['n_days']:,} days ({targets} targets against {candidates:,} "
+        "candidates). The two-way clustered standard errors "
         f"rest on {counts['days']} day clusters and {counts['predictors']:,} "
         "predictor clusters, not on the pair count, which is the binding "
         "constraint on precision here. The "
@@ -419,8 +426,13 @@ def main(argv=None):
     # logits are not describing comparable experiments, whatever the
     # coefficients look like.
     rate = 100 * counts["selection_rate"]
-    print(f"ever-selected rate {rate:.2f}% against the paper's implied 40-50%"
-          + ("" if 40.0 <= rate <= 50.0 else "  <-- OUTSIDE the implied band"))
+    low, high = IMPLIED_EVER_SELECTED_PCT
+    print(f"ever-selected rate {rate:.2f}% against the paper's implied "
+          f"{low:.0f}-{high:.0f}%"
+          + ("" if low <= rate <= high else "  <-- OUTSIDE the implied band"))
+    # Saved so the report can quote it; not a paper_values key, so the
+    # tolerance tests never read it.
+    rows.append(("VI", "ever_selected", "pct", rate, np.nan))
     print(f"{counts['target_days']:,} target-days, {counts['days']} day clusters, "
           f"{counts['predictors']:,} predictor clusters")
     exhibits.update_estimates(output_dir / exhibits.ESTIMATES_FILENAME,

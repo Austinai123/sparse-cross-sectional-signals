@@ -136,7 +136,8 @@ def describe_window(window, dates):
         return f"No days in the {window} window."
     span = f"{dates[0]:%Y-%m-%d} to {dates[-1]:%Y-%m-%d}"
     if window == "paper":
-        return f"The paper's sample: {len(dates)} sampled days, {span}."
+        return (f"Our days from the paper's sample period (2005-2012): "
+                f"{len(dates)} days, {span}.")
     if window == "update":
         return (f"The update window after the paper's sample: {len(dates)} days, "
                 f"{span}. The paper makes no claim about this period.")

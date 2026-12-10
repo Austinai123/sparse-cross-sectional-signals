@@ -132,7 +132,8 @@ def test_suffixing_leaves_the_numbers_alone():
 
 def test_describe_window_names_the_sample_and_warns_off_the_pool():
     paper = exhibits.describe_window("paper", [PAPER_DAY, LAST_PAPER_DAY])
-    assert "paper's sample" in paper and "2 sampled days" in paper
+    # Our days drawn from the paper's period, not the paper's own sample.
+    assert paper.startswith("Our days from the paper's sample period") and "2 days" in paper
 
     update = exhibits.describe_window("update", DAYS[2:])
     assert "makes no claim" in update
@@ -307,3 +308,16 @@ def test_attrition_table_has_a_task_per_window_and_skips_the_coverage_files():
         assert not any("coverage_" in d for d in _deps(task))
     for task in dodo.task_panel_exhibits():
         assert not any("universe_attrition" in str(t) for t in task.get("targets", []))
+
+
+def test_the_report_depends_on_every_exhibit_it_inputs():
+    """reports/report.tex inputs these; a missing dependency would leave the
+    PDF showing stale numbers after a table changes."""
+    import re
+
+    tex = open("reports/report.tex", encoding="utf-8").read()
+    inputs = set(re.findall(r"exhibit\}?\{([\w.]+\.(?:tex|png))\}", tex))
+    from pathlib import Path
+
+    deps = {Path(d).name for d in _dodo().task_report()["file_dep"]}
+    assert inputs and inputs <= deps, sorted(inputs - deps)
