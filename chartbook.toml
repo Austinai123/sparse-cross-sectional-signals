@@ -70,6 +70,58 @@ date_col = "date"
 path = "./_data/predictive_influence.parquet"
 
 
+
+[dataframes.influence_persistence_summary]
+name = "Influence persistence summary"
+description = "Influence persistence summary, derived from the historical predictive influence panel."
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections and CRSP security identifiers"
+tags = ["Extension", "Predictive influence"]
+path = "./_output/influence_persistence/summary.csv"
+
+
+[dataframes.influence_month_pairs]
+name = "Monthly influence rank correlations"
+description = "Monthly influence rank correlations, derived from the historical predictive influence panel."
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections and CRSP security identifiers"
+tags = ["Extension", "Predictive influence"]
+path = "./_output/influence_persistence/month_pairs.csv"
+
+
+[dataframes.influence_concentration]
+name = "Daily influence concentration"
+description = "Daily influence concentration, derived from the historical predictive influence panel."
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections and CRSP security identifiers"
+tags = ["Extension", "Predictive influence"]
+path = "./_output/influence_persistence/concentration.csv"
+
+
+[dataframes.influence_shuffled]
+name = "Shuffled influence benchmark"
+description = "Shuffled influence benchmark, derived from the historical predictive influence panel."
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections and CRSP security identifiers"
+tags = ["Extension", "Predictive influence"]
+path = "./_output/influence_persistence/shuffled.csv"
+
 [charts]
 
 [charts.coverage]

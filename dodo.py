@@ -430,3 +430,22 @@ def task_predictive_influence():
         ],
         "clean": True,
     }
+
+
+def task_influence_persistence():
+    """Measure monthly predictor persistence and concentration."""
+    out = OUTPUT_DIR / "influence_persistence"
+    return {
+        "actions": ["python ./src/influence_persistence.py"],
+        "targets": [out / name for name in (
+            "summary.csv", "month_pairs.csv", "concentration.csv",
+            "shuffled.csv", "persistence.png",
+        )],
+        "file_dep": [
+            "./src/influence_persistence.py",
+            "./src/settings.py",
+            DATA_DIR / "predictive_influence.parquet",
+            DATA_DIR / "universe.parquet",
+        ],
+        "clean": True,
+    }
