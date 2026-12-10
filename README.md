@@ -430,7 +430,8 @@ it adds 0.29 points over an AR(3) benchmark (s.e. 0.17) against 0.21 (0.07). No 
 between the periods exceeds two standard errors, so we find no evidence of decay, but also
 no power to detect modest decay. The size gap with the paper (1.185 points over AR(3))
 remains. Stocks drawn on the same day share market moves, so the true uncertainty is larger
-than these stock-day standard errors.
+than these stock-day standard errors. We chose 2024 because it is the most recent year with a
+full year of data on WRDS.
 
 To reproduce: build the 12 days with `python src/run_minute_panel.py YYYY-MM-DD`, run
 `DATA_DIR=<folder> sbatch --array=0-11 cluster/lasso_array.sbatch` on a cluster with that
