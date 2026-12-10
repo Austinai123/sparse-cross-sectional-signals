@@ -2,7 +2,7 @@
 name = "sparse cross sectional signals"
 description = "Replication and extension of Chinco, Clark-Joseph and Ye (2019), Sparse Signals in the Cross-Section of Returns"
 maintainer = "Jarin Sutton"
-contributors = ["Jarin Sutton", "Spyros Notis", "Michal Czaplinski", "Austin"]
+contributors = ["Jarin Sutton", "Spyros Notis", "Michal Czaplinski", "Austin Ai"]
 os_compatibility = ["Windows", "Linux", "macOS"]
 requires_chartbook = ">=0.4.0"
 
