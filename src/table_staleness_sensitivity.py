@@ -27,7 +27,7 @@ from pull_taq_minute_bars import (
     taq_minute_bars_path,
     write_taq_minute_bars,
 )
-from settings import config
+from settings import config, require_config
 from trading_calendar import session_minute_grid
 
 OUTPUT_DIR = Path(config("OUTPUT_DIR"))
@@ -116,7 +116,7 @@ def main():
     missing = [d for d in SAMPLE_DAYS if not Path(taq_minute_bars_path(d)).exists()]
     db = None
     if missing:
-        db = wrds.Connection(wrds_username=config("WRDS_USERNAME"))
+        db = wrds.Connection(wrds_username=require_config("WRDS_USERNAME"))
     try:
         frames = [
             sensitivity_for_day(bars_for_day(d, universe=universe, db=db), d)

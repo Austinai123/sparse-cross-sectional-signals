@@ -252,6 +252,12 @@ defaults = {
     "DATA_DIR": if_relative_make_abs(Path("_data")),
     "MANUAL_DATA_DIR": if_relative_make_abs(Path("data_manual")),
     "OUTPUT_DIR": if_relative_make_abs(Path("_output")),
+    # Credentials and contact details have no usable default, so they default
+    # to empty, meaning "not set". Each lives in .env (see .env.example). The
+    # pulls that need one check for it and stop with a message naming the
+    # variable before any query runs; see `require_config` below.
+    "WRDS_USERNAME": "",
+    "SEC_USER_AGENT": "",
     **defaults,
 }
 
@@ -323,6 +329,19 @@ def config(
             f"  3. .env file: {var_name}=value\n"
             f"Original error: {e}"
         ) from e
+
+
+def require_config(var_name):
+    """Return a setting that must be set, or raise naming the .env variable.
+
+    For the credentials above, whose default is empty: passing an empty WRDS
+    username to `wrds.Connection` makes it prompt for one, which would hang an
+    unattended `doit` run instead of saying what is missing.
+    """
+    value = config(var_name)
+    if not value:
+        raise ValueError(f"{var_name} is not set. Add it to .env (see .env.example).")
+    return value
 
 
 def create_directories():

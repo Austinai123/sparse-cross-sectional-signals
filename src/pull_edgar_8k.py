@@ -49,8 +49,8 @@ import wrds
 from settings import END_DATE, START_DATE, config
 
 DATA_DIR = Path(config("DATA_DIR"))
-WRDS_USERNAME = config("WRDS_USERNAME", default="")
-SEC_USER_AGENT = config("SEC_USER_AGENT", default="")
+WRDS_USERNAME = config("WRDS_USERNAME")
+SEC_USER_AGENT = config("SEC_USER_AGENT")
 
 SUBMISSIONS_URL = "https://data.sec.gov/submissions/"
 ARCHIVES_URL = "https://www.sec.gov/Archives/edgar/data/"

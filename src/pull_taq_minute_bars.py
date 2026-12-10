@@ -31,7 +31,7 @@ from trading_calendar import session_bounds
 DATA_DIR = Path(config("DATA_DIR"))
 # Defaulted so this module imports, and its query-building functions stay
 # testable, on a machine with no WRDS credentials (which is how CI runs).
-WRDS_USERNAME = config("WRDS_USERNAME", default="")
+WRDS_USERNAME = config("WRDS_USERNAME")
 
 # Sale conditions are filtered by exclusion, not by whitelist, because modern
 # TAQ packs several flags into one string. A trade is dropped if its condition

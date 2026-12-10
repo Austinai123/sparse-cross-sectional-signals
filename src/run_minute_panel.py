@@ -31,7 +31,7 @@ from pull_taq_minute_bars import (
     taq_minute_bars_path,
     write_taq_minute_bars,
 )
-from settings import config
+from settings import config, require_config
 
 
 def restrict_to_universe(bars, universe, date):
@@ -140,7 +140,7 @@ def main():
     from build_universe import load_universe
 
     universe = None if args.all_symbols else load_universe()
-    db = wrds.Connection(wrds_username=config("WRDS_USERNAME"))
+    db = wrds.Connection(wrds_username=require_config("WRDS_USERNAME"))
     failures = []
     try:
         for date in args.dates:

@@ -107,8 +107,8 @@ def fetch_sp500(start_date, end_date, db=None, table=CRSP_INDEX_TABLE):
         frame = db.raw_sql(query, date_cols=["date"])
     else:
         import wrds
-        from settings import config
-        connection = wrds.Connection(wrds_username=config("WRDS_USERNAME", default=""))
+        from settings import require_config
+        connection = wrds.Connection(wrds_username=require_config("WRDS_USERNAME"))
         try:
             frame = connection.raw_sql(query, date_cols=["date"])
         finally:

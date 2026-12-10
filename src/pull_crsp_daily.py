@@ -35,7 +35,7 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from settings import END_DATE, START_DATE, config
 
 DATA_DIR = Path(config("DATA_DIR"))
-WRDS_USERNAME = config("WRDS_USERNAME", default="")
+WRDS_USERNAME = config("WRDS_USERNAME")
 
 CRSP_DAILY_COLUMNS = """
     permno, dlycaldt, ticker, primaryexch, sharetype, securitytype,
