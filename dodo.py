@@ -656,3 +656,32 @@ def task_influence_characteristics():
         ],
         "clean": True,
     }
+
+
+def task_influence_robustness():
+    """Evaluate concentration noise and return availability."""
+    original = DATA_DIR / "universe_panel_days.parquet"
+    universe = original if original.exists() else DATA_DIR / "universe.parquet"
+
+    out = OUTPUT_DIR / "influence_robustness"
+
+    return {
+        "actions": ["python ./src/influence_robustness.py"],
+        "targets": [out / name for name in (
+            "concentration_by_day.csv",
+            "concentration_benchmark.csv",
+            "monthly_coefficients.csv",
+            "regression_summary.csv",
+        )],
+        "file_dep": [
+            "./src/settings.py",
+            "./src/influence_persistence.py",
+            "./src/influence_characteristics.py",
+            "./src/influence_robustness.py",
+            DATA_DIR / "predictive_influence.parquet",
+            universe,
+            DATA_DIR / "characteristics" / "characteristics_daily.parquet",
+            *sorted((DATA_DIR / "minute_panel").glob("returns_*.parquet")),
+        ],
+        "clean": True,
+    }

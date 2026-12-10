@@ -121,3 +121,36 @@ Run the characteristics analysis with:
     python src/influence_characteristics.py --data-dir _data
 
 Results are written to _output/influence_characteristics/.
+
+## Robustness checks
+
+The original LASSO universe shared by Spyros matches all 128,833
+historical stock-days, with zero differences in PERMNO assignments
+relative to the expanded universe.
+
+Using 199 independent binomial simulations per sampled day, with
+equal selection probabilities calibrated to the daily average rate,
+the top-decile influence share averages 15.57%, compared with 26.91%
+in the observed data. This is an illustrative noise benchmark,
+not a formal test accounting for dependent LASSO selections.
+
+Using the original universe's size and volume and adding the
+within-day percentile rank of finite minute-return availability
+produces an adjusted persistence coefficient of 0.081281
+(HAC standard error 0.011567). The unadjusted coefficient is 0.119884.
+Both models use the same complete-case sample over 94 monthly
+comparisons.
+
+Return availability is observed for all stock-days. It is not
+equivalent to actual trading frequency or eligibility in every
+rolling estimation window.
+
+Run these checks with:
+
+    python src/influence_robustness.py --data-dir _data
+
+For the reported historical results, place the original shared
+universe_panel_days.parquet in _data. If absent, the script uses
+universe.parquet and reports which input was used.
+
+Results are written to _output/influence_robustness/.

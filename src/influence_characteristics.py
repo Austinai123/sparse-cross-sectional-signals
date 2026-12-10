@@ -81,7 +81,8 @@ def fit(frame, y, xs, date, model):
     ]
 
 
-def estimate(frame):
+def estimate(frame, ranks=None):
+    ranks = RANKS if ranks is None else list(ranks)
     days = {d: f for d, f in frame.groupby("date", sort=True)}
     dates = list(days)
 
@@ -92,7 +93,7 @@ def estimate(frame):
 
     for date in dates:
         rows += fit(
-            days[date], "influence_rank", RANKS, date, "current"
+            days[date], "influence_rank", ranks, date, "current"
         )
 
     for a, b in zip(dates[:-1], dates[1:]):
@@ -106,7 +107,7 @@ def estimate(frame):
             on="permno", validate="one_to_one"
         )
 
-        controls = ["influence_rank"] + RANKS
+        controls = ["influence_rank"] + ranks
         f = f.dropna(subset=["next_rank"] + controls)
 
         # Compare both models on the same sample.
