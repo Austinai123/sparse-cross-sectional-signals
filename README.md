@@ -80,7 +80,7 @@ That runs, in order:
 | `predictor_characteristics_exhibits` | Table VI: what the selected predictors look like | minutes |
 | `table_news` | Table VII: selection rate around news, from the LASSO output | seconds |
 | `report` | Compiles `reports/report.pdf` from every table and figure | seconds |
-| `run_pytest` | Unit tests and data validation | a few minutes |
+| `run_pytest` | Unit tests and data validation, then the replication comparison | a few minutes |
 
 Every exhibit task has a `:paper` and an `:update` subtask: the paper's 2005-2012
 sample and the 2024 update window are built, and reported, separately.
@@ -271,6 +271,13 @@ CRSP's daily volume exactly, 5,301,400 shares. Across the sample the median
 TAQ/CRSP volume ratio is 0.94, the shortfall being the auction and
 irregular-condition volume we remove on purpose.
 
+The identity has caught one bad match. On 2005-01-03 CRSP's ABV, an AmBev ADR,
+closed at $52.50, but the TAQ trades under the same ticker are at $28.33 to $28.81
+on fifteen times CRSP's volume: TAQ's ABV is a different AmBev security. ADRs
+joined the universe after the panels behind the reported results were built, so
+no reported number contains it. The test names it in `KNOWN_TICKER_COLLISIONS`,
+so any other stock above CRSP still fails.
+
 `src/test_validate_edgar_8k.py` does the same for the 8-Ks. EDGAR records each
 filing's acceptance time twice, in the submissions API and in the filing's own
 header; on a random sample of 100 filings the two must agree to the second for
@@ -330,8 +337,11 @@ three of our own standard errors), so the numeric tests in `src/test_replication
 fail. We report that as a finding and did not loosen anything. For how many pass, fail
 and are skipped, see the Validation section of [the report](reports/report.pdf): it is
 the one place the counts are kept, because `src/report_numbers.py` reruns the tests on
-every build. The estimates file is not committed, so CI stays green; to see
-the failures, build the exhibits (`doit`) and then run `pytest src/test_replication.py`.
+every build. `doit run_pytest` runs them after the unit tests and validation and
+prints one line per failing comparison, but does not stop the pipeline on them: a
+failing unit or validation test is a bug, a failing replication test is a finding.
+The full results go to `_output/pytest_replication_results.xml`. The estimates
+file is not committed, so in CI, which runs plain `pytest`, these tests skip.
 
 Two explanations we ruled out with diagnostics: our target screen (at least 200 returns that
 day) keeps 84% of all stocks, so it cannot account for the gap; and treating quiet minutes

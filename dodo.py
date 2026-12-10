@@ -623,16 +623,32 @@ def task_build_chartbook_site():
     }
 
 
+REPLICATION_TESTS = "src/test_replication.py"
+
+
 def task_run_pytest():
-    """Run pytest and save results to OUTPUT_DIR"""
+    """Run the unit tests and data validation, then the replication comparison.
+
+    The two are run separately because a failure means different things in
+    each. A failing unit or validation test is a bug or bad data, so it stops
+    the pipeline. A failing replication test is a finding: it says one of our
+    estimates is further from the paper's than the tolerance committed before
+    any result existed (docs_src/TOLERANCES.md). The report quotes how many
+    pass and fail, so those failures are recorded, not raised. Only pytest
+    itself breaking (a collection or usage error) stops the build there.
+    Plain `pytest`, as CI runs it, still reports every test, replication
+    included.
+    """
     src_py_files = list(Path("./src").glob("*.py"))
     test_output = OUTPUT_DIR / "pytest_results.xml"
+    replication_output = OUTPUT_DIR / "pytest_replication_results.xml"
 
     def run_pytest():
         import subprocess
 
         result = subprocess.run(
-            ["pytest", f"--junitxml={test_output}"],
+            [sys.executable, "-m", "pytest", f"--junitxml={test_output}",
+             f"--ignore={REPLICATION_TESTS}"],
             check=False,  # returncode is handled below
         )
         if result.returncode != 0:
@@ -640,9 +656,28 @@ def task_run_pytest():
             Path(test_output).unlink(missing_ok=True)
             raise RuntimeError(f"pytest failed with exit code {result.returncode}")
 
+    def run_replication_comparison():
+        import subprocess
+
+        print("Replication comparison: our estimates against the paper's, "
+              "within the tolerances in docs_src/TOLERANCES.md. Failures are "
+              "findings the report quotes, not pipeline errors.", flush=True)
+        result = subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "--tb=no", "-rf", "--no-header",
+             f"--junitxml={replication_output}", REPLICATION_TESTS],
+            check=False,
+        )
+        # pytest exits 1 when tests fail, which is expected here. Anything
+        # above that means pytest could not run them at all.
+        if result.returncode > 1:
+            Path(replication_output).unlink(missing_ok=True)
+            raise RuntimeError(
+                f"the replication tests could not run (pytest exit code "
+                f"{result.returncode})")
+
     return {
-        "actions": [run_pytest],
-        "targets": [test_output],
+        "actions": [run_pytest, run_replication_comparison],
+        "targets": [test_output, replication_output],
         "file_dep": src_py_files,
         "clean": True,
         "verbosity": 2,
