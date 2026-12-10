@@ -19,12 +19,36 @@ That is what lets the exhibits run as independent doit tasks, in any order,
 without a full rebuild.
 """
 
+import base64
 import pathlib
 from pathlib import Path
 
 import pandas as pd
 
 ESTIMATE_COLUMNS = ["table", "row", "column", "estimate", "se"]
+
+
+def write_chart_html(png_path):
+    """Write `figure.html` next to `figure.png`, with the image embedded.
+
+    ChartBook 0.6 shows every chart's `path` in an iframe as a web page, so a
+    PNG registered directly in chartbook.toml renders as raw bytes. The report
+    keeps using the PNG; chartbook.toml points at this page. The image is
+    embedded rather than linked so the page still works once ChartBook copies
+    it into the site under another name.
+    """
+    png_path = Path(png_path)
+    encoded = base64.b64encode(png_path.read_bytes()).decode("ascii")
+    html_path = png_path.with_suffix(".html")
+    html_path.write_text(
+        "<!doctype html>\n<html><head><meta charset=\"utf-8\">"
+        f"<title>{png_path.stem}</title></head>\n"
+        "<body style=\"margin:0;background:#fff\">"
+        f"<img src=\"data:image/png;base64,{encoded}\" alt=\"{png_path.stem}\" "
+        "style=\"display:block;margin:auto;max-width:100%;height:auto\">"
+        "</body></html>\n",
+        encoding="utf-8")
+    return html_path
 ESTIMATES_FILENAME = "replication_estimates.csv"
 
 

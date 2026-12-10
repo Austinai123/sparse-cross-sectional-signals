@@ -311,6 +311,19 @@ def test_attrition_table_has_a_task_per_window_and_skips_the_coverage_files():
         assert not any("universe_attrition" in str(t) for t in task.get("targets", []))
 
 
+def test_chart_html_embeds_the_png_for_chartbook(tmp_path):
+    """ChartBook frames a chart's path as a web page, so the PNG must be inside one."""
+    import base64
+
+    png = tmp_path / "figure_x.png"
+    png.write_bytes(b"\x89PNG\r\n\x1a\nfake image bytes")
+    html = exhibits.write_chart_html(png)
+    assert html == tmp_path / "figure_x.html"
+    text = html.read_text(encoding="utf-8")
+    assert text.startswith("<!doctype html>")
+    assert base64.b64encode(png.read_bytes()).decode("ascii") in text
+
+
 def test_the_report_depends_on_every_exhibit_it_inputs():
     """reports/report.tex inputs these; a missing dependency would leave the
     PDF showing stale numbers after a table changes."""
@@ -322,3 +335,18 @@ def test_the_report_depends_on_every_exhibit_it_inputs():
 
     deps = {Path(d).name for d in _dodo().task_report()["file_dep"]}
     assert inputs and inputs <= deps, sorted(inputs - deps)
+
+
+def test_influence_covers_every_paper_day_on_disk_not_just_the_demo():
+    """LASSO_DAYS = "demo" keeps a clean clone cheap, but the reported LASSO
+    output covers every sampled day; the extension must follow what is on
+    disk, or a doit rerun would rebuild it on 3 days."""
+    from build_predictive_influence import input_paths
+
+    dodo = _dodo()
+    dates = set(dodo._influence_dates())
+    assert set(dodo._lasso_dates_by_window()["paper"]) <= dates
+    on_disk = {d for d in dodo.PANEL_DATES_BY_WINDOW["paper"]
+               if all(p.exists() for p in input_paths(dodo.DATA_DIR, d))}
+    assert on_disk <= dates
+    assert all(d.year <= 2012 for d in dates)

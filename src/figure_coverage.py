@@ -31,6 +31,7 @@ import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import pandas as pd
 
+import exhibits
 from build_minute_panel import available_panel_dates, load_coverage
 from settings import config
 
@@ -145,14 +146,13 @@ def plot_coverage(stats, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=200, facecolor=SURFACE)
     plt.close(fig)
+    exhibits.write_chart_html(path)
     return path
 
 
 def main(argv=None):
     """Build the coverage figure for one sample window."""
     import argparse
-
-    import exhibits
 
     parser = argparse.ArgumentParser(description=__doc__.split(chr(10) + chr(10))[0])
     exhibits.add_window_argument(parser)

@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import exhibits
 from settings import config, PAPER_START_DATE, PAPER_END_DATE
 
 
@@ -188,6 +189,7 @@ def plot_results(pairs, concentration, null, output, identity):
     axes[1].legend()
     fig.savefig(output, dpi=150)
     plt.close(fig)
+    exhibits.write_chart_html(output)
 
 
 def main(argv=None):

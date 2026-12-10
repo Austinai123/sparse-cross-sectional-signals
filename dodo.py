@@ -278,7 +278,9 @@ def task_panel_exhibits():
       yield {
           "name": f"coverage_figure_{window}",
           "actions": ["python ./src/figure_coverage.py --window " + window],
-          "targets": [OUTPUT_DIR / windowed("figure_coverage.png", window)],
+          # The .html embeds the .png for the ChartBook site (exhibits.write_chart_html).
+          "targets": [OUTPUT_DIR / windowed(f"figure_coverage.{ext}", window)
+                      for ext in ("png", "html")],
           "file_dep": ["./src/figure_coverage.py", *coverage_files],
           "clean": True,
       }
@@ -433,9 +435,11 @@ def task_selection_figures():
     return {
         "actions": ["python ./src/figures_selection.py"],
         "targets": [
+            # The .html embeds the .png for the ChartBook site (exhibits.write_chart_html).
             OUTPUT_DIR / windowed(name, window)
             for window in windows_with_data()
-            for name in SELECTION_FIGURES
+            for png in SELECTION_FIGURES
+            for name in (png, png.replace(".png", ".html"))
         ],
         "file_dep": [
             "./src/figures_selection.py",
@@ -473,7 +477,36 @@ def task_strategy_exhibits():
     }
 
 
-notebook_tasks = {}
+notebook_tasks = {
+    "01_project_tour.ipynb.py": {
+        "path": "./src/01_project_tour.ipynb.py",
+        "file_dep": [
+            "./src/settings.py",
+            "./src/paper_values.py",
+            "./src/test_replication.py",
+            DATA_DIR / "universe.parquet",
+            DATA_DIR / "edgar_8k.parquet",
+            DATA_DIR / "edgar_timestamp_check.parquet",
+            DATA_DIR / "news_events.parquet",
+            DATA_DIR / "news_event_attrition.parquet",
+        ],
+        # The tour reads what these tasks write (LASSO output, the shared
+        # replication_estimates.csv, the figures), so it runs after them.
+        "task_dep": [
+            "universe_attrition",
+            "lasso_day",
+            "oos_fit",
+            "strategy_exhibits",
+            "selection_figures",
+            "table_news",
+            "influence_persistence",
+            "influence_characteristics",
+            "influence_robustness",
+        ],
+        "targets": [OUTPUT_DIR / "figure_news_event_time.png",
+                    OUTPUT_DIR / "figure_news_event_time.html"],
+    },
+}
 
 
 # fmt: off
@@ -503,6 +536,7 @@ def task_run_notebooks():
                 OUTPUT_DIR / f"{notebook_name}.html",
                 *notebook_tasks[notebook]["targets"],
             ],
+            "task_dep": notebook_tasks[notebook].get("task_dep", []),
             "clean": True,
         }
 # fmt: on
@@ -618,8 +652,11 @@ def task_build_chartbook_site():
         ],  # Use docs as build destination
         "targets": sphinx_targets,
         "file_dep": file_dep,
+        # The site frames every chart registered in chartbook.toml; the coverage
+        # figure is the one chart no notebook dependency already builds.
         "task_dep": [
             "run_notebooks",
+            "panel_exhibits",
         ],
         "clean": True,
     }
@@ -806,11 +843,27 @@ def task_oos_fit():
     }
 
 
-def task_predictive_influence():
-    """Build daily predictor influence from the configured LASSO days."""
+def _influence_dates():
+    """Paper-window days the influence extension covers.
+
+    Every sampled 2005-2012 day whose LASSO output and minute panel are on
+    disk, plus the demo days `lasso_day` builds. The reported LASSO output
+    came from the cluster (all 96 days) while LASSO_DAYS stays "demo" so a
+    clean clone is cheap; following LASSO_DAYS alone would rebuild the
+    extension on 3 days and silently overwrite the 96-day results.
+    """
     from build_predictive_influence import input_paths
 
-    dates = _lasso_dates()
+    on_disk = [d for d in PANEL_DATES_BY_WINDOW["paper"]
+               if all(p.exists() for p in input_paths(DATA_DIR, d))]
+    return sorted(set(_lasso_dates_by_window()["paper"]) | set(on_disk))
+
+
+def task_predictive_influence():
+    """Build daily predictor influence from every paper-window LASSO day available."""
+    from build_predictive_influence import input_paths
+
+    dates = _influence_dates()
     date_args = " ".join(f"{day:%Y-%m-%d}" for day in dates)
     inputs = [path for day in dates for path in input_paths(DATA_DIR, day)]
 
@@ -838,7 +891,7 @@ def task_influence_persistence():
         "actions": ["python ./src/influence_persistence.py"],
         "targets": [out / name for name in (
             "summary.csv", "month_pairs.csv", "concentration.csv",
-            "shuffled.csv", "persistence.png",
+            "shuffled.csv", "persistence.png", "persistence.html",
         )],
         "file_dep": [
             "./src/influence_persistence.py",
