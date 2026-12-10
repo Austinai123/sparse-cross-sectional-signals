@@ -173,20 +173,25 @@ def task_news_events():
 def task_table_news():
     """Table VII: the LASSO's selection rate around 8-K news.
 
-    Reads whatever LASSO output exists (the demo days by default), so it
-    always reruns; it takes seconds.
+    One subtask per window, like the other exhibits. Reads whatever LASSO
+    output exists in its window (the demo days by default), so it always
+    reruns; it takes seconds.
     """
-    return {
-        "actions": ["python ./src/table_news.py"],
-        "file_dep": [
-            "./src/settings.py",
-            "./src/paper_values.py",
-            "./src/table_news.py",
-            DATA_DIR / "news_events.parquet",
-        ],
-        "uptodate": [False],
-        "verbosity": 2,
-    }
+    for window in windows_with_data():
+        yield {
+            "name": window,
+            "actions": [f"python ./src/table_news.py --window {window}"],
+            "targets": [OUTPUT_DIR / windowed("table_news.tex", window)],
+            "file_dep": [
+                "./src/settings.py",
+                "./src/paper_values.py",
+                "./src/exhibits.py",
+                "./src/table_news.py",
+                DATA_DIR / "news_events.parquet",
+            ],
+            "uptodate": [False],
+            "verbosity": 2,
+        }
 
 
 def task_minute_panel():

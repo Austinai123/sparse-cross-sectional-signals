@@ -12,8 +12,9 @@ n0 is selected more often in the ten minutes before its news than at the news.
 Inputs: the news events (`build_news_events.py`) and the LASSO output for the
 sampled days (`run_lasso_day.py`): `forecasts_YYYYMMDD.parquet`, one row per
 target and minute, and `selected_YYYYMMDD.parquet`, one row per selected
-predictor. Events are kept only on days with LASSO output, in the paper's
-sample (2005-2012).
+predictor. Events are kept only on days with LASSO output, in the window
+chosen with `--window`: the paper's sample (2005-2012) by default, or the 2024
+update window, whose table and estimate keys are kept apart from the paper's.
 
 Choices the paper leaves open, or that our smaller design forces:
 
@@ -46,7 +47,9 @@ Choices the paper leaves open, or that our smaller design forces:
 
 Outputs: `_data/news_selection_panel.parquet` (one row per event and minute),
 `_output/table_news.tex`, and the Table VII rows of
-`_output/replication_estimates.csv` that `test_replication.py` reads.
+`_output/replication_estimates.csv` that `test_replication.py` reads. Outside
+the paper window, the panel and table filenames and the estimate keys carry
+the window suffix (see exhibits.windowed_name and exhibits.suffix_rows).
 """
 
 import argparse
@@ -56,9 +59,10 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
+import exhibits
 import paper_values as pv
 from build_news_events import load_news_events
-from settings import PAPER_END_DATE, PAPER_START_DATE, config
+from settings import config
 
 DATA_DIR = Path(config("DATA_DIR"))
 OUTPUT_DIR = Path(config("OUTPUT_DIR"))
@@ -303,7 +307,7 @@ def overlap_report(events, panel):
     rows = []
     for group, (label, _) in GROUPS.items():
         rows.append({"group": label,
-                     "events_2005_2012": len(group_rows(events, group)),
+                     "events_in_window": len(group_rows(events, group)),
                      "on_lasso_days": n_events(group_rows(panel, group))})
     targets = panel.groupby(["date", "h"] + EVENT_KEY)["targets"].first()
     return pd.DataFrame(rows), float(targets.median()) if len(targets) else 0.0
@@ -348,8 +352,12 @@ def _cell(value, se):
     return f"{value:.3f} ({se:.3f})"
 
 
-def latex_table(results):
-    """Our coefficients next to the paper's, one row per bucket."""
+def latex_table(results, sample=""):
+    """Our coefficients next to the paper's, one row per bucket.
+
+    `sample` names the window the events come from (exhibits.describe_window),
+    so a table built on the update window says so in its caption.
+    """
     lines = [
         "\\begin{table}[htbp]", "\\centering", "\\small",
         "\\begin{tabular}{llrr}", "\\hline",
@@ -385,34 +393,43 @@ def latex_table(results):
         f"{errors}; with so few year clusters those are unreliable. -- marks a "
         "bucket with no observations. Paper: Ravenpack news "
         "flashes, 2005--2012, 250 targets per minute. Ours: 8-K filings on the "
-        "sampled LASSO days; " + "; ".join(notes) + ".}",
+        "sampled LASSO days; " + "; ".join(notes) + "."
+        + (f" {sample}" if sample else "") + "}",
         "\\label{tab:news}", "\\end{table}",
     ]
     return "\n".join(lines) + "\n"
 
 
-def news_panel_path(data_dir=DATA_DIR):
-    return Path(data_dir) / "news_selection_panel.parquet"
+def news_panel_path(data_dir=DATA_DIR, window="paper"):
+    return Path(data_dir) / exhibits.windowed_name("news_selection_panel.parquet", window)
+
+
+def events_in_window(events, window):
+    """The events whose filing date falls in `window`."""
+    days = pd.to_datetime(events["date"]).dt.normalize()
+    kept = exhibits.select_window(days.unique(), window, quiet=True)
+    return events[days.isin(kept).to_numpy()]
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--lasso-dir", type=Path, default=DATA_DIR / "lasso")
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
+    exhibits.add_window_argument(parser)
     args = parser.parse_args(argv)
 
-    events = with_flags(load_news_events())
-    in_sample = events["date"].between(pd.Timestamp(PAPER_START_DATE),
-                                       pd.Timestamp(PAPER_END_DATE))
-    panel, used, missing = build_panel(events[in_sample], args.lasso_dir)
+    events = events_in_window(with_flags(load_news_events()), args.window)
+    panel, used, missing = build_panel(events, args.lasso_dir)
     print(f"LASSO output found for {len(used)} event days "
-          f"({len(missing)} event days in 2005-2012 have none)")
+          f"({len(missing)} event days in the {args.window} window have none)")
     if panel.empty:
         print("No events on days with LASSO output; nothing to estimate.")
         return
-    panel.to_parquet(news_panel_path(), index=False)
+    sample = exhibits.describe_window(args.window, sorted(set(panel["date"])))
+    print(sample)
+    panel.to_parquet(news_panel_path(window=args.window), index=False)
 
-    overlap, median_targets = overlap_report(events[in_sample], panel)
+    overlap, median_targets = overlap_report(events, panel)
     print("\nevents surviving onto LASSO days:")
     print(overlap.to_string(index=False))
     print(f"median targets per minute (each count is out of this many): {median_targets:.0f}")
@@ -430,8 +447,10 @@ def main(argv=None):
                   f"   paper {paper[0]:7.3f} ({paper[1]:.3f})")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    (args.output_dir / "table_news.tex").write_text(latex_table(results))
-    update_estimates(args.output_dir / "replication_estimates.csv", replication_rows(results))
+    (args.output_dir / exhibits.windowed_name("table_news.tex", args.window)).write_text(
+        latex_table(results, sample))
+    update_estimates(args.output_dir / "replication_estimates.csv",
+                     exhibits.suffix_rows(replication_rows(results), args.window))
     print(f"\nwritten to {args.output_dir}")
 
 

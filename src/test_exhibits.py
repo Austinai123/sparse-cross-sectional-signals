@@ -284,3 +284,14 @@ def test_each_window_charges_its_own_spread_file():
         expected = ("spreads_daily_update_window.parquet" if task["name"] == "update"
                     else "spreads_daily.parquet")
         assert len(spread) == 1 and spread[0].endswith(expected)
+
+
+def test_table_news_has_a_task_per_window_writing_its_own_table():
+    dodo = _dodo()
+    tasks = {t["name"]: t for t in dodo.task_table_news()}
+    assert "paper" in tasks
+    assert str(tasks["paper"]["targets"][0]).endswith("table_news.tex")
+    assert "--window paper" in tasks["paper"]["actions"][0]
+    if "update" in tasks:
+        assert str(tasks["update"]["targets"][0]).endswith("table_news_update_window.tex")
+        assert "--window update" in tasks["update"]["actions"][0]
