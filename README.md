@@ -52,16 +52,25 @@ That runs, in order:
 
 | Task | What it does | Roughly |
 |---|---|---|
-| `pull:crsp_daily` | CRSP daily stock file and the CRSP-TAQ symbol link | 3 min |
+| `pull:crsp_daily_paper`, `pull:crsp_daily_update` | CRSP daily stock file and the CRSP-TAQ symbol link, one pull per sample window | minutes each |
 | `pull:edgar_8k` | permno-to-CIK link, then every 8-K's acceptance time from SEC EDGAR | 1 hour the first time, seconds after |
-| `universe` | Applies the paper's sample screens, day by day | 1 min |
+| `factors` | Fama-French factors, momentum, riskless rate and the S&P 500 return (Table IV) | 1 min |
+| `universe` | Applies the paper's sample screens, day by day | a few minutes |
+| `universe_attrition` | What each screen removes, one table per window | seconds |
 | `news_events` | 8-Ks screened into the paper's news events (Table VII) | seconds |
-| `table_news` | Table VII: selection rate around news, from the LASSO output | seconds |
 | `minute_panel` | TAQ trades to one-minute returns, one task per trading day | 45 s per day |
 | `panel_exhibits` | Summary tables and the coverage figure | seconds |
 | `lasso_day` | Rolling LASSO, one task per sampled day; only the first 3 days by default (`LASSO_DAYS` in `src/settings.py`) | minutes for the demo; about 47 core-hours for all 96 days |
+| `spreads`, `characteristics` | Per-stock-day trading costs and firm characteristics (Tables IV-VI) | about a minute |
 | `oos_fit` | Tables I-II from the LASSO forecasts | seconds |
-| `run_pytest` | Unit tests and data validation | seconds |
+| `strategy_exhibits`, `trade_frequency_exhibits` | Tables IV-V: strategy performance and how often it trades | seconds |
+| `predictor_characteristics_exhibits` | Table VI: what the selected predictors look like | minutes |
+| `table_news` | Table VII: selection rate around news, from the LASSO output | seconds |
+| `report` | Compiles `reports/report.pdf` from every table and figure | seconds |
+| `run_pytest` | Unit tests and data validation | a few minutes |
+
+Every exhibit task has a `:paper` and an `:update` subtask: the paper's 2005-2012
+sample and the 2024 update window are built, and reported, separately.
 
 `PANEL_FREQUENCY = "monthly"` in `src/settings.py` builds one randomly chosen
 trading day from each month, 96 days, which finishes in about an hour. The day
@@ -77,7 +86,7 @@ as WRDS; without it the task stops at once with a message saying so, before any
 query runs. It is only slow once: the SEC's responses are cached in
 `_data/edgar/submissions/`, and doit skips the task while its outputs exist and
 its code is unchanged. To build everything except it, name the tasks:
-`doit config pull:crsp_daily universe minute_panel panel_exhibits run_pytest`. CI never
+`doit config pull:crsp_daily_paper pull:crsp_daily_update universe minute_panel panel_exhibits run_pytest`. CI never
 runs doit, only pytest, so it never touches WRDS or the SEC.
 
 ## Data sources
