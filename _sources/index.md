@@ -2,7 +2,7 @@
 
 
 ```{raw} html
-<p class="cb-freshness">Code updated <time class="cb-relative-time" datetime="2026-12-10T07:45:42+00:00" title="2026-12-10 07:45 UTC">2026-12-10</time></p>
+<p class="cb-freshness">Code updated <time class="cb-relative-time" datetime="2026-12-10T15:57:49+00:00" title="2026-12-10 15:57 UTC">2026-12-10</time></p>
 ```
 
 
@@ -89,7 +89,7 @@ cb/dataframes/austinai123--sparse_cross_sectional_signals/universe_attrition.md
 | Contributors                    | Jarin Sutton, Spyros Notis, Michal Czaplinski, Austin Ai |
 | Repository                     | https://github.com/Austinai123/sparse-cross-sectional-signals                  |
 | Pipeline Web Page               | <a href="file:///C:/Users/wsq/Desktop/Uchicago/Finm32800/sparse-cross-sectional-signals/docs/index.html">Pipeline Web Page</a> |
-| Date of Last Code Update        | 2026-12-10 07:45:42 UTC           |
+| Date of Last Code Update        | 2026-12-10 15:57:49 UTC           |
 | OS Compatibility                | Windows, Linux, macOS |
 | Linked Dataframes               |  [austinai123/sparse_cross_sectional_signals:cik_link](cb/dataframes/austinai123--sparse_cross_sectional_signals/cik_link.md)<br>  [austinai123/sparse_cross_sectional_signals:edgar_8k](cb/dataframes/austinai123--sparse_cross_sectional_signals/edgar_8k.md)<br>  [austinai123/sparse_cross_sectional_signals:edgar_8k_by_permno](cb/dataframes/austinai123--sparse_cross_sectional_signals/edgar_8k_by_permno.md)<br>  [austinai123/sparse_cross_sectional_signals:edgar_timestamp_check](cb/dataframes/austinai123--sparse_cross_sectional_signals/edgar_timestamp_check.md)<br>  [austinai123/sparse_cross_sectional_signals:factors_daily](cb/dataframes/austinai123--sparse_cross_sectional_signals/factors_daily.md)<br>  [austinai123/sparse_cross_sectional_signals:influence_concentration](cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration.md)<br>  [austinai123/sparse_cross_sectional_signals:influence_concentration_benchmark](cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration_benchmark.md)<br>  [austinai123/sparse_cross_sectional_signals:influence_concentration_by_day](cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration_by_day.md)<br>  [austinai123/sparse_cross_sectional_signals:influence_month_pairs](cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_month_pairs.md)<br>  [austinai123/sparse_cross_sectional_signals:influence_persistence_summary](cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_persistence_summary.md)<br>  [austinai123/sparse_cross_sectional_signals:influence_regression_monthly](cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_regression_monthly.md)<br>  [austinai123/sparse_cross_sectional_signals:influence_regression_summary](cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_regression_summary.md)<br>  [austinai123/sparse_cross_sectional_signals:influence_robust_regression_monthly](cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_robust_regression_monthly.md)<br>  [austinai123/sparse_cross_sectional_signals:influence_robust_regression_summary](cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_robust_regression_summary.md)<br>  [austinai123/sparse_cross_sectional_signals:influence_run_lengths](cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_run_lengths.md)<br>  [austinai123/sparse_cross_sectional_signals:influence_shuffled](cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_shuffled.md)<br>  [austinai123/sparse_cross_sectional_signals:lasso_forecasts](cb/dataframes/austinai123--sparse_cross_sectional_signals/lasso_forecasts.md)<br>  [austinai123/sparse_cross_sectional_signals:lasso_selected](cb/dataframes/austinai123--sparse_cross_sectional_signals/lasso_selected.md)<br>  [austinai123/sparse_cross_sectional_signals:minute_returns](cb/dataframes/austinai123--sparse_cross_sectional_signals/minute_returns.md)<br>  [austinai123/sparse_cross_sectional_signals:news_event_attrition](cb/dataframes/austinai123--sparse_cross_sectional_signals/news_event_attrition.md)<br>  [austinai123/sparse_cross_sectional_signals:news_events](cb/dataframes/austinai123--sparse_cross_sectional_signals/news_events.md)<br>  [austinai123/sparse_cross_sectional_signals:news_selection_panel](cb/dataframes/austinai123--sparse_cross_sectional_signals/news_selection_panel.md)<br>  [austinai123/sparse_cross_sectional_signals:panel_coverage](cb/dataframes/austinai123--sparse_cross_sectional_signals/panel_coverage.md)<br>  [austinai123/sparse_cross_sectional_signals:predictive_influence](cb/dataframes/austinai123--sparse_cross_sectional_signals/predictive_influence.md)<br>  [austinai123/sparse_cross_sectional_signals:replication_estimates](cb/dataframes/austinai123--sparse_cross_sectional_signals/replication_estimates.md)<br>  [austinai123/sparse_cross_sectional_signals:spreads_daily](cb/dataframes/austinai123--sparse_cross_sectional_signals/spreads_daily.md)<br>  [austinai123/sparse_cross_sectional_signals:universe](cb/dataframes/austinai123--sparse_cross_sectional_signals/universe.md)<br>  [austinai123/sparse_cross_sectional_signals:universe_attrition](cb/dataframes/austinai123--sparse_cross_sectional_signals/universe_attrition.md)<br>  |
 
@@ -123,7 +123,9 @@ remains positive after controlling for firm characteristics.
 
 See [extension methodology and results](docs_src/predictive_influence.md)
 for definitions, reproduction commands, regression results and limitations, and
-the Extension section of [the report](reports/report.pdf) for the write-up.
+the Extension section of the report for the write-up. The report is
+`reports/report.pdf`, which `doit` compiles; PDFs are not committed, so build it
+first (see [Running it](#running-it)).
 
 ## Requirements
 
@@ -148,8 +150,17 @@ Then create the WRDS password file once, interactively:
 python -c "import wrds; wrds.Connection(wrds_username='YOUR_USERNAME')"
 ```
 
-Enter your password and answer `y` when it offers to create `.pgpass`. The rest
-of the pipeline runs unattended after this.
+Enter your password and answer `y` when it offers to create `.pgpass`.
+
+Last, trust the project in ChartBook, once per machine. A plain `doit` builds the
+documentation site, and ChartBook only runs the full build of a cloned project
+you have trusted:
+
+```bash
+chartbook trust
+```
+
+The rest of the pipeline runs unattended after this.
 
 Note that `START_DATE`, `END_DATE` and `PANEL_FREQUENCY` are committed constants
 in `src/settings.py`, deliberately *not* read from `.env`, so that two people
@@ -173,6 +184,7 @@ That runs, in order:
 | `news_events` | 8-Ks screened into the paper's news events (Table VII) | seconds |
 | `minute_panel` | TAQ trades to one-minute returns, one task per trading day | 45 s per day |
 | `panel_exhibits` | Summary tables and the coverage figure | seconds |
+| `validation_exhibits` | The data-validation table and the TAQ/CRSP volume reconciliation figure | under a minute |
 | `lasso_day` | Rolling LASSO, one task per sampled day; only the first 3 days by default (`LASSO_DAYS` in `src/settings.py`) | minutes for the demo; about 47 core-hours for all 96 days |
 | `spreads`, `characteristics` | Per-stock-day trading costs and firm characteristics (Tables IV-VI) | about a minute |
 | `oos_fit` | Tables I-II from the LASSO forecasts | seconds |
@@ -180,7 +192,7 @@ That runs, in order:
 | `predictor_characteristics_exhibits` | Table VI: what the selected predictors look like | minutes |
 | `table_news` | Table VII: selection rate around news, from the LASSO output | seconds |
 | `report` | Compiles `reports/report.pdf` from every table and figure | seconds |
-| `run_pytest` | Unit tests and data validation | a few minutes |
+| `run_pytest` | Unit tests and data validation, then the replication comparison | a few minutes |
 
 Every exhibit task has a `:paper` and an `:update` subtask: the paper's 2005-2012
 sample and the 2024 update window are built, and reported, separately.
@@ -399,9 +411,37 @@ the panel from cached bars in seconds rather than re-pulling the sample. Pass
 our own code. The strongest check is an identity: because our trade filters keep
 a strict subset of the consolidated tape, per-stock TAQ volume can never exceed
 CRSP's. For IBM on 2005-01-03 the whole tape less corrected trades reconciles to
-CRSP's daily volume exactly, 5,301,400 shares. Across the sample the median
-TAQ/CRSP volume ratio is 0.94, the shortfall being the auction and
-irregular-condition volume we remove on purpose.
+CRSP's daily volume exactly, 5,301,400 shares. Over all 129,103 stock-days of
+the sampled 2005-2012 days the median TAQ/CRSP volume ratio is 0.95, the
+shortfall being the auction and irregular-condition volume we remove on purpose;
+in 2024 it is 0.76, consistent with auctions taking a larger share of trading.
+
+The identity has caught three bad matches. On 2005-01-03 CRSP's ABV, an AmBev
+ADR, closed at $52.50, but the TAQ trades under the same ticker are at $28.33 to
+$28.81 on fifteen times CRSP's volume: TAQ's ABV is a different AmBev security.
+No panel behind the reported results contains it, and the test names it in
+`KNOWN_TICKER_COLLISIONS`, so any other stock above CRSP still fails. Over every
+sampled day, PLA on 2010-08-23 and GTN on four 2024 days carry 25 to 2,000 times
+CRSP's volume. Both are companies with two share classes under one CRSP ticker,
+and the cause is the order of the screens: the liquid class closed below $5, so
+the price screen removed it before `build_universe.py` looked for shared tickers,
+and the other class then looked unique and was matched to the liquid class's
+trades. Neither was a forecast target that day, but both could enter the LASSO
+as predictors. Their impact remains unquantified, and
+a rebuilt universe should look for shared tickers before the price screen.
+
+`src/test_validate_universe.py` checks that each screen removes about what we
+expect from independent facts, with bands written down before the shares were
+computed: the universe holds 1,800 to 2,200 stocks a day around the paper's
+roughly 2,000, the $5 screen removes 1% to 15% of stock-days, a missing ticker
+at most 1% and the TAQ match at most 5%, and no trading day falls below 90% of
+the days around it.
+
+`src/validation_exhibits.py` (`doit validation_exhibits`) reports what all of
+these checks found, for the report: `table_validation.tex` lists each check, its
+test's tolerance and its result, and `figure_volume_reconciliation.png` plots the
+TAQ/CRSP volume ratio on every sampled day. The tolerances are imported from the
+tests, so the table cannot drift from what they check.
 
 `src/test_validate_edgar_8k.py` does the same for the 8-Ks. EDGAR records each
 filing's acceptance time twice, in the submissions API and in the filing's own
@@ -460,10 +500,13 @@ about 1.1 points; the paper's imply about 19, so its averages come from far heav
 The tolerances were committed before any result existed (`docs_src/TOLERANCES.md`: within
 three of our own standard errors), so the numeric tests in `src/test_replication.py`
 fail. We report that as a finding and did not loosen anything. For how many pass, fail
-and are skipped, see the Validation section of [the report](reports/report.pdf): it is
+and are skipped, see the Validation section of the report, `reports/report.pdf`: it is
 the one place the counts are kept, because `src/report_numbers.py` reruns the tests on
-every build. The estimates file is not committed, so CI stays green; to see
-the failures, build the exhibits (`doit`) and then run `pytest src/test_replication.py`.
+every build. `doit run_pytest` runs them after the unit tests and validation and
+prints one line per failing comparison, but does not stop the pipeline on them: a
+failing unit or validation test is a bug, a failing replication test is a finding.
+The full results go to `_output/pytest_replication_results.xml`. The estimates
+file is not committed, so in CI, which runs plain `pytest`, these tests skip.
 
 Two explanations we ruled out with diagnostics: our target screen (at least 200 returns that
 day) keeps 84% of all stocks, so it cannot account for the gap; and treating quiet minutes
@@ -487,7 +530,8 @@ it adds 0.29 points over an AR(3) benchmark (s.e. 0.17) against 0.21 (0.07). No 
 between the periods exceeds two standard errors, so we find no evidence of decay, but also
 no power to detect modest decay. The size gap with the paper (1.185 points over AR(3))
 remains. Stocks drawn on the same day share market moves, so the true uncertainty is larger
-than these stock-day standard errors.
+than these stock-day standard errors. We chose 2024 because it is the most recent year with a
+full year of data on WRDS.
 
 To reproduce: build the 12 days with `python src/run_minute_panel.py YYYY-MM-DD`, run
 `DATA_DIR=<folder> sbatch --array=0-11 cluster/lasso_array.sbatch` on a cluster with that
@@ -529,6 +573,7 @@ differ from the one behind the reported numbers. We did not rerun the 96-day clu
 | `src/table_staleness_sensitivity.py` | What the stale-price cutoff costs |
 | `src/table_panel_summary.py` | Summary and attrition tables |
 | `src/figure_coverage.py` | Coverage figure |
+| `src/validation_exhibits.py` | Data-validation table and volume reconciliation figure |
 | `src/lasso_engine.py` | Rolling LASSO forecast for one stock and one minute |
 | `src/run_lasso_day.py` | Driver: one trading day of forecasts, written to `_data/lasso/` |
 | `cluster/lasso_array.sbatch` | Slurm job array, one task per day |

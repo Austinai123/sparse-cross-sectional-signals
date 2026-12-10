@@ -2,7 +2,7 @@
 
 
 ```{raw} html
-<p class="cb-freshness">Data updated <time class="cb-relative-time" datetime="2026-12-10T07:50:16+00:00" title="2026-12-10 07:50 UTC">2026-12-10</time></p>
+<p class="cb-freshness">Data updated <time class="cb-relative-time" datetime="2026-12-10T08:57:12+00:00" title="2026-12-10 08:57 UTC">2026-12-10</time></p>
 ```
 
 
@@ -35,7 +35,7 @@ What this is, where it is, what made it and from what, as `index.json` records i
 |--------------------------------|--------------------------------------------------------------------------------------|
 | What                           | Dataframe `austinai123/sparse_cross_sectional_signals:replication_estimates`, of pipeline `austinai123/sparse_cross_sectional_signals`     |
 | Where                          | `./_output/replication_estimates.csv`                                                                 |
-| Content                        | `sha256:072a68405b6ba8a7d43048b26e2e22600e3b4de7488bb083ae859eb9b6b4c452` · 10,912 bytes · 184 rows · 5 columns                                                               |
+| Content                        | `sha256:82b11a81550b2094935b2300e03e8fa714b0df8024513f416e11996eb25f6693` · 10,934 bytes · 184 rows · 5 columns                                                               |
 | Built by                       | `doit` in `austinai123/sparse_cross_sectional_signals`                                 |
 | Series                         | 5 columns documented                                             |
 

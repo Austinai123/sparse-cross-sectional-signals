@@ -538,11 +538,13 @@ applies it by default, but the full sample was not rerun without it.</p></li>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">exhibits</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">paper_values</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">table_news</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">tn</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">test_replication</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">rep</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">build_news_events</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_news_events</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">build_universe</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_attrition</span><span class="p">,</span> <span class="n">load_universe</span>
@@ -2004,18 +2006,27 @@ numbers read in the paper’s units. The raw event-time averages:</p>
 <img alt="../../../_images/46dea9877d25efcd43b39a7dc9fc47dce07dc672001d0d42453900199ff460bb.png" src="../../../_images/46dea9877d25efcd43b39a7dc9fc47dce07dc672001d0d42453900199ff460bb.png" />
 </div>
 </div>
-<p>Raw averages mix events from different times of day, so the regression in
+<p>Raw averages mix events from different times of day, so Table VII in
 <code class="docutils literal notranslate"><span class="pre">table_news.py</span></code> compares each event only with its own minute of the filing
-(event fixed effects). Its key coefficient, the change in the ten minutes
-before the news, next to the paper’s:</p>
+(event fixed effects). Here is the whole table, every event-time bucket for
+every group of news, computed by the same <code class="docutils literal notranslate"><span class="pre">estimate_all</span></code> function from the
+same saved panel, so it matches <code class="docutils literal notranslate"><span class="pre">table_news.tex</span></code> in the report. Standard
+errors are clustered by year, as in the paper, and by day, since 8 year
+clusters are too few to trust. The paper’s values are alongside.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pre10</span> <span class="o">=</span> <span class="n">estimates</span><span class="p">[(</span><span class="n">estimates</span><span class="p">[</span><span class="s2">"table"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"VII"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">estimates</span><span class="p">[</span><span class="s2">"row"</span><span class="p">]</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"pre10"</span><span class="p">)]</span>
-<span class="n">pre10</span> <span class="o">=</span> <span class="n">pre10</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">paper</span><span class="o">=</span><span class="n">pre10</span><span class="p">[</span><span class="s2">"row"</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">({</span>
-    <span class="s2">"unscheduled_pre10"</span><span class="p">:</span> <span class="n">pv</span><span class="o">.</span><span class="n">TABLE_VII_UNSCHEDULED_FINE</span><span class="p">[</span><span class="s2">"-10&lt;=h&lt;0"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span>
-    <span class="s2">"scheduled_pre10"</span><span class="p">:</span> <span class="n">pv</span><span class="o">.</span><span class="n">TABLE_VII_SCHEDULED_FINE</span><span class="p">[</span><span class="s2">"-10&lt;=h&lt;0"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span>
-<span class="p">}))</span>
-<span class="n">pre10</span><span class="p">[[</span><span class="s2">"row"</span><span class="p">,</span> <span class="s2">"estimate"</span><span class="p">,</span> <span class="s2">"se"</span><span class="p">,</span> <span class="s2">"paper"</span><span class="p">]]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">results</span> <span class="o">=</span> <span class="n">tn</span><span class="o">.</span><span class="n">estimate_all</span><span class="p">(</span><span class="n">panel</span><span class="p">)</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">spec</span><span class="p">),</span> <span class="p">(</span><span class="n">coefs</span><span class="p">,</span> <span class="n">info</span><span class="p">)</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">title</span><span class="p">,</span> <span class="n">paper_kind</span> <span class="o">=</span> <span class="n">tn</span><span class="o">.</span><span class="n">GROUPS</span><span class="p">[</span><span class="n">group</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">bucket</span><span class="p">,</span> <span class="p">(</span><span class="n">coef</span><span class="p">,</span> <span class="n">se</span><span class="p">)</span> <span class="ow">in</span> <span class="n">coefs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">paper_coef</span><span class="p">,</span> <span class="n">paper_se</span> <span class="o">=</span> <span class="n">tn</span><span class="o">.</span><span class="n">PAPER</span><span class="p">[(</span><span class="n">paper_kind</span><span class="p">,</span> <span class="n">spec</span><span class="p">)][</span><span class="n">bucket</span><span class="p">]</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"news"</span><span class="p">:</span> <span class="n">title</span><span class="p">,</span> <span class="s2">"spec"</span><span class="p">:</span> <span class="n">spec</span><span class="p">,</span> <span class="s2">"bucket"</span><span class="p">:</span> <span class="n">bucket</span><span class="p">,</span> <span class="s2">"ours"</span><span class="p">:</span> <span class="n">coef</span><span class="p">,</span>
+                     <span class="s2">"se (year)"</span><span class="p">:</span> <span class="n">se</span><span class="p">,</span> <span class="s2">"se (day)"</span><span class="p">:</span> <span class="n">info</span><span class="p">[</span><span class="s2">"se_day"</span><span class="p">][</span><span class="n">bucket</span><span class="p">],</span>
+                     <span class="s2">"paper"</span><span class="p">:</span> <span class="n">paper_coef</span><span class="p">,</span> <span class="s2">"paper se"</span><span class="p">:</span> <span class="n">paper_se</span><span class="p">,</span> <span class="s2">"events"</span><span class="p">:</span> <span class="n">info</span><span class="p">[</span><span class="s2">"n_events"</span><span class="p">]})</span>
+<span class="n">table7</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+<span class="n">fine</span> <span class="o">=</span> <span class="n">table7</span><span class="p">[</span><span class="n">table7</span><span class="p">[</span><span class="s2">"spec"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"fine"</span><span class="p">]</span>
+<span class="n">fine</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -2038,36 +2049,391 @@ before the news, next to the paper’s:</p>
   <thead>
     <tr style="text-align: right;">
       <th></th>
-      <th>row</th>
-      <th>estimate</th>
-      <th>se</th>
+      <th>news</th>
+      <th>spec</th>
+      <th>bucket</th>
+      <th>ours</th>
+      <th>se (year)</th>
+      <th>se (day)</th>
       <th>paper</th>
+      <th>paper se</th>
+      <th>events</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <th>108</th>
-      <td>unscheduled_pre10</td>
-      <td>0.164</td>
-      <td>0.338</td>
-      <td>0.203</td>
+      <th>0</th>
+      <td>Scheduled</td>
+      <td>fine</td>
+      <td>-30&lt;=h&lt;-20</td>
+      <td>0.724</td>
+      <td>0.711</td>
+      <td>0.691</td>
+      <td>-0.139</td>
+      <td>0.072</td>
+      <td>313</td>
     </tr>
     <tr>
-      <th>109</th>
-      <td>scheduled_pre10</td>
+      <th>1</th>
+      <td>Scheduled</td>
+      <td>fine</td>
+      <td>-20&lt;=h&lt;-10</td>
+      <td>0.597</td>
+      <td>0.629</td>
+      <td>0.624</td>
+      <td>-0.124</td>
+      <td>0.070</td>
+      <td>313</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>Scheduled</td>
+      <td>fine</td>
+      <td>-10&lt;=h&lt;0</td>
       <td>-0.136</td>
       <td>0.529</td>
+      <td>0.574</td>
       <td>-0.086</td>
+      <td>0.056</td>
+      <td>313</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>Scheduled</td>
+      <td>fine</td>
+      <td>10&gt;=h&gt;0</td>
+      <td>0.288</td>
+      <td>0.289</td>
+      <td>0.489</td>
+      <td>-0.156</td>
+      <td>0.050</td>
+      <td>313</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>Scheduled</td>
+      <td>fine</td>
+      <td>20&gt;=h&gt;10</td>
+      <td>-0.135</td>
+      <td>0.580</td>
+      <td>0.614</td>
+      <td>-0.126</td>
+      <td>0.063</td>
+      <td>313</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>Scheduled</td>
+      <td>fine</td>
+      <td>30&gt;=h&gt;20</td>
+      <td>0.269</td>
+      <td>0.430</td>
+      <td>0.602</td>
+      <td>-0.142</td>
+      <td>0.066</td>
+      <td>313</td>
+    </tr>
+    <tr>
+      <th>8</th>
+      <td>Unscheduled</td>
+      <td>fine</td>
+      <td>-30&lt;=h&lt;-20</td>
+      <td>-0.081</td>
+      <td>0.465</td>
+      <td>0.381</td>
+      <td>-0.029</td>
+      <td>0.120</td>
+      <td>950</td>
+    </tr>
+    <tr>
+      <th>9</th>
+      <td>Unscheduled</td>
+      <td>fine</td>
+      <td>-20&lt;=h&lt;-10</td>
+      <td>-0.116</td>
+      <td>0.380</td>
+      <td>0.354</td>
+      <td>0.153</td>
+      <td>0.124</td>
+      <td>950</td>
+    </tr>
+    <tr>
+      <th>10</th>
+      <td>Unscheduled</td>
+      <td>fine</td>
+      <td>-10&lt;=h&lt;0</td>
+      <td>0.164</td>
+      <td>0.338</td>
+      <td>0.311</td>
+      <td>0.203</td>
+      <td>0.094</td>
+      <td>950</td>
+    </tr>
+    <tr>
+      <th>11</th>
+      <td>Unscheduled</td>
+      <td>fine</td>
+      <td>10&gt;=h&gt;0</td>
+      <td>-0.064</td>
+      <td>0.280</td>
+      <td>0.313</td>
+      <td>0.008</td>
+      <td>0.086</td>
+      <td>950</td>
+    </tr>
+    <tr>
+      <th>12</th>
+      <td>Unscheduled</td>
+      <td>fine</td>
+      <td>20&gt;=h&gt;10</td>
+      <td>0.070</td>
+      <td>0.203</td>
+      <td>0.353</td>
+      <td>0.001</td>
+      <td>0.108</td>
+      <td>950</td>
+    </tr>
+    <tr>
+      <th>13</th>
+      <td>Unscheduled</td>
+      <td>fine</td>
+      <td>30&gt;=h&gt;20</td>
+      <td>-0.101</td>
+      <td>0.180</td>
+      <td>0.364</td>
+      <td>0.069</td>
+      <td>0.109</td>
+      <td>950</td>
+    </tr>
+    <tr>
+      <th>16</th>
+      <td>Unscheduled, specific items</td>
+      <td>fine</td>
+      <td>-30&lt;=h&lt;-20</td>
+      <td>-0.982</td>
+      <td>0.630</td>
+      <td>0.655</td>
+      <td>-0.029</td>
+      <td>0.120</td>
+      <td>342</td>
+    </tr>
+    <tr>
+      <th>17</th>
+      <td>Unscheduled, specific items</td>
+      <td>fine</td>
+      <td>-20&lt;=h&lt;-10</td>
+      <td>-1.196</td>
+      <td>0.561</td>
+      <td>0.615</td>
+      <td>0.153</td>
+      <td>0.124</td>
+      <td>342</td>
+    </tr>
+    <tr>
+      <th>18</th>
+      <td>Unscheduled, specific items</td>
+      <td>fine</td>
+      <td>-10&lt;=h&lt;0</td>
+      <td>-0.337</td>
+      <td>0.619</td>
+      <td>0.608</td>
+      <td>0.203</td>
+      <td>0.094</td>
+      <td>342</td>
+    </tr>
+    <tr>
+      <th>19</th>
+      <td>Unscheduled, specific items</td>
+      <td>fine</td>
+      <td>10&gt;=h&gt;0</td>
+      <td>-0.300</td>
+      <td>0.605</td>
+      <td>0.585</td>
+      <td>0.008</td>
+      <td>0.086</td>
+      <td>342</td>
+    </tr>
+    <tr>
+      <th>20</th>
+      <td>Unscheduled, specific items</td>
+      <td>fine</td>
+      <td>20&gt;=h&gt;10</td>
+      <td>-0.087</td>
+      <td>0.731</td>
+      <td>0.598</td>
+      <td>0.001</td>
+      <td>0.108</td>
+      <td>342</td>
+    </tr>
+    <tr>
+      <th>21</th>
+      <td>Unscheduled, specific items</td>
+      <td>fine</td>
+      <td>30&gt;=h&gt;20</td>
+      <td>-0.236</td>
+      <td>0.453</td>
+      <td>0.617</td>
+      <td>0.069</td>
+      <td>0.109</td>
+      <td>342</td>
+    </tr>
+    <tr>
+      <th>24</th>
+      <td>Scheduled, on quarterly cycle</td>
+      <td>fine</td>
+      <td>-30&lt;=h&lt;-20</td>
+      <td>0.868</td>
+      <td>0.970</td>
+      <td>0.827</td>
+      <td>-0.139</td>
+      <td>0.072</td>
+      <td>216</td>
+    </tr>
+    <tr>
+      <th>25</th>
+      <td>Scheduled, on quarterly cycle</td>
+      <td>fine</td>
+      <td>-20&lt;=h&lt;-10</td>
+      <td>0.264</td>
+      <td>0.766</td>
+      <td>0.729</td>
+      <td>-0.124</td>
+      <td>0.070</td>
+      <td>216</td>
+    </tr>
+    <tr>
+      <th>26</th>
+      <td>Scheduled, on quarterly cycle</td>
+      <td>fine</td>
+      <td>-10&lt;=h&lt;0</td>
+      <td>-0.028</td>
+      <td>0.678</td>
+      <td>0.660</td>
+      <td>-0.086</td>
+      <td>0.056</td>
+      <td>216</td>
+    </tr>
+    <tr>
+      <th>27</th>
+      <td>Scheduled, on quarterly cycle</td>
+      <td>fine</td>
+      <td>10&gt;=h&gt;0</td>
+      <td>0.321</td>
+      <td>0.523</td>
+      <td>0.552</td>
+      <td>-0.156</td>
+      <td>0.050</td>
+      <td>216</td>
+    </tr>
+    <tr>
+      <th>28</th>
+      <td>Scheduled, on quarterly cycle</td>
+      <td>fine</td>
+      <td>20&gt;=h&gt;10</td>
+      <td>-0.131</td>
+      <td>0.893</td>
+      <td>0.719</td>
+      <td>-0.126</td>
+      <td>0.063</td>
+      <td>216</td>
+    </tr>
+    <tr>
+      <th>29</th>
+      <td>Scheduled, on quarterly cycle</td>
+      <td>fine</td>
+      <td>30&gt;=h&gt;20</td>
+      <td>0.163</td>
+      <td>0.662</td>
+      <td>0.649</td>
+      <td>-0.142</td>
+      <td>0.066</td>
+      <td>216</td>
     </tr>
   </tbody>
 </table>
 </div></div></div>
 </div>
-<p>Two cautions for reading this. Our 96 days hold about 1,260 events, roughly a
-twentieth of the paper’s sample, with 5 targets a day instead of 250, so our
-standard errors are several times the paper’s. And an 8-K often follows the
-company’s own press release, so a rise before the filing can appear for
-scheduled news too, unlike a journalist’s news flash.</p>
+<p>The paper’s claim is a rise in selections before <em>unscheduled</em> news and
+none before scheduled news, so the table should be read as a whole rather
+than cell by cell. For each group: how many buckets have the paper’s sign,
+and the largest coefficient relative to its day-clustered standard error.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="p">(</span><span class="n">fine</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">same_sign</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">fine</span><span class="p">[</span><span class="s2">"ours"</span><span class="p">])</span> <span class="o">==</span> <span class="n">np</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">fine</span><span class="p">[</span><span class="s2">"paper"</span><span class="p">]),</span>
+             <span class="n">abs_t</span><span class="o">=</span><span class="p">(</span><span class="n">fine</span><span class="p">[</span><span class="s2">"ours"</span><span class="p">]</span> <span class="o">/</span> <span class="n">fine</span><span class="p">[</span><span class="s2">"se (day)"</span><span class="p">])</span><span class="o">.</span><span class="n">abs</span><span class="p">())</span>
+ <span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"news"</span><span class="p">,</span> <span class="n">sort</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+ <span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="n">buckets</span><span class="o">=</span><span class="p">(</span><span class="s2">"bucket"</span><span class="p">,</span> <span class="s2">"size"</span><span class="p">),</span> <span class="n">same_sign_as_paper</span><span class="o">=</span><span class="p">(</span><span class="s2">"same_sign"</span><span class="p">,</span> <span class="s2">"sum"</span><span class="p">),</span>
+      <span class="n">largest_abs_t</span><span class="o">=</span><span class="p">(</span><span class="s2">"abs_t"</span><span class="p">,</span> <span class="s2">"max"</span><span class="p">))</span>
+ <span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>buckets</th>
+      <th>same_sign_as_paper</th>
+      <th>largest_abs_t</th>
+    </tr>
+    <tr>
+      <th>news</th>
+      <th></th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Scheduled</th>
+      <td>6</td>
+      <td>2</td>
+      <td>1.05</td>
+    </tr>
+    <tr>
+      <th>Unscheduled</th>
+      <td>6</td>
+      <td>3</td>
+      <td>0.53</td>
+    </tr>
+    <tr>
+      <th>Unscheduled, specific items</th>
+      <td>6</td>
+      <td>1</td>
+      <td>1.94</td>
+    </tr>
+    <tr>
+      <th>Scheduled, on quarterly cycle</th>
+      <td>6</td>
+      <td>2</td>
+      <td>1.05</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>Three cautions for reading this. Our 96 days hold about 1,260 events, roughly
+a twentieth of the paper’s sample, with 5 targets a day instead of 250, so our
+standard errors are several times the paper’s. With this many coefficients,
+one or two about two standard errors from zero is what chance alone produces.
+And an 8-K is timestamped to the second but often follows the company’s own
+press release, so the filing minute can lag the news, which would produce a
+rise before scheduled filings, unlike a journalist’s news flash.</p>
 </section>
 <section id="the-2024-update-and-the-extension">
 <h2>5. The 2024 update and the extension<a class="headerlink" href="#the-2024-update-and-the-extension" title="Link to this heading">#</a></h2>

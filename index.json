@@ -1,6 +1,6 @@
 {
   "schema": "chartbook/index/v1",
-  "generated_at": "2026-12-10T07:50:29Z",
+  "generated_at": "2026-12-10T17:58:46Z",
   "generator": {
     "name": "chartbook",
     "version": "0.6.0"
@@ -72,7 +72,7 @@
       ],
       "docs": {
         "path": "./README.md",
-        "content_hash": "sha256:1c52361bc282fd274b2ef5b589425728eb9b75a77f16a9b26d5ac36c189c0705"
+        "content_hash": "sha256:1a39d04b1a882c96dda83f6f9b5a4f145ca5fb9a410773fb5cfc3d8dc08cb0ab"
       },
       "site_dir": {
         "path": "docs_src/site"
@@ -81,7 +81,7 @@
         "index_toc.md",
         "project_overview.md"
       ],
-      "code_changed_at": "2026-12-10T07:45:42Z"
+      "code_changed_at": "2026-12-10T15:57:49Z"
     },
     {
       "kind": "Dataframe",
@@ -32897,7 +32897,7 @@
       "location": {
         "kind": "file",
         "path": "./_data/news_selection_panel.parquet",
-        "modified_at": "2026-12-10T07:50:16Z"
+        "modified_at": "2026-12-10T08:54:37Z"
       },
       "content_hash": "sha256:5c6bf093448c7c664a46a3c1493a6cc005db86a6c3ad570b213dd9741bbb4e36",
       "size_bytes": 60231,
@@ -34321,10 +34321,10 @@
       "location": {
         "kind": "file",
         "path": "./_output/replication_estimates.csv",
-        "modified_at": "2026-12-10T07:50:16Z"
+        "modified_at": "2026-12-10T08:57:12Z"
       },
-      "content_hash": "sha256:072a68405b6ba8a7d43048b26e2e22600e3b4de7488bb083ae859eb9b6b4c452",
-      "size_bytes": 10912,
+      "content_hash": "sha256:82b11a81550b2094935b2300e03e8fa714b0df8024513f416e11996eb25f6693",
+      "size_bytes": 10934,
       "glimpse": "Rows: 184\nColumns: 5\n$ table    <str> 'I', 'II', 'II', 'II', 'II'\n$ row      <str> 'r2', 'AR(3)', 'AR(3)', 'Market', 'Market'\n$ column   <str> 'mean', 'bmk_r2', 'dr2', 'bmk_r2', 'dr2'\n$ estimate <f64> 0.1307380037192242, 0.4853190022255982, 0.2077850847160975, 0.201316772121165, 0.0903424205362714\n$ se       <f64> 0.0516391729265157, 0.0892049349590661, 0.0712588844242066, 0.03745952330687, 0.0419300316102081\n\n",
       "last_dates": {
         "min": "N/A",
@@ -35229,7 +35229,7 @@
       "location": {
         "kind": "file",
         "path": "./_output/figure_news_event_time.html",
-        "modified_at": "2026-12-10T07:49:41Z"
+        "modified_at": "2026-12-10T17:57:58Z"
       },
       "content_hash": "sha256:69c2f1d41343a741e5160ff623b083bd56c2e2060b61f32ae605aa5e0c368e8d",
       "size_bytes": 150900,
@@ -35310,10 +35310,10 @@
       "location": {
         "kind": "file",
         "path": "./_output/01_project_tour.ipynb",
-        "modified_at": "2026-12-10T07:49:42Z"
+        "modified_at": "2026-12-10T17:57:59Z"
       },
-      "content_hash": "sha256:0ed5a7a149080961ca446ccdb84073c82cc9ae4d2e4d4505b3a46e8a8e0c5ced",
-      "size_bytes": 664931
+      "content_hash": "sha256:e36845c062a9641b2775bdb1c21fad9cdca4c505f95c435145ed126bb4a81883",
+      "size_bytes": 681897
     }
   ]
 }

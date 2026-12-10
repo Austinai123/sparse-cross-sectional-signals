@@ -50,6 +50,8 @@
     <script src="_static/copybutton.js?v=f281be69"></script>
     <script src="_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'index';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -485,7 +487,7 @@
                 <article class="bd-article">
                    <section class="tex2jax_ignore mathjax_ignore" id="sparse-cross-sectional-signals">
 <h1>sparse cross sectional signals<a class="headerlink" href="#sparse-cross-sectional-signals" title="Link to this heading">#</a></h1>
-<p class="cb-freshness">Code updated <time class="cb-relative-time" datetime="2026-12-10T07:45:42+00:00" title="2026-12-10 07:45 UTC">2026-12-10</time></p><p>Last updated: 2026-12-10 07:50:39 UTC</p>
+<p class="cb-freshness">Code updated <time class="cb-relative-time" datetime="2026-12-10T15:57:49+00:00" title="2026-12-10 15:57 UTC">2026-12-10</time></p><p>Last updated: 2026-12-10 17:58:59 UTC</p>
 <div class="toctree-wrapper compound">
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Project Notes</span></p>
 <ul>
@@ -507,8 +509,8 @@
 </ul>
 </div>
 <ul class="postlist-style-none postlist simple">
-<li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/austinai123--sparse_cross_sectional_signals.coverage.html">Chart: Panel coverage through time</a></p></li>
 <li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/austinai123--sparse_cross_sectional_signals.news_event_time.html">Chart: Selections around 8-K news</a></p></li>
+<li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/austinai123--sparse_cross_sectional_signals.coverage.html">Chart: Panel coverage through time</a></p></li>
 <li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/austinai123--sparse_cross_sectional_signals.influence_persistence.html">Chart: Persistence of predictive influence</a></p></li>
 <li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/austinai123--sparse_cross_sectional_signals.duration.html">Chart: How long predictors stay selected</a></p></li>
 <li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/austinai123--sparse_cross_sectional_signals.n_predictors.html">Chart: Predictors per forecast</a></p></li>
@@ -573,7 +575,7 @@
 <td><p><a href="file:///C:/Users/wsq/Desktop/Uchicago/Finm32800/sparse-cross-sectional-signals/docs/index.html">Pipeline Web Page</a></p></td>
 </tr>
 <tr class="row-odd"><td><p>Date of Last Code Update</p></td>
-<td><p>2026-12-10 07:45:42 UTC</p></td>
+<td><p>2026-12-10 15:57:49 UTC</p></td>
 </tr>
 <tr class="row-even"><td><p>OS Compatibility</p></td>
 <td><p>Windows, Linux, macOS</p></td>
@@ -608,7 +610,9 @@ with approximately zero under a shuffled baseline. Persistence
 remains positive after controlling for firm characteristics.</p>
 <p>See <a class="reference internal" href="#docs_src/predictive_influence.md"><span class="xref myst">extension methodology and results</span></a>
 for definitions, reproduction commands, regression results and limitations, and
-the Extension section of <a class="reference internal" href="#reports/report.pdf"><span class="xref myst">the report</span></a> for the write-up.</p>
+the Extension section of the report for the write-up. The report is
+<code class="docutils literal notranslate"><span class="pre">reports/report.pdf</span></code>, which <code class="docutils literal notranslate"><span class="pre">doit</span></code> compiles; PDFs are not committed, so build it
+first (see <a class="reference internal" href="#running-it"><span class="xref myst">Running it</span></a>).</p>
 </section>
 <section id="requirements">
 <h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading">#</a></h2>
@@ -632,8 +636,14 @@ Then create the WRDS password file once, interactively:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import wrds; wrds.Connection(wrds_username='YOUR_USERNAME')"</span>
 </pre></div>
 </div>
-<p>Enter your password and answer <code class="docutils literal notranslate"><span class="pre">y</span></code> when it offers to create <code class="docutils literal notranslate"><span class="pre">.pgpass</span></code>. The rest
-of the pipeline runs unattended after this.</p>
+<p>Enter your password and answer <code class="docutils literal notranslate"><span class="pre">y</span></code> when it offers to create <code class="docutils literal notranslate"><span class="pre">.pgpass</span></code>.</p>
+<p>Last, trust the project in ChartBook, once per machine. A plain <code class="docutils literal notranslate"><span class="pre">doit</span></code> builds the
+documentation site, and ChartBook only runs the full build of a cloned project
+you have trusted:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>chartbook<span class="w"> </span>trust
+</pre></div>
+</div>
+<p>The rest of the pipeline runs unattended after this.</p>
 <p>Note that <code class="docutils literal notranslate"><span class="pre">START_DATE</span></code>, <code class="docutils literal notranslate"><span class="pre">END_DATE</span></code> and <code class="docutils literal notranslate"><span class="pre">PANEL_FREQUENCY</span></code> are committed constants
 in <code class="docutils literal notranslate"><span class="pre">src/settings.py</span></code>, deliberately <em>not</em> read from <code class="docutils literal notranslate"><span class="pre">.env</span></code>, so that two people
 with different <code class="docutils literal notranslate"><span class="pre">.env</span></code> files who build the same commit get the same output.</p>
@@ -684,36 +694,40 @@ with different <code class="docutils literal notranslate"><span class="pre">.env
 <td><p>Summary tables and the coverage figure</p></td>
 <td><p>seconds</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">lasso_day</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">validation_exhibits</span></code></p></td>
+<td><p>The data-validation table and the TAQ/CRSP volume reconciliation figure</p></td>
+<td><p>under a minute</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lasso_day</span></code></p></td>
 <td><p>Rolling LASSO, one task per sampled day; only the first 3 days by default (<code class="docutils literal notranslate"><span class="pre">LASSO_DAYS</span></code> in <code class="docutils literal notranslate"><span class="pre">src/settings.py</span></code>)</p></td>
 <td><p>minutes for the demo; about 47 core-hours for all 96 days</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">spreads</span></code>, <code class="docutils literal notranslate"><span class="pre">characteristics</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">spreads</span></code>, <code class="docutils literal notranslate"><span class="pre">characteristics</span></code></p></td>
 <td><p>Per-stock-day trading costs and firm characteristics (Tables IV-VI)</p></td>
 <td><p>about a minute</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">oos_fit</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">oos_fit</span></code></p></td>
 <td><p>Tables I-II from the LASSO forecasts</p></td>
 <td><p>seconds</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">strategy_exhibits</span></code>, <code class="docutils literal notranslate"><span class="pre">trade_frequency_exhibits</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">strategy_exhibits</span></code>, <code class="docutils literal notranslate"><span class="pre">trade_frequency_exhibits</span></code></p></td>
 <td><p>Tables IV-V: strategy performance and how often it trades</p></td>
 <td><p>seconds</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">predictor_characteristics_exhibits</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">predictor_characteristics_exhibits</span></code></p></td>
 <td><p>Table VI: what the selected predictors look like</p></td>
 <td><p>minutes</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">table_news</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">table_news</span></code></p></td>
 <td><p>Table VII: selection rate around news, from the LASSO output</p></td>
 <td><p>seconds</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">report</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">report</span></code></p></td>
 <td><p>Compiles <code class="docutils literal notranslate"><span class="pre">reports/report.pdf</span></code> from every table and figure</p></td>
 <td><p>seconds</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">run_pytest</span></code></p></td>
-<td><p>Unit tests and data validation</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">run_pytest</span></code></p></td>
+<td><p>Unit tests and data validation, then the replication comparison</p></td>
 <td><p>a few minutes</p></td>
 </tr>
 </tbody>
@@ -943,9 +957,34 @@ the panel from cached bars in seconds rather than re-pulling the sample. Pass
 our own code. The strongest check is an identity: because our trade filters keep
 a strict subset of the consolidated tape, per-stock TAQ volume can never exceed
 CRSP’s. For IBM on 2005-01-03 the whole tape less corrected trades reconciles to
-CRSP’s daily volume exactly, 5,301,400 shares. Across the sample the median
-TAQ/CRSP volume ratio is 0.94, the shortfall being the auction and
-irregular-condition volume we remove on purpose.</p>
+CRSP’s daily volume exactly, 5,301,400 shares. Over all 129,103 stock-days of
+the sampled 2005-2012 days the median TAQ/CRSP volume ratio is 0.95, the
+shortfall being the auction and irregular-condition volume we remove on purpose;
+in 2024 it is 0.76, consistent with auctions taking a larger share of trading.</p>
+<p>The identity has caught three bad matches. On 2005-01-03 CRSP’s ABV, an AmBev
+ADR, closed at <span class="math notranslate nohighlight">\(52.50, but the TAQ trades under the same ticker are at \)</span>28.33 to
+<span class="math notranslate nohighlight">\(28.81 on fifteen times CRSP's volume: TAQ's ABV is a different AmBev security.
+No panel behind the reported results contains it, and the test names it in
+`KNOWN_TICKER_COLLISIONS`, so any other stock above CRSP still fails. Over every
+sampled day, PLA on 2010-08-23 and GTN on four 2024 days carry 25 to 2,000 times
+CRSP's volume. Both are companies with two share classes under one CRSP ticker,
+and the cause is the order of the screens: the liquid class closed below \)</span>5, so
+the price screen removed it before <code class="docutils literal notranslate"><span class="pre">build_universe.py</span></code> looked for shared tickers,
+and the other class then looked unique and was matched to the liquid class’s
+trades. Neither was a forecast target that day, but both could enter the LASSO
+as predictors. Their impact remains unquantified, and
+a rebuilt universe should look for shared tickers before the price screen.</p>
+<p><code class="docutils literal notranslate"><span class="pre">src/test_validate_universe.py</span></code> checks that each screen removes about what we
+expect from independent facts, with bands written down before the shares were
+computed: the universe holds 1,800 to 2,200 stocks a day around the paper’s
+roughly 2,000, the $5 screen removes 1% to 15% of stock-days, a missing ticker
+at most 1% and the TAQ match at most 5%, and no trading day falls below 90% of
+the days around it.</p>
+<p><code class="docutils literal notranslate"><span class="pre">src/validation_exhibits.py</span></code> (<code class="docutils literal notranslate"><span class="pre">doit</span> <span class="pre">validation_exhibits</span></code>) reports what all of
+these checks found, for the report: <code class="docutils literal notranslate"><span class="pre">table_validation.tex</span></code> lists each check, its
+test’s tolerance and its result, and <code class="docutils literal notranslate"><span class="pre">figure_volume_reconciliation.png</span></code> plots the
+TAQ/CRSP volume ratio on every sampled day. The tolerances are imported from the
+tests, so the table cannot drift from what they check.</p>
 <p><code class="docutils literal notranslate"><span class="pre">src/test_validate_edgar_8k.py</span></code> does the same for the 8-Ks. EDGAR records each
 filing’s acceptance time twice, in the submissions API and in the filing’s own
 header; on a random sample of 100 filings the two must agree to the second for
@@ -1022,10 +1061,13 @@ about 1.1 points; the paper’s imply about 19, so its averages come from far he
 <p>The tolerances were committed before any result existed (<code class="docutils literal notranslate"><span class="pre">docs_src/TOLERANCES.md</span></code>: within
 three of our own standard errors), so the numeric tests in <code class="docutils literal notranslate"><span class="pre">src/test_replication.py</span></code>
 fail. We report that as a finding and did not loosen anything. For how many pass, fail
-and are skipped, see the Validation section of <a class="reference internal" href="#reports/report.pdf"><span class="xref myst">the report</span></a>: it is
+and are skipped, see the Validation section of the report, <code class="docutils literal notranslate"><span class="pre">reports/report.pdf</span></code>: it is
 the one place the counts are kept, because <code class="docutils literal notranslate"><span class="pre">src/report_numbers.py</span></code> reruns the tests on
-every build. The estimates file is not committed, so CI stays green; to see
-the failures, build the exhibits (<code class="docutils literal notranslate"><span class="pre">doit</span></code>) and then run <code class="docutils literal notranslate"><span class="pre">pytest</span> <span class="pre">src/test_replication.py</span></code>.</p>
+every build. <code class="docutils literal notranslate"><span class="pre">doit</span> <span class="pre">run_pytest</span></code> runs them after the unit tests and validation and
+prints one line per failing comparison, but does not stop the pipeline on them: a
+failing unit or validation test is a bug, a failing replication test is a finding.
+The full results go to <code class="docutils literal notranslate"><span class="pre">_output/pytest_replication_results.xml</span></code>. The estimates
+file is not committed, so in CI, which runs plain <code class="docutils literal notranslate"><span class="pre">pytest</span></code>, these tests skip.</p>
 <p>Two explanations we ruled out with diagnostics: our target screen (at least 200 returns that
 day) keeps 84% of all stocks, so it cannot account for the gap; and treating quiet minutes
 as zero returns instead of missing changes the AR(3) fit only from 0.38 to 0.35 percent
@@ -1047,7 +1089,8 @@ it adds 0.29 points over an AR(3) benchmark (s.e. 0.17) against 0.21 (0.07). No 
 between the periods exceeds two standard errors, so we find no evidence of decay, but also
 no power to detect modest decay. The size gap with the paper (1.185 points over AR(3))
 remains. Stocks drawn on the same day share market moves, so the true uncertainty is larger
-than these stock-day standard errors.</p>
+than these stock-day standard errors. We chose 2024 because it is the most recent year with a
+full year of data on WRDS.</p>
 <p>To reproduce: build the 12 days with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">src/run_minute_panel.py</span> <span class="pre">YYYY-MM-DD</span></code>, run
 <code class="docutils literal notranslate"><span class="pre">DATA_DIR=&lt;folder&gt;</span> <span class="pre">sbatch</span> <span class="pre">--array=0-11</span> <span class="pre">cluster/lasso_array.sbatch</span></code> on a cluster with that
 folder holding <code class="docutils literal notranslate"><span class="pre">minute_panel/</span></code>, then <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">src/table_oos_fit.py</span> <span class="pre">--data-dir</span> <span class="pre">&lt;folder&gt;</span> <span class="pre">--output-dir</span> <span class="pre">&lt;out&gt;</span></code>.</p>
@@ -1145,28 +1188,31 @@ differ from the one behind the reported numbers. We did not rerun the 96-day clu
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/figure_coverage.py</span></code></p></td>
 <td><p>Coverage figure</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/lasso_engine.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/validation_exhibits.py</span></code></p></td>
+<td><p>Data-validation table and volume reconciliation figure</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/lasso_engine.py</span></code></p></td>
 <td><p>Rolling LASSO forecast for one stock and one minute</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/run_lasso_day.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/run_lasso_day.py</span></code></p></td>
 <td><p>Driver: one trading day of forecasts, written to <code class="docutils literal notranslate"><span class="pre">_data/lasso/</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cluster/lasso_array.sbatch</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cluster/lasso_array.sbatch</span></code></p></td>
 <td><p>Slurm job array, one task per day</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/table_oos_fit.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/table_oos_fit.py</span></code></p></td>
 <td><p>Tables I-II: fit of the LASSO against rolling OLS benchmarks</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/paper_values.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/paper_values.py</span></code></p></td>
 <td><p>The paper’s published numbers, transcribed (data only)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/test_replication.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/test_replication.py</span></code></p></td>
 <td><p>Our estimates against the paper; tolerances in <code class="docutils literal notranslate"><span class="pre">docs_src/TOLERANCES.md</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/pull_edgar_8k.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/pull_edgar_8k.py</span></code></p></td>
 <td><p>8-K timestamps from SEC EDGAR (Table VII)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/test_*.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/test_*.py</span></code></p></td>
 <td><p>Unit tests and data validation</p></td>
 </tr>
 </tbody>

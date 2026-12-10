@@ -1,5 +1,5 @@
 ---
-date: "2026-12-10 01:49:41"
+date: "2026-12-10 11:57:58"
 tags: "SEC EDGAR submissions API, NYSE TAQ (WRDS), CRSP Daily Stock File (WRDS)"
 category: "News, Table Vii"
 ---
@@ -9,7 +9,7 @@ How often the LASSO selects a stock in each minute from 30 before to 30 after it
 
 
 ```{raw} html
-<p class="cb-freshness">Chart updated <time class="cb-relative-time" datetime="2026-12-10T07:49:41+00:00" title="2026-12-10 07:49 UTC">2026-12-10</time> · Data updated <time class="cb-relative-time" datetime="2026-12-10T07:50:16+00:00" title="2026-12-10 07:50 UTC">2026-12-10</time></p>
+<p class="cb-freshness">Chart updated <time class="cb-relative-time" datetime="2026-12-10T17:57:58+00:00" title="2026-12-10 17:57 UTC">2026-12-10</time> · Data updated <time class="cb-relative-time" datetime="2026-12-10T08:54:37+00:00" title="2026-12-10 08:54 UTC">2026-12-10</time></p>
 ```
 
 
