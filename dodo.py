@@ -403,6 +403,10 @@ def task_predictor_characteristics_exhibits():
     }
 
 
+SELECTION_FIGURES = ("figure_penalty.png", "figure_duration.png",
+                     "figure_n_predictors.png")
+
+
 def task_selection_figures():
     """Figures 5-7: the LASSO's penalty, predictor duration and sparsity.
 
@@ -417,9 +421,10 @@ def task_selection_figures():
     finds. The same mismatch as the other two exhibits; consistent rather than
     correct.
 
-    Only the paper-window figures are targets. The `*_update_window` files
-    exist only when the data covers days after 2012, which a pure replication
-    run does not, and naming them would make the task fail in that case.
+    The `*_update_window` figures are targets only when update-window LASSO
+    output exists (`windows_with_data`), the same rule as the other exhibits:
+    a pure replication run has no days after 2012, and naming them then would
+    make the task fail.
     """
     dates = _lasso_dates()
     forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in dates]
@@ -427,9 +432,9 @@ def task_selection_figures():
     return {
         "actions": ["python ./src/figures_selection.py"],
         "targets": [
-            OUTPUT_DIR / "figure_penalty.png",
-            OUTPUT_DIR / "figure_duration.png",
-            OUTPUT_DIR / "figure_n_predictors.png",
+            OUTPUT_DIR / windowed(name, window)
+            for window in windows_with_data()
+            for name in SELECTION_FIGURES
         ],
         "file_dep": [
             "./src/figures_selection.py",
@@ -515,6 +520,9 @@ REPORT_EXHIBITS = [
     "table_strategy.tex",
     "table_trade_frequency.tex",
     "table_predictor_characteristics.tex",
+    "figure_n_predictors.png",
+    "figure_duration.png",
+    "figure_penalty.png",
     "table_news.tex",
 ]
 

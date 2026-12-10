@@ -221,6 +221,30 @@ targets a day, a few targets with unusual days weigh heavily in these averages.
 
 \exhibit{table_predictor_characteristics.tex}
 
+\subsection{Sparse and short-lived (Figures 5 to 7)}
+
+The paper's case that the signals are sparse and short-lived rests on three figures
+(numbered 4 to 6 in the published version). Figure~\ref{fig:n_predictors} shows the
+LASSO is sparse in our data too: it uses 8.9 predictors per forecast on average,
+against the paper's 12.7, out of well over a thousand candidates, and 35.5\% of our
+forecasts use none at all. Figure~\ref{fig:duration} shows the predictors are even
+shorter-lived than in the paper: 5\% of runs of consecutive minutes in which a stock
+predicts the same target last longer than 5 minutes and 1\% longer than 9, against
+14.2 and 25.2 minutes in the paper. Our sample cannot tell whether the shorter runs
+come from the narrower panel or from noisier estimates, so we read this as the same
+qualitative finding rather than a stronger one. The penalty in
+Figure~\ref{fig:penalty} is not comparable in level, because it depends on how the
+penalty is converted into the paper's units; only its shape over time is. It rises
+sharply in late 2008, during the financial crisis.
+
+\figureexhibit{figure_n_predictors.png}{Number of predictors per forecast, monthly
+mean, 2005--2012 (the paper's Figure 7).}{fig:n_predictors}
+\figureexhibit{figure_duration.png}{How long predictors last: the share of runs of
+consecutive minutes lasting at least $x$ minutes, 2005--2012 (the paper's
+Figure 6).}{fig:duration}
+\figureexhibit{figure_penalty.png}{The cross-validated penalty, monthly mean,
+2005--2012 (the paper's Figure 5).}{fig:penalty}
+
 \subsection{Selection around news (Table VII)}
 
 The paper's most distinctive result is that a stock is selected as a predictor more
@@ -242,7 +266,8 @@ points over AR(3) (s.e.\ 0.171), against 0.208 (0.071) in 2005--2012
 standard errors, so we find no evidence that the effect has decayed, but with 60
 stock-days we also have little power to detect modest decay. The strategy still
 loses after costs (Table~\ref{tab:strategy_sharpe-2024}). The 2024 versions of
-Tables~V to~VII are in the appendix; with twelve days they say little.
+Tables~V to~VII and Figures~5 to~7 are in the appendix; with twelve days they say
+little.
 
 \updateexhibit{table_oos_fit_update_window.tex}
 \updateexhibit{table_strategy_update_window.tex}
@@ -284,12 +309,18 @@ efficient market. \emph{Journal of Finance} 39(4), 1127--1139.
 
 \clearpage
 \appendix
-\section{2024 versions of Tables V to VII}
+\section{2024 versions of Tables V to VII and Figures 5 to 7}
 
 \updateexhibit{table_trade_frequency_update_window.tex}
 \updateexhibit{table_predictor_characteristics_update_window.tex}
 \updateexhibit{table_news_update_window.tex}
-\figureexhibit{figure_coverage_update_window.png}{Coverage of the one-minute panel
-over the 2024 update window.}{fig:coverage-2024}
+\figureexhibit{figure_n_predictors_update_window.png}{\textbf{2024 update window.}
+Number of predictors per forecast, monthly mean.}{fig:n_predictors-2024}
+\figureexhibit{figure_duration_update_window.png}{\textbf{2024 update window.} How
+long predictors last.}{fig:duration-2024}
+\figureexhibit{figure_penalty_update_window.png}{\textbf{2024 update window.} The
+cross-validated penalty, monthly mean.}{fig:penalty-2024}
+\figureexhibit{figure_coverage_update_window.png}{\textbf{2024 update window.}
+Coverage of the one-minute panel.}{fig:coverage-2024}
 
 \end{document}
