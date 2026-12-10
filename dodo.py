@@ -181,7 +181,8 @@ def task_table_news():
         yield {
             "name": window,
             "actions": [f"python ./src/table_news.py --window {window}"],
-            "targets": [OUTPUT_DIR / windowed("table_news.tex", window)],
+            "targets": [OUTPUT_DIR / windowed("table_news.tex", window),
+                        OUTPUT_DIR / windowed("figure_news_event_time.png", window)],
             "file_dep": [
                 "./src/settings.py",
                 "./src/paper_values.py",
@@ -524,6 +525,7 @@ REPORT_EXHIBITS = [
     "figure_duration.png",
     "figure_penalty.png",
     "table_news.tex",
+    "figure_news_event_time.png",
 ]
 # The predictive-influence extension: paper window only, so no 2024 version.
 EXTENSION_EXHIBITS = [

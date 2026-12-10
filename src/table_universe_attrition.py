@@ -49,9 +49,39 @@ def attrition_table(attrition):
     )
 
 
-def caption(window):
+# Short names for the screens in a caption sentence; an unknown step falls
+# back to its printed name.
+SCREEN_NAMES = {
+    "Common shares, ADRs and closed-end funds": "security-type",
+    "Previous close >= $5": "\\$5 price",
+    "Has a CRSP ticker": "CRSP-ticker",
+    "Matched to a TAQ symbol": "TAQ-match",
+}
+
+
+def takeaway(attrition):
+    """The caption's first sentence: which screens bite and what survives.
+
+    Computed from the attrition record, so it stays true when the data change.
+    `pct_dropped` is each screen's share of the stock-days left before it.
+    """
+    steps = attrition[attrition["dropped"] > 0].sort_values("dropped", ascending=False)
+    first, last = attrition.iloc[0], attrition.iloc[-1]
+    if steps.empty:
+        return f"No screen removes anything; all {first['stock_days']:,} stock-days remain. "
+    parts = [f"the {SCREEN_NAMES.get(s, latex_step_name(s))} screen {p:.1f}\\%"
+             for s, p in zip(steps["step"], steps["pct_dropped"])]
+    parts[0] = parts[0].replace(" screen ", " screen removes ", 1) + " of the stock-days left before it"
+    listed = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+    kept = 100 * last["stock_days"] / first["stock_days"]
+    return (listed[0].upper() + listed[1:]
+            + f"; {kept:.0f}\\% of NYSE-listed stock-days survive every screen. ")
+
+
+def caption(window, attrition=None):
     return (
-        f"Sample screens and what each removes, over {WINDOW_LABELS[window]}. "
+        (takeaway(attrition) if attrition is not None else "")
+        + f"Sample screens and what each removes, over {WINDOW_LABELS[window]}. "
         "Starting from every NYSE-listed security in CRSP, the security-type "
         "screen keeps common shares, ADRs and closed-end funds and removes "
         "ETFs, preferreds and units; the \\$5 screen is the paper's, applied "
@@ -71,7 +101,7 @@ def write_table(window, data_dir=DATA_DIR, output_dir=OUTPUT_DIR):
     write_latex_table(
         attrition_table(attrition),
         path,
-        caption=caption(window),
+        caption=caption(window, attrition),
         label="tab:universe_attrition" + exhibits.window_suffix(window).replace("_", "-"),
         float_format="{:,.3f}".format,
     )

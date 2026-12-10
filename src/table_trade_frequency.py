@@ -181,6 +181,56 @@ def summarize(lasso_days, ar3_days):
     return rows
 
 
+def _often(ratio):
+    return ("far more often than" if ratio >= 1.5 else "more often than" if ratio > 1.1
+            else "about as often as" if ratio >= 0.9 else "less often than")
+
+
+def frequency_takeaway(ours):
+    """First sentence of the aggregate caption, computed from our shares."""
+    parts = []
+    for label, name in (("LASSO", "LASSO"), ("AR3", "AR(3)")):
+        share, _ = ours.get(("V", "trades", label), (np.nan, np.nan))
+        paper = pv.TABLE_V_AGGREGATE["trades"][label] / PAPER_TARGETS
+        if np.isfinite(share):
+            parts.append((name, share, paper))
+    if not parts:
+        return ""
+    lead = parts[0]
+    text = (f"Our {lead[0]} strategy trades {_often(lead[1] / lead[2])} the paper's: "
+            + "; ".join(f"{n} {100 * s:.1f}\\% of targets a minute against "
+                        f"{100 * p:.1f}\\% ({s / p:.1f} times)" for n, s, p in parts) + ". ")
+    won, _ = ours.get(("V", "successful", "LASSO"), (np.nan, np.nan))
+    if np.isfinite(won) and lead[1] > 0:
+        agg = pv.TABLE_V_AGGREGATE
+        text += (f"The share of LASSO trades that succeed is {100 * won / lead[1]:.0f}\\%, "
+                 f"against the paper's {100 * agg['successful']['LASSO'] / agg['trades']['LASSO']:.0f}\\%. ")
+    return text
+
+
+def split_takeaway(ours, tolerance=5.0):
+    """First sentence of the split caption: shares of LASSO trades per half, against the paper's."""
+    total, _ = ours.get(("V", "trades", "LASSO"), (np.nan, np.nan))
+    if not np.isfinite(total) or total <= 0:
+        return ""
+    paper_total = pv.TABLE_V_AGGREGATE["trades"]["LASSO"]
+    gaps = {}
+    for group, count in pv.TABLE_V_BY_CHARACTERISTIC["trades"].items():
+        share, _ = ours.get(("V", "trades", group), (np.nan, np.nan))
+        if np.isfinite(share):
+            gaps[group] = (100 * share / total, 100 * count / paper_total)
+    if not gaps:
+        return ""
+    off = {g: v for g, v in gaps.items() if abs(v[0] - v[1]) >= tolerance}
+    if not off:
+        return (f"As shares of all LASSO trades, every half is within {tolerance:.0f} "
+                "points of the paper's, so trades tilt toward the same stocks. ")
+    detail = "; ".join(f"\\texttt{{{g.replace('_', chr(92) + '_')}}} {o:.0f}\\% against {p:.0f}\\%"
+                       for g, (o, p) in off.items())
+    return (f"As shares of all LASSO trades, the halves are within {tolerance:.0f} points "
+            f"of the paper's except {detail}. ")
+
+
 def latex_table(rows, n_days, n_targets):
     """Compare our shares to the paper's, converting the paper's counts to shares."""
     ours = exhibits.estimate_lookup(rows)
@@ -199,7 +249,8 @@ def latex_table(rows, n_days, n_targets):
         aggregate,
         ["Metric", "LASSO \\#/min", "paper share", "our share",
          "AR(3) \\#/min", "paper share", "our share"],
-        "Trading frequency of the forecast-implied strategies. The paper's counts "
+        frequency_takeaway(ours)
+        + "Trading frequency of the forecast-implied strategies. The paper's counts "
         f"are out of {PAPER_TARGETS} target stocks per day; ours are out of "
         f"{n_targets:.0f} on average, so per tolerance rule 3 the comparison is of "
         f"shares (count divided by targets), not counts. {n_days} sampled days. "
@@ -221,7 +272,8 @@ def latex_table(rows, n_days, n_targets):
     bottom = exhibits.latex_table(
         split,
         ["Metric", "Group", "Paper \\#/min", "paper share", "our share"],
-        "LASSO-implied trades by firm characteristic. Groups are median splits "
+        split_takeaway(ours)
+        + "LASSO-implied trades by firm characteristic. Groups are median splits "
         "taken within each day; \\texttt{spread\\_low} is the liquid half, the "
         "others are the upper half. The denominator is all targets, not just the "
         "group, so the two halves of a split add to the aggregate row above. "

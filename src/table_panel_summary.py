@@ -73,6 +73,18 @@ def write_latex_table(df, path, caption, label, float_format="{:,.2f}".format):
     return path
 
 
+def coverage_takeaway(summary):
+    """The caption's first sentence: how much the panel's size and coverage move by year."""
+    stocks, traded = summary["Stocks/day"], summary["Minutes traded (\\%)"]
+    if len(summary) < 2:
+        return (f"The panel holds {stocks.iloc[0]:,.0f} stocks a day, which trade in "
+                f"{traded.iloc[0]:.0f}\\% of the session's minutes. ")
+    return (f"The panel holds {stocks.min():,.0f} to {stocks.max():,.0f} stocks a day "
+            f"depending on the year, fewest in {stocks.idxmin()}, and the average stock "
+            f"trades in {traded.min():.0f}\\% to {traded.max():.0f}\\% of the session's "
+            f"minutes, most in {traded.idxmax()}. ")
+
+
 def main(argv=None):
     """Build the panel summary table for one sample window."""
     import argparse
@@ -100,7 +112,8 @@ def main(argv=None):
         summary,
         OUTPUT_DIR / exhibits.windowed_name("table_panel_summary.tex", args.window),
         caption=(
-            "One-minute return panel, by year. "
+            coverage_takeaway(summary)
+            + "One-minute return panel, by year. "
             "\\emph{Stocks/day} is the average number of stocks in the minute "
             "panel, which is narrower than the universe in the attrition table "
             "when the panel was built before the universe was widened. "
@@ -109,8 +122,7 @@ def main(argv=None):
             "remainder has no price and therefore no return. "
             "\\emph{Stale dropped} is the share of traded minutes whose return "
             "was discarded because the previous price was more than five minutes "
-            "old. Coverage is high and stable throughout, so the panel is not "
-            "materially thinner in any one year."
+            "old."
         ),
         label="tab:panel_summary",
     )

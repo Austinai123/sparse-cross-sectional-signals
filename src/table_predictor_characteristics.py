@@ -285,6 +285,57 @@ def sample_counts(pairs):
             "selection_rate": float(pairs[DEPENDENT].mean())}
 
 
+#: How each regressor reads in a caption sentence ("tilt toward ...").
+PLAIN_NAMES = {
+    "mktcap_high": "large stocks",
+    "volume_high": "high-volume stocks",
+    "volatility_high": "high-volatility stocks",
+    "spread_low": "low-spread stocks",
+    "same_industry": "the target's own industry",
+}
+
+
+def _significant(ours, name, spec, z=1.96):
+    """+1 / -1 if our coefficient is significant at about 5%, else 0."""
+    estimate, se = ours.get(("VI", name, spec), (np.nan, np.nan))
+    if not (np.isfinite(estimate) and np.isfinite(se) and se > 0):
+        return 0
+    return int(np.sign(estimate)) if abs(estimate / se) >= z else 0
+
+
+def characteristics_takeaway(ours, spec="joint"):
+    """First sentence of the caption, from which of our joint coefficients are significant."""
+    if not any(np.isfinite(ours.get(("VI", n, spec), (np.nan,))[0]) for n in REGRESSORS):
+        return ""
+    signs = {name: _significant(ours, name, spec) for name in REGRESSORS}
+    toward = [PLAIN_NAMES.get(n, n) for n, s in signs.items() if s > 0]
+    away = [PLAIN_NAMES.get(n, n) for n, s in signs.items() if s < 0]
+
+    def listed(items):
+        return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+    if not toward and not away:
+        text = ("As in the paper, no characteristic is significant at 5\\% once all "
+                "are controlled for jointly. ")
+    else:
+        clauses = ([f"away from {listed(away)}"] if away else []) + \
+                  ([f"toward {listed(toward)}"] if toward else [])
+        text = ("Unlike the paper, the predictors the LASSO selects differ by "
+                f"characteristic: controlling for all jointly, they tilt {' and '.join(clauses)} "
+                "(significant at 5\\%). ")
+    paper_coef = pv.TABLE_VI["same_industry"][spec][0]
+    ours_sign = signs.get("same_industry", 0)
+    if ours_sign == 0:
+        text += "The paper's one significant coefficient, \\texttt{same industry}, is not significant here. "
+    elif ours_sign == np.sign(paper_coef):
+        text += ("The paper's one significant coefficient, \\texttt{same industry}, is "
+                 "significant here too, with the same sign. ")
+    else:
+        text += ("The paper's one significant coefficient, \\texttt{same industry}, is "
+                 "significant here with the opposite sign. ")
+    return text
+
+
 def latex_table(rows, counts):
     """Compare our log-odds and marginal effects to the paper's, column by column."""
     targets = pv.SAMPLE["targets_per_day"]
@@ -305,7 +356,8 @@ def latex_table(rows, counts):
         body.append(cells)
 
     caption = (
-        "Logit of whether stock $n'$ was ever used as a predictor for target $n$ on "
+        characteristics_takeaway(ours)
+        + "Logit of whether stock $n'$ was ever used as a predictor for target $n$ on "
         "day $d$, on characteristics of $n'$. Point estimates are log-odds; "
         "parentheses are standard errors clustered by day and by predictor; square "
         "brackets are average marginal effects in percent. \\texttt{single} is a "

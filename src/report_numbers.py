@@ -208,8 +208,16 @@ def add_universe_and_panel(n, data_dir):
         summary = summarise_by_year(load_coverage(days, data_dir))
         n.add("PanelStocksMin", count(summary["Stocks/day"].min()))
         n.add("PanelStocksMax", count(summary["Stocks/day"].max()))
+        traded = summary["Minutes traded (\\%)"]
+        n.number("MinutesTradedMin", traded.min(), 0)
+        n.number("MinutesTradedMax", traded.max(), 0)
+        update_days = exhibits.select_window(available_panel_dates(data_dir), "update", quiet=True)
+        update = load_coverage(update_days, data_dir) if update_days else None
+        n.number("UpdateMinutesTraded",
+                 summarise_by_year(update)["Minutes traded (\\%)"].mean() if update is not None else None, 0)
     except (FileNotFoundError, ValueError, KeyError) as error:
-        for name in ("PanelStocksMin", "PanelStocksMax"):
+        for name in ("PanelStocksMin", "PanelStocksMax", "MinutesTradedMin", "MinutesTradedMax",
+                     "UpdateMinutesTraded"):
             n.lack(name, f"coverage records: {error}")
 
 
@@ -320,6 +328,34 @@ def add_selection(n, lookup):
     n.add("PaperPredictorsMean", fixed(pv.FIGURES["n_predictors_selected_mean"], 1))
     n.add("PaperDurationPctFive", fixed(pv.FIGURES["duration_minutes_p95"], 1))
     n.add("PaperDurationPctOne", fixed(pv.FIGURES["duration_minutes_p99"], 1))
+
+    # The 2024 versions, for the appendix figures' captions.
+    u_mean, _ = estimate(lookup, "Fig7", "n_predictors_selected", "mean", "update")
+    u95, _ = estimate(lookup, "Fig6", "duration_minutes", "p95", "update")
+    n.number("UpdatePredictorsMean", u_mean, 1)
+    n.number("UpdateDurationPctFive", u95, 0)
+
+
+def add_news_raw(n, data_dir):
+    """The raw event-time averages the news figure draws (unscheduled filings):
+    the ten minutes before the filing against every other minute."""
+    from table_news import event_time_means, news_panel_path
+
+    path = news_panel_path(data_dir, "paper")
+    if not path.exists():
+        for name in ("NewsRawPreTen", "NewsRawElsewhere", "NewsRawSd"):
+            n.lack(name, f"{path} missing")
+        return
+    means = event_time_means(pd.read_parquet(path, columns=["kind", "h", "y"]))
+    if "unscheduled" not in means:
+        for name in ("NewsRawPreTen", "NewsRawElsewhere", "NewsRawSd"):
+            n.lack(name, "no unscheduled events")
+        return
+    unscheduled = means["unscheduled"]
+    before = unscheduled.index.to_series().between(-10, -1)
+    n.number("NewsRawPreTen", unscheduled[before].mean(), 2)
+    n.number("NewsRawElsewhere", unscheduled[~before & (unscheduled.index != 0)].mean(), 2)
+    n.number("NewsRawSd", unscheduled.std(), 2)
 
 
 def add_news(n, lookup):
@@ -499,6 +535,7 @@ def build_numbers(data_dir=DATA_DIR, output_dir=OUTPUT_DIR):
     add_trading(n, lookup, data_dir)
     add_selection(n, lookup)
     add_news(n, lookup)
+    add_news_raw(n, data_dir)
     add_extension(n, output_dir)
     add_validation(n, data_dir)
     add_screen(n)
