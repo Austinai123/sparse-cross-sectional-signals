@@ -308,18 +308,17 @@ percent, mean over stock-days, standard error in brackets, over 480 stock-days:
 The direction replicates and the size does not. The LASSO forecast is positively
 related to realized returns (mean correlation 0.009 over 480 stock-days, 53% positive)
 and adds about 2.9 standard errors of fit over an AR(3) benchmark, but our magnitudes
-are 5 to 20 times below the paper's, and even the AR(3) benchmark, which involves no
+are 6 to 27 times below the paper's, and even the AR(3) benchmark, which involves no
 LASSO, is 15 times lower. Our standard errors imply a per-stock-day standard deviation of
 about 1.1 points; the paper's imply about 19, so its averages come from far heavier tails.
 
 The tolerances were committed before any result existed (`docs_src/TOLERANCES.md`: within
 three of our own standard errors), so the numeric tests in `src/test_replication.py`
 fail. We report that as a finding and did not loosen anything. With the estimates file
-present, 15 tests fail and 4 pass (the LASSO fit is positive, AR(3) fits better than the
-LASSO alone, the LASSO adds fit over AR(3), and the market benchmark alone is within
-tolerance); the rest are skipped as not replicated. The estimates file is not
-committed, so CI stays green; to see the failures run `doit oos_fit` on all 96 days of
-forecasts and then `pytest src/test_replication.py`.
+present, many fail, some pass and the rest are skipped as not replicated; the report's Validation
+section quotes the current counts, which `src/report_numbers.py` gets by rerunning the
+tests on every build. The estimates file is not committed, so CI stays green; to see
+the failures, build the exhibits (`doit`) and then run `pytest src/test_replication.py`.
 
 Two explanations we ruled out with diagnostics: our target screen (at least 200 returns that
 day) keeps 84% of all stocks, so it cannot account for the gap; and treating quiet minutes

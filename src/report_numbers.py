@@ -21,6 +21,11 @@ volume check.
 
 import argparse
 import math
+import re
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
@@ -39,6 +44,12 @@ MISSING = r"\textbf{??}"
 VALIDATION_DAY = "2005-01-03"
 # Our volume may exceed CRSP's by rounding only.
 VOLUME_TOLERANCE = 1.001
+# The replication tests (paper's number against ours), rerun on every build so
+# the report quotes the current pass and fail counts.
+REPLICATION_TESTS = Path(__file__).resolve().parent / "test_replication.py"
+# The cluster job that produced the reported LASSO forecasts; its target screen
+# is read from here rather than restated.
+LASSO_JOB = Path(__file__).resolve().parents[1] / "cluster" / "lasso_array.sbatch"
 
 
 def numbers_path(output_dir=OUTPUT_DIR):
@@ -229,8 +240,8 @@ def add_fit(n, lookup):
         if finite(ours) and ours > 0:
             ratios.append(paper["dr2"][0] / ours)
     if ratios:
-        n.add("GapMin", count(math.floor(min(ratios))))
-        n.add("GapMax", count(math.ceil(max(ratios))))
+        n.add("GapMin", count(min(ratios)))
+        n.add("GapMax", count(max(ratios)))
     else:
         n.lack("GapMin", "Tables I-II not built")
         n.lack("GapMax", "Tables I-II not built")
@@ -298,6 +309,12 @@ def add_selection(n, lookup):
     n.number("PredictorsMean", mean, 1)
     n.number("DurationPctFive", p95, 0)
     n.number("DurationPctOne", p99, 0)
+    # The other reading of the paper's definition (figures_selection.py):
+    # each run measured again from every forecast minute.
+    f95, _ = estimate(lookup, "Fig6", "duration_minutes_forward", "p95")
+    f99, _ = estimate(lookup, "Fig6", "duration_minutes_forward", "p99")
+    n.number("DurationForwardPctFive", f95, 0)
+    n.number("DurationForwardPctOne", f99, 0)
     n.add("PaperPredictorsMean", fixed(pv.FIGURES["n_predictors_selected_mean"], 1))
     n.add("PaperDurationPctFive", fixed(pv.FIGURES["duration_minutes_p95"], 1))
     n.add("PaperDurationPctOne", fixed(pv.FIGURES["duration_minutes_p99"], 1))
@@ -310,6 +327,10 @@ def add_news(n, lookup):
     n.number("NewsCoef", coef, 3)
     n.add("PaperNewsCoef", fixed(paper_coef, 3))
     n.number("NewsSeRatio", se / paper_se if finite(se) else None, 1)
+
+    from build_news_events import CYCLE_DAYS
+    n.add("CycleLow", count(CYCLE_DAYS[0]))
+    n.add("CycleHigh", count(CYCLE_DAYS[1]))
 
 
 def add_validation(n, data_dir):
@@ -340,6 +361,56 @@ def add_validation(n, data_dir):
     n.number("VolumeWorstRatio", ratio[worst], 0)
 
 
+def add_screen(n, job=LASSO_JOB):
+    """The target screen the reported LASSO run used (cluster job)."""
+    text = Path(job).read_text() if Path(job).exists() else ""
+    found = re.search(r"--min-target-returns\s+(\d+)", text)
+    if found:
+        n.add("MinTargetReturns", count(int(found.group(1))))
+    else:
+        n.lack("MinTargetReturns", f"no --min-target-returns in {job}")
+
+
+def add_edgar_check(n, data_dir):
+    """8-K acceptance times from the API against the filings' own headers."""
+    from pull_edgar_8k import load_timestamp_check, timestamp_check_path
+
+    if not timestamp_check_path(data_dir).exists():
+        n.lack("EdgarChecked", "timestamp check not pulled")
+        n.lack("EdgarExact", "timestamp check not pulled")
+        return
+    check = load_timestamp_check(data_dir)
+    n.add("EdgarChecked", count(len(check)))
+    n.add("EdgarExact", count((check["diff_hours"] == 0).sum()))
+
+
+def replication_test_counts(tests=REPLICATION_TESTS):
+    """(passed, failed, skipped) from a fresh run of the replication tests."""
+    with tempfile.TemporaryDirectory() as tmp:
+        xml = Path(tmp) / "results.xml"
+        subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                        f"--junitxml={xml}", str(tests)],
+                       check=False, capture_output=True)
+        if not xml.exists():
+            return None
+        suite = ET.parse(xml).getroot()
+        suite = suite if suite.tag == "testsuite" else suite.find("testsuite")
+    total, skipped = int(suite.get("tests")), int(suite.get("skipped"))
+    failed = int(suite.get("failures")) + int(suite.get("errors"))
+    return total - failed - skipped, failed, skipped
+
+
+def add_tests(n):
+    names = ("TestsPassed", "TestsFailed", "TestsSkipped")
+    counts = replication_test_counts()
+    if counts is None:
+        for name in names:
+            n.lack(name, "the replication tests did not run")
+        return
+    for name, value in zip(names, counts):
+        n.add(name, count(value))
+
+
 def build_numbers(data_dir=DATA_DIR, output_dir=OUTPUT_DIR):
     lookup = exhibits.estimate_lookup(
         exhibits.read_estimates(Path(output_dir) / exhibits.ESTIMATES_FILENAME))
@@ -352,6 +423,9 @@ def build_numbers(data_dir=DATA_DIR, output_dir=OUTPUT_DIR):
     add_selection(n, lookup)
     add_news(n, lookup)
     add_validation(n, data_dir)
+    add_screen(n)
+    add_edgar_check(n, data_dir)
+    add_tests(n)
     return n
 
 

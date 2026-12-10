@@ -541,6 +541,10 @@ def task_report_numbers():
             "./src/report_numbers.py",
             "./src/paper_values.py",
             "./src/settings.py",
+            # Rerun for its pass/fail counts, which the report quotes.
+            "./src/test_replication.py",
+            "./src/build_news_events.py",
+            "./cluster/lasso_array.sbatch",
             OUTPUT_DIR / "replication_estimates.csv",
             DATA_DIR / "universe.parquet",
         ],

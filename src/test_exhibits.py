@@ -132,7 +132,8 @@ def test_suffixing_leaves_the_numbers_alone():
 
 def test_describe_window_names_the_sample_and_warns_off_the_pool():
     paper = exhibits.describe_window("paper", [PAPER_DAY, LAST_PAPER_DAY])
-    assert "paper's sample" in paper and "2 sampled days" in paper
+    # Our days drawn from the paper's period, not the paper's own sample.
+    assert paper.startswith("Our days from the paper's sample period") and "2 days" in paper
 
     update = exhibits.describe_window("update", DAYS[2:])
     assert "makes no claim" in update

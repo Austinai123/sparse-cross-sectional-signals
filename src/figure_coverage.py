@@ -96,7 +96,7 @@ def plot_coverage(stats, path):
     ax_top.plot(stats.index, stats["n_stocks"], color=SERIES, linewidth=1.6)
     ax_top.set_ylabel("Stocks in sample", color=SECONDARY_INK, fontsize=10)
     ax_top.set_title(
-        "Stocks passing the sample screens on each trading day",
+        "Stocks in the minute panel on each sampled day",
         color=PRIMARY_INK,
         fontsize=11,
         loc="left",

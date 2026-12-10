@@ -79,8 +79,8 @@ from raw TAQ, CRSP and SEC EDGAR data and run it on \stat{SampleDays} randomly
 drawn days of the paper's 2005--2012 sample, \stat{TargetsPerDay} target stocks a
 day, and on \stat{UpdateDays} days of 2024. The direction of the main result
 replicates: the LASSO adds out-of-sample fit over an autoregressive benchmark, by
-\stat{ArGainT} standard errors. Its size does not: our gains are \stat{GapMin} to
-\stat{GapMax} times smaller than the paper's, and the fit of the benchmark itself,
+\stat{ArGainT} standard errors. Its size does not: the LASSO's fit and its gains are
+\stat{GapMin} to \stat{GapMax} times smaller than the paper's, and the fit of the benchmark itself,
 which involves no LASSO, is \stat{ArBmkGap} times smaller. The trading strategy loses money after
 costs, and the news result is not distinguishable from zero in our sample. We find
 no evidence that the effect has decayed by 2024, but we have little power to detect
@@ -152,7 +152,11 @@ chosen by \stat{Folds}-fold cross-validation; it forecasts each target from 10:0
 \stat{PaperTargets} targets on all \stat{PaperDays} trading days. That was beyond our
 compute budget, so we draw one day per month at random (\stat{SampleDays} days) and
 \stat{TargetsPerDay} targets per day (\stat{SampleTargetDays} stock-days), using a
-cluster job array. The update window uses the same design on one day per month of
+cluster job array. The paper draws its targets before the day starts. The run behind
+our reported results instead drew them only from stocks with at least
+\stat{MinTargetReturns} one-minute returns that day, a screen that uses same-day
+information the paper's design avoids. The pipeline no longer applies it by
+default, but we did not have time to rerun the full sample without it. The update window uses the same design on one day per month of
 2024 (\stat{UpdateDays} days, \stat{UpdateTargetDays} stock-days).
 Table~\ref{tab:departures} lists every departure.
 
@@ -164,7 +168,7 @@ Table~\ref{tab:departures} lists every departure.
 Choice & Paper & Ours \\
 \midrule
 Sample & every trading day 2005--2012 (\stat{PaperDays} days) & \stat{SampleDays} randomly drawn days, one per month \\
-Targets & \stat{PaperTargets} stocks a day & \stat{TargetsPerDay} stocks a day, among those with enough returns that day \\
+Targets & \stat{PaperTargets} stocks a day, drawn before the day starts & \stat{TargetsPerDay} stocks a day, drawn among those with at least \stat{MinTargetReturns} returns that day (same-day information) \\
 Universe & \stat{PaperCandidates} NYSE stocks a day & common stock only in the reported panels \\
 LASSO software & R \texttt{cv.glmnet} & scikit-learn \texttt{LassoCV} \\
 Missing returns & not stated & predictors set to zero; target minutes dropped \\
@@ -187,13 +191,16 @@ much adding the LASSO forecast improves it, averaged over stock-days. The direct
 replicates. The LASSO alone has a positive out-of-sample fit (\stat{LassoRsq}\%,
 s.e.\ \stat{LassoRsqSe}, against the paper's \stat{PaperLassoRsq}\%) and adds
 \stat{ArGain} points over an AR(3) benchmark (s.e.\ \stat{ArGainSe}), or
-\stat{ArGainT} standard errors. The size does not replicate: our gains are
-\stat{GapMin} to \stat{GapMax} times smaller than the paper's. Even the AR(3)
+\stat{ArGainT} standard errors. The size does not replicate: the LASSO's own fit and
+its gains over the benchmarks are \stat{GapMin} to \stat{GapMax} times smaller than
+the paper's. Even the AR(3)
 benchmark, which involves no LASSO at all, fits \stat{ArBmkGap} times worse
-(\stat{ArBmkRsq}\% against \stat{PaperArBmkRsq}\%), so the gap lies in the data or
-the sample rather than in the LASSO step. The diagnostics in the project README
-rule out two explanations: our screen on target stocks, and treating quiet minutes
-as zero returns rather than missing. One claim fails outright: in the paper, the
+(\stat{ArBmkRsq}\% against \stat{PaperArBmkRsq}\%), which suggests the gap lies in
+the data or the sample rather than in the LASSO step. The diagnostics in the project
+README make two explanations unlikely without ruling them out: our screen on target
+stocks (Section~3), which keeps most stocks but could still select which ones are
+targets, and treating quiet minutes as zero returns rather than missing. One claim
+fails outright: in the paper, the
 LASSO adds more over the market benchmark than over AR(3) (\stat{PaperMarketGain}
 against \stat{PaperArGain} points); in ours, it adds \stat{MarketVsArWord}
 (\stat{MarketGain} against \stat{ArGain}).
@@ -246,14 +253,18 @@ The paper's case that the signals are sparse and short-lived rests on three figu
 LASSO is sparse in our data too: it uses \stat{PredictorsMean} predictors per
 forecast on average, against the paper's \stat{PaperPredictorsMean}, out of
 \stat{PanelStocksMin} to \stat{PanelStocksMax} candidates a day on average, and \stat{ZeroPredictorPct}\% of our forecasts use
-none at all. Figure~\ref{fig:duration} shows the predictors are even shorter-lived
-than in the paper. Of the runs of consecutive minutes in which a stock predicts the
-same target, the top \stat{DurationTailFive}\% last longer than
-\stat{DurationPctFive} minutes and the top \stat{DurationTailOne}\% longer than
-\stat{DurationPctOne}, against \stat{PaperDurationPctFive} and
-\stat{PaperDurationPctOne} minutes in the paper. Our sample cannot tell whether the shorter runs
-come from the narrower panel or from noisier estimates, so we read this as the same
-qualitative finding rather than a stronger one. The penalty in
+none at all. Figure~\ref{fig:duration} shows the predictors are short-lived, as in
+the paper, but the levels are not like for like. The paper reports that the top
+\stat{DurationTailFive}\% of predictors last longer than \stat{PaperDurationPctFive}
+minutes and the top \stat{DurationTailOne}\% longer than
+\stat{PaperDurationPctOne}, and does not say whether a run of consecutive minutes in
+which a stock predicts the same target counts once or is measured again from every
+minute within it. Counting each run once, as the figure does, ours are
+\stat{DurationPctFive} and \stat{DurationPctOne} minutes; measuring from every
+minute, \stat{DurationForwardPctFive} and \stat{DurationForwardPctOne}. Ours are
+shorter under both measures, but how much shorter depends on the measure, and our
+sample cannot tell whether the difference comes from the narrower panel or from
+noisier estimates. We read this as the same qualitative finding. The penalty in
 Figure~\ref{fig:penalty} is not comparable in level, because it depends on how the
 penalty is converted into the paper's units; only its shape over time is. It rises
 sharply in late 2008, during the financial crisis.
@@ -270,13 +281,26 @@ Figure 6).}{fig:duration}
 
 The paper's most distinctive result is that a stock is selected as a predictor more
 often in the ten minutes before unscheduled news about it. Table~\ref{tab:news}
-repeats the test with 8-K filings. The coefficient on the ten minutes before
-unscheduled filings has the paper's sign and a similar size (\stat{NewsCoef} against
-\stat{PaperNewsCoef} selections per minute out of \stat{PaperTargets}), but our
-standard error is \stat{NewsSeRatio} times the paper's, so we cannot distinguish it
-from zero. That is what we would expect: only events that fall on one of our
-\stat{SampleDays} days with a target that might select them
-enter the test, and 8-K acceptance times are a coarser news clock than news flashes.
+repeats the test with 8-K filings, comparing each event with its own filing minute
+(event fixed effects). Unscheduled filings are those reporting events that can
+arrive without warning, such as material agreements, acquisitions and impairments;
+scheduled filings are earnings releases. Two robustness subsets narrow each group:
+unscheduled filings that report a specific event, leaving out filings whose only
+items are the Regulation FD and ``other events'' catch-alls; and earnings filings
+that arrive on the firm's quarterly cycle, \stat{CycleLow} to \stat{CycleHigh} days
+after its previous one.
+
+The ten minutes before unscheduled filings give \stat{NewsCoef} selections per
+minute out of \stat{PaperTargets} against the paper's \stat{PaperNewsCoef}, with a
+standard error \stat{NewsSeRatio} times the paper's. That bucket matches the paper's
+sign, but the rest of the table does not: the unscheduled bucket ten to twenty
+minutes before the filing, the half hour before it taken together, and the
+specific-items subset in nearly every bucket point the other way, scheduled filings rise before the filing
+where the paper finds a fall, and nothing is reliably different from zero. Only
+events that fall on one of our \stat{SampleDays} days enter the test, which explains
+the large standard errors. 8-Ks are timestamped to the second but often follow the
+company's own press release, so the filing minute can lag the news, which would
+produce a rise before scheduled filings.
 
 \exhibit{table_news.tex}
 
@@ -305,9 +329,16 @@ reference day, 2005-01-03, the median ratio of our volume to CRSP's is
 The worst is \stat{VolumeWorstSymbol}, whose TAQ volume is \stat{VolumeWorstRatio}
 times its CRSP volume, most likely because its ticker matched another security's
 TAQ line. So few stocks cannot move our results, but each failure is a real
-mismatch. The tolerances for comparing our numbers with the paper's were committed
+mismatch. The 8-K acceptance times are checked the same way: for a random sample of
+\stat{EdgarChecked} filings, the time EDGAR's API reports matches the acceptance
+time in the filing's own header in \stat{EdgarExact} cases.
+
+The tolerances for comparing our numbers with the paper's were committed
 before any result existed: within \stat{ToleranceSe} of our own standard errors. We
 report the comparisons that fail as failing rather than loosening the tolerances.
+On the results in this report, \stat{TestsFailed} of these replication tests fail,
+\stat{TestsPassed} pass, and \stat{TestsSkipped} are skipped because they cover
+exhibits we did not replicate.
 
 \section{Conclusion}
 

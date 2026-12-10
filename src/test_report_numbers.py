@@ -85,3 +85,16 @@ def test_the_latex_defines_one_macro_per_number():
     n = rn.Numbers()
     n.add("LassoRsq", "0.131")
     assert "\\newcommand{\\rnLassoRsq}{0.131}" in n.latex()
+
+
+def test_the_target_screen_is_read_from_the_cluster_job(tmp_path):
+    job = tmp_path / "job.sbatch"
+    job.write_text('python src/run_lasso_day.py "$DAY" --n-targets 5 --min-target-returns 200\n')
+    n = rn.Numbers()
+    rn.add_screen(n, job)
+    assert n.values["MinTargetReturns"] == "200"
+
+    job.write_text('python src/run_lasso_day.py "$DAY" --n-targets 5\n')
+    n = rn.Numbers()
+    rn.add_screen(n, job)
+    assert "MinTargetReturns" in n.missing
