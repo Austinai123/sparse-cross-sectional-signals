@@ -1,0 +1,2747 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>A Tour of the Sparse Signals Replication &#8212; sparse cross sectional signals</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/sphinx-book-theme.css?v=a3416100" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=1e83680c" />
+    <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../../../_static/documentation_options.js?v=b9472d72"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'cb/notebooks/austinai123--sparse_cross_sectional_signals/01_project_tour';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../../_static/chartbook-freshness.js?v=8268199e"></script>
+    <link rel="icon" href="../../../_static/favicon.ico"/>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Chart List" href="../../charts.html" />
+    <link rel="prev" title="Project Overview" href="../../../project_overview.html" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+     
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/logo.png" class="logo__image only-light" alt="sparse cross sectional signals - Home"/>
+    <img src="../../../_static/logo.png" class="logo__image only-dark pst-js-only" alt="sparse cross sectional signals - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../../../index.html">
+                    sparse cross sectional signals
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Project Notes</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../project_overview.html">Project Overview</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Notebooks 📖</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">A Tour of the Sparse Signals Replication</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Charts 📈</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../charts.html">Chart List</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Dataframes 📊</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/cik_link.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:cik_link</span></code> - CRSP permno to SEC CIK link</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/edgar_8k.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:edgar_8k</span></code> - 8-K filings with acceptance times</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/edgar_8k_by_permno.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:edgar_8k_by_permno</span></code> - 8-K filings by stock</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/edgar_timestamp_check.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:edgar_timestamp_check</span></code> - 8-K timestamp check</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/factors_daily.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:factors_daily</span></code> - Daily risk factors and index return</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_concentration</span></code> - Daily influence concentration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration_benchmark.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_concentration_benchmark</span></code> - Influence concentration against sampling noise</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration_by_day.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_concentration_by_day</span></code> - Daily influence concentration against sampling noise</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/influence_month_pairs.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_month_pairs</span></code> - Monthly influence rank correlations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/influence_persistence_summary.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_persistence_summary</span></code> - Influence persistence summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/influence_regression_monthly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_regression_monthly</span></code> - Monthly influence coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/influence_regression_summary.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_regression_summary</span></code> - Influence regression summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/influence_robust_regression_monthly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_robust_regression_monthly</span></code> - Monthly influence coefficients with a return-coverage control</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/influence_robust_regression_summary.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_robust_regression_summary</span></code> - Influence regressions with a return-coverage control</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/influence_run_lengths.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_run_lengths</span></code> - Predictor run lengths</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/influence_shuffled.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_shuffled</span></code> - Shuffled influence benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/lasso_forecasts.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:lasso_forecasts</span></code> - Rolling LASSO forecasts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/lasso_selected.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:lasso_selected</span></code> - LASSO selected predictors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/minute_returns.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:minute_returns</span></code> - One-minute return panel</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/news_event_attrition.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_event_attrition</span></code> - News event screen attrition</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/news_events.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_events</span></code> - News event sample</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/news_selection_panel.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_selection_panel</span></code> - Selections around news</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/panel_coverage.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:panel_coverage</span></code> - Minute panel coverage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/predictive_influence.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:predictive_influence</span></code> - Daily predictive influence</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/replication_estimates.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:replication_estimates</span></code> - Replication estimates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/spreads_daily.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:spreads_daily</span></code> - Per-stock-day bid-ask spreads</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/universe.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:universe</span></code> - Sample universe</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../dataframes/austinai123--sparse_cross_sectional_signals/universe_attrition.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:universe_attrition</span></code> - Sample screen attrition</a></li>
+</ul>
+
+    </div>
+</nav></div>
+        <div class="sidebar-primary-item">
+<div class="ablog-sidebar-item ablog__categories">
+  <h3>
+    <a href="../../charts/index/category.html">Categories</a>
+  </h3>
+  <ul>
+     
+    <li>
+      <a href="../../charts/index/category/coverage.html">Coverage (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/duration.html">Duration (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/extension.html">Extension (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/lasso.html">Lasso (3)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/news.html">News (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/penalty.html">Penalty (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/predictive-influence.html">Predictive Influence (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/sparsity.html">Sparsity (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/table-vii.html">Table Vii (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/taq.html">Taq (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/validation.html">Validation (1)</a>
+    </li>
+     
+  </ul>
+</div>
+</div>
+        <div class="sidebar-primary-item">
+<div class="ablog-sidebar-item ablog__tagcloud">
+  <link
+    rel="stylesheet"
+    href="../../../_static/ablog/tagcloud.css"
+    type="text/css"
+  />
+  <h3><a href="../../charts/index/tag.html">Tags</a></h3>
+  <ul class="ablog-cloud">
+     
+    <li class="ablog-cloud ablog-cloud-5">
+      <a href="../../charts/index/tag/crsp-daily-stock-file-wrds.html">CRSP Daily Stock File (WRDS)</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-5">
+      <a href="../../charts/index/tag/nyse-taq-wrds.html">NYSE TAQ (WRDS)</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-1">
+      <a href="../../charts/index/tag/sec-edgar-submissions-api.html">SEC EDGAR submissions API</a>
+    </li>
+     
+  </ul>
+</div>
+</div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../../_sources/cb/notebooks/austinai123--sparse_cross_sectional_signals/01_project_tour.ipynb" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.ipynb</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>A Tour of the Sparse Signals Replication</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-sample-universe">1. The sample universe</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-minute-panel-and-the-lasso">2. The minute panel and the LASSO</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-replication-scorecard">3. The replication scorecard</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-gets-selected-around-news-table-vii">4. What gets selected around news (Table VII)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-2024-update-and-the-extension">5. The 2024 update and the extension</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#where-to-go-from-here">Where to go from here</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                   <section class="tex2jax_ignore mathjax_ignore" id="a-tour-of-the-sparse-signals-replication">
+<h1>A Tour of the Sparse Signals Replication<a class="headerlink" href="#a-tour-of-the-sparse-signals-replication" title="Link to this heading">#</a></h1>
+<p>This notebook walks through the data and the analysis behind our replication
+of Chinco, Clark-Joseph and Ye (2019), <em>Sparse Signals in the Cross-Section
+of Returns</em>. The paper hands the LASSO the entire cross-section of lagged
+one-minute NYSE returns and asks it to forecast each stock’s next-minute
+return, with no prior about which stocks should matter. It finds that the
+LASSO improves both forecast fit and trading performance by picking
+predictors that are <strong>unexpected, short-lived and sparse</strong>, and that those
+predictors tend to be stocks with fresh news.</p>
+<p>Everything shown here is read from files the pipeline (<code class="docutils literal notranslate"><span class="pre">doit</span></code>) has already
+built; the notebook computes nothing that matters. Each section names the
+module that does the real work, so you can go from a number here to the code
+that produced it.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Step</p></th>
+<th class="head"><p>What it produces</p></th>
+<th class="head"><p>Module</p></th>
+<th class="head"><p>doit task</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>Sample universe: eligible NYSE stock-days</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">build_universe.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">universe</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p>One-minute return panel for each sampled day</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">build_minute_panel.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">minute_panel</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>3</p></td>
+<td><p>Rolling LASSO forecasts and selected predictors</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">run_lasso_day.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">lasso_day</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>4</p></td>
+<td><p>Tables I-VI and the selection figures</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">table_*.py</span></code>, <code class="docutils literal notranslate"><span class="pre">figures_selection.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">oos_fit</span></code>, <code class="docutils literal notranslate"><span class="pre">strategy_exhibits</span></code>, …</p></td>
+</tr>
+<tr class="row-even"><td><p>5</p></td>
+<td><p>8-K news events and Table VII</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pull_edgar_8k.py</span></code>, <code class="docutils literal notranslate"><span class="pre">build_news_events.py</span></code>, <code class="docutils literal notranslate"><span class="pre">table_news.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pull:edgar_8k</span></code>, <code class="docutils literal notranslate"><span class="pre">news_events</span></code>, <code class="docutils literal notranslate"><span class="pre">table_news</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>6</p></td>
+<td><p>2024 update window; extension: predictive influence</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">exhibits.py</span></code>, <code class="docutils literal notranslate"><span class="pre">influence_persistence.py</span></code>, <code class="docutils literal notranslate"><span class="pre">influence_characteristics.py</span></code>, <code class="docutils literal notranslate"><span class="pre">influence_robustness.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">*:update</span></code>, <code class="docutils literal notranslate"><span class="pre">influence_persistence</span></code>, <code class="docutils literal notranslate"><span class="pre">influence_characteristics</span></code>, <code class="docutils literal notranslate"><span class="pre">influence_robustness</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>A note on scale.</strong> The paper runs 250 target stocks on every trading day
+from 2005 to 2012: 2,013 days x 250 targets x 356 forecasts, about 179
+million cross-validated LASSO fits. We keep the estimator (every stock in the
+minute panel as a candidate predictor, a 30-minute window, 3 lags, 10-fold
+cross-validation, 356 forecasts a day) and shrink the sample: one random
+trading day per month (96 days) and 5 targets per day. Averages should come
+out similar; standard errors are much wider.</p>
+<p><strong>Three departures to keep in mind</strong>, as in the README and the report:</p>
+<ul class="simple">
+<li><p>The minute panels behind the LASSO output hold <strong>common stock only</strong>
+(about 1,350 stocks a day). They were built before the universe was widened
+to ADRs and closed-end funds, so they are narrower than the universe in
+section 1.</p></li>
+<li><p><strong>5 targets a day</strong> instead of 250.</p></li>
+<li><p>The run behind the reported results drew its targets only from stocks
+with <strong>at least 200 one-minute returns that day</strong>. That screen uses
+same-day information the paper’s design avoids. The pipeline no longer
+applies it by default, but the full sample was not rerun without it.</p></li>
+</ul>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">exhibits</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">paper_values</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">test_replication</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">rep</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">build_news_events</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_news_events</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">build_universe</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_attrition</span><span class="p">,</span> <span class="n">load_universe</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pull_edgar_8k</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_edgar_8k</span><span class="p">,</span> <span class="n">load_timestamp_check</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">PAPER_END_DATE</span><span class="p">,</span> <span class="n">PAPER_START_DATE</span><span class="p">,</span> <span class="n">config</span>
+
+<span class="n">DATA_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">config</span><span class="p">(</span><span class="s2">"DATA_DIR"</span><span class="p">))</span>
+<span class="n">OUTPUT_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">config</span><span class="p">(</span><span class="s2">"OUTPUT_DIR"</span><span class="p">))</span>
+<span class="n">PAPER</span> <span class="o">=</span> <span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">PAPER_START_DATE</span><span class="p">),</span> <span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">PAPER_END_DATE</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+<section id="the-sample-universe">
+<h2>1. The sample universe<a class="headerlink" href="#the-sample-universe" title="Link to this heading">#</a></h2>
+<p>The paper uses every NYSE-listed stock priced at $5 or more at the previous
+close. <code class="docutils literal notranslate"><span class="pre">build_universe.py</span></code> applies those screens day by day to the CRSP daily
+file and matches each stock to its TAQ symbol. The result is one row per
+eligible stock-day.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">universe</span> <span class="o">=</span> <span class="n">load_universe</span><span class="p">()</span>
+<span class="n">paper_universe</span> <span class="o">=</span> <span class="n">universe</span><span class="p">[</span><span class="n">universe</span><span class="p">[</span><span class="s2">"date"</span><span class="p">]</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="o">*</span><span class="n">PAPER</span><span class="p">)]</span>
+<span class="n">paper_universe</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>date</th>
+      <th>permno</th>
+      <th>symbol</th>
+      <th>sym_root</th>
+      <th>sym_suffix</th>
+      <th>ticker</th>
+      <th>prev_close</th>
+      <th>market_cap</th>
+      <th>volume</th>
+      <th>siccd</th>
+      <th>match_method</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>2005-01-03</td>
+      <td>10051</td>
+      <td>HGR</td>
+      <td>HGR</td>
+      <td></td>
+      <td>HGR</td>
+      <td>8.1</td>
+      <td>174358.32</td>
+      <td>447800.0</td>
+      <td>4813</td>
+      <td>ticker</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>2005-01-03</td>
+      <td>10065</td>
+      <td>ADX</td>
+      <td>ADX</td>
+      <td></td>
+      <td>ADX</td>
+      <td>13.12</td>
+      <td>1088516.0</td>
+      <td>193100.0</td>
+      <td>6722</td>
+      <td>ticker</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>2005-01-03</td>
+      <td>10085</td>
+      <td>UCI</td>
+      <td>UCI</td>
+      <td></td>
+      <td>UCI</td>
+      <td>33.9</td>
+      <td>1500335.68</td>
+      <td>242900.0</td>
+      <td>6321</td>
+      <td>ticker</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>2005-01-03</td>
+      <td>10092</td>
+      <td>KDE</td>
+      <td>KDE</td>
+      <td></td>
+      <td>KDE</td>
+      <td>21.02</td>
+      <td>269637.45</td>
+      <td>422000.0</td>
+      <td>7922</td>
+      <td>ticker</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>2005-01-03</td>
+      <td>10108</td>
+      <td>SDS</td>
+      <td>SDS</td>
+      <td></td>
+      <td>SDS</td>
+      <td>28.33</td>
+      <td>8102831.55</td>
+      <td>1858400.0</td>
+      <td>7374</td>
+      <td>ticker</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>How many stocks pass the screens on a typical day, year by year? The paper
+reports about 2,000 a day; our universe has about 1,960 in 2005-2012. The dip
+in 2009 is the $5 screen biting during the financial crisis. (The minute
+panels the LASSO actually ran on are narrower: common stock only, about
+1,350 a day. See the note above.)</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">per_day</span> <span class="o">=</span> <span class="n">paper_universe</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"date"</span><span class="p">)[</span><span class="s2">"permno"</span><span class="p">]</span><span class="o">.</span><span class="n">size</span><span class="p">()</span>
+<span class="n">per_day</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">per_day</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">year</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"stocks per day"</span><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>stocks per day</th>
+    </tr>
+    <tr>
+      <th>date</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>2005</th>
+      <td>2158.0</td>
+    </tr>
+    <tr>
+      <th>2006</th>
+      <td>2136.0</td>
+    </tr>
+    <tr>
+      <th>2007</th>
+      <td>2088.0</td>
+    </tr>
+    <tr>
+      <th>2008</th>
+      <td>1909.0</td>
+    </tr>
+    <tr>
+      <th>2009</th>
+      <td>1737.0</td>
+    </tr>
+    <tr>
+      <th>2010</th>
+      <td>1871.0</td>
+    </tr>
+    <tr>
+      <th>2011</th>
+      <td>1904.0</td>
+    </tr>
+    <tr>
+      <th>2012</th>
+      <td>1893.0</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>Each screen removes some stock-days. <code class="docutils literal notranslate"><span class="pre">universe_attrition</span></code> records how many,
+in the order the screens are applied, so a reader can see what each one did.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">load_attrition</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>step</th>
+      <th>stock_days</th>
+      <th>stocks</th>
+      <th>dropped</th>
+      <th>pct_dropped</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>NYSE-listed stock-days (CRSP)</td>
+      <td>5092230</td>
+      <td>3791</td>
+      <td>0</td>
+      <td>0.000000</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>Common shares, ADRs and closed-end funds</td>
+      <td>4346893</td>
+      <td>3124</td>
+      <td>745337</td>
+      <td>14.636751</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>Previous close &gt;= $5</td>
+      <td>4057026</td>
+      <td>3092</td>
+      <td>289867</td>
+      <td>6.668372</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>Has a CRSP ticker</td>
+      <td>4057026</td>
+      <td>3092</td>
+      <td>0</td>
+      <td>0.000000</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>Matched to a TAQ symbol</td>
+      <td>3949477</td>
+      <td>3028</td>
+      <td>107549</td>
+      <td>2.650932</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+</section>
+<section id="the-minute-panel-and-the-lasso">
+<h2>2. The minute panel and the LASSO<a class="headerlink" href="#the-minute-panel-and-the-lasso" title="Link to this heading">#</a></h2>
+<p>For each sampled day, <code class="docutils literal notranslate"><span class="pre">build_minute_panel.py</span></code> turns TAQ trades into
+one-minute returns for every stock in the universe: a grid of 390 minutes by
+about 1,350 stocks (common stock only in the panels behind our results).
+<code class="docutils literal notranslate"><span class="pre">run_lasso_day.py</span></code> then picks 5 target stocks at random (in the reported run,
+among stocks with at least 200 returns that day) and, every minute from 10:04
+to 15:59, fits a LASSO of each target’s return on the previous 3 minutes of
+returns for <em>every</em> stock in the panel, about 4,000 candidate predictors
+fitted on only 30 observations. The LASSO is what makes
+that possible: it sets almost every coefficient to exactly zero.</p>
+<p>Here is the output for one sampled day. <code class="docutils literal notranslate"><span class="pre">forecasts</span></code> has one row per target
+and minute; <code class="docutils literal notranslate"><span class="pre">selected</span></code> has one row per predictor the LASSO kept.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">lasso_dir</span> <span class="o">=</span> <span class="n">DATA_DIR</span> <span class="o">/</span> <span class="s2">"lasso"</span>
+<span class="n">one_day</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">lasso_dir</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"forecasts_2*.parquet"</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">stem</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">forecasts</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">lasso_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"forecasts_</span><span class="si">{</span><span class="n">one_day</span><span class="si">}</span><span class="s2">.parquet"</span><span class="p">)</span>
+<span class="n">selected</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">lasso_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"selected_</span><span class="si">{</span><span class="n">one_day</span><span class="si">}</span><span class="s2">.parquet"</span><span class="p">)</span>
+<span class="n">forecasts</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>date</th>
+      <th>symbol</th>
+      <th>minute</th>
+      <th>forecast</th>
+      <th>realized</th>
+      <th>alpha</th>
+      <th>n_selected</th>
+      <th>n_train</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>2005-01-05</td>
+      <td>AWA</td>
+      <td>2005-01-05 10:04:00</td>
+      <td>0.002542</td>
+      <td>-0.001712</td>
+      <td>0.000138</td>
+      <td>27</td>
+      <td>29</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>2005-01-05</td>
+      <td>AWA</td>
+      <td>2005-01-05 10:05:00</td>
+      <td>-0.001890</td>
+      <td>0.001715</td>
+      <td>0.002061</td>
+      <td>10</td>
+      <td>30</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>2005-01-05</td>
+      <td>AWA</td>
+      <td>2005-01-05 10:06:00</td>
+      <td>-0.001263</td>
+      <td>-0.001712</td>
+      <td>0.002230</td>
+      <td>9</td>
+      <td>30</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>2005-01-05</td>
+      <td>AWA</td>
+      <td>2005-01-05 10:07:00</td>
+      <td>-0.001106</td>
+      <td>0.000515</td>
+      <td>0.004176</td>
+      <td>2</td>
+      <td>30</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>2005-01-05</td>
+      <td>AWA</td>
+      <td>2005-01-05 10:08:00</td>
+      <td>-0.000974</td>
+      <td>0.002914</td>
+      <td>0.004508</td>
+      <td>1</td>
+      <td>30</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">selected</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>date</th>
+      <th>symbol</th>
+      <th>minute</th>
+      <th>predictor</th>
+      <th>lag</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>2005-01-05</td>
+      <td>AWA</td>
+      <td>2005-01-05 10:04:00</td>
+      <td>AIG</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>2005-01-05</td>
+      <td>AWA</td>
+      <td>2005-01-05 10:04:00</td>
+      <td>ARS</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>2005-01-05</td>
+      <td>AWA</td>
+      <td>2005-01-05 10:04:00</td>
+      <td>CYT</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>2005-01-05</td>
+      <td>AWA</td>
+      <td>2005-01-05 10:04:00</td>
+      <td>FDX</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>2005-01-05</td>
+      <td>AWA</td>
+      <td>2005-01-05 10:04:00</td>
+      <td>HRB</td>
+      <td>1</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>Sparsity in one line: out of thousands of candidates, how many predictors
+does each forecast use? (A forecast that could not be made, because the
+target had too few usable minutes, is left out.)</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">forecasts</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">forecasts</span><span class="p">[</span><span class="s2">"forecast"</span><span class="p">]</span><span class="o">.</span><span class="n">notna</span><span class="p">(),</span> <span class="s2">"n_selected"</span><span class="p">]</span><span class="o">.</span><span class="n">describe</span><span class="p">()</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>count    1739.00
+mean        9.33
+std        10.41
+min         0.00
+25%         0.00
+50%         5.00
+75%        18.00
+max        38.00
+Name: n_selected, dtype: float64
+</pre></div>
+</div>
+</div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">figures_selection.py</span></code> turns the full run into the paper’s three selection
+figures. The penalty the LASSO chooses by cross-validation:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Image</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"figure_penalty.png"</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../../_images/9889f791f89a11a31ab88a06cd2c11440dc3414f7e3c54e39e7a1fcdcd10b9cd.png" src="../../../_images/9889f791f89a11a31ab88a06cd2c11440dc3414f7e3c54e39e7a1fcdcd10b9cd.png" />
+</div>
+</div>
+<p>How long a predictor stays selected, in consecutive minutes. Most last only
+a few minutes: the “short-lived” in the paper’s title.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Image</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"figure_duration.png"</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../../_images/e1b1867dd3b484b3a9c8506df86c61ac0b2a4e368333d79312e84614d5429516.png" src="../../../_images/e1b1867dd3b484b3a9c8506df86c61ac0b2a4e368333d79312e84614d5429516.png" />
+</div>
+</div>
+<p>And how many predictors each forecast uses: a handful, out of thousands.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Image</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"figure_n_predictors.png"</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../../_images/101e40e25211a564f3397a80a107efb70ed2c4db42d3503c68b77a1ce84a6737.png" src="../../../_images/101e40e25211a564f3397a80a107efb70ed2c4db42d3503c68b77a1ce84a6737.png" />
+</div>
+</div>
+</section>
+<section id="the-replication-scorecard">
+<h2>3. The replication scorecard<a class="headerlink" href="#the-replication-scorecard" title="Link to this heading">#</a></h2>
+<p>Every exhibit writes its estimates to one shared file,
+<code class="docutils literal notranslate"><span class="pre">_output/replication_estimates.csv</span></code>, keyed by table, row and column. The
+tolerances were fixed before any LASSO result existed (<code class="docutils literal notranslate"><span class="pre">docs_src/TOLERANCES.md</span></code>):
+a numeric cell passes if it is within 3 of our standard errors of the paper’s
+value. The cell list below is the one <code class="docutils literal notranslate"><span class="pre">test_replication.py</span></code> itself checks,
+so this table and the test suite can never disagree.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">estimates</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"replication_estimates.csv"</span><span class="p">)</span>
+<span class="n">indexed</span> <span class="o">=</span> <span class="n">estimates</span><span class="o">.</span><span class="n">set_index</span><span class="p">([</span><span class="s2">"table"</span><span class="p">,</span> <span class="s2">"row"</span><span class="p">,</span> <span class="s2">"column"</span><span class="p">])</span>
+
+<span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">table</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">column</span><span class="p">,</span> <span class="n">paper</span> <span class="ow">in</span> <span class="n">rep</span><span class="o">.</span><span class="n">_numeric_cells</span><span class="p">():</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">column</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">indexed</span><span class="o">.</span><span class="n">index</span><span class="p">:</span>
+        <span class="k">continue</span>
+    <span class="n">ours</span><span class="p">,</span> <span class="n">se</span> <span class="o">=</span> <span class="n">indexed</span><span class="o">.</span><span class="n">loc</span><span class="p">[(</span><span class="n">table</span><span class="p">,</span> <span class="n">row</span><span class="p">,</span> <span class="n">column</span><span class="p">),</span> <span class="p">[</span><span class="s2">"estimate"</span><span class="p">,</span> <span class="s2">"se"</span><span class="p">]]</span>
+    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"table"</span><span class="p">:</span> <span class="n">table</span><span class="p">,</span> <span class="s2">"row"</span><span class="p">:</span> <span class="n">row</span><span class="p">,</span> <span class="s2">"column"</span><span class="p">:</span> <span class="n">column</span><span class="p">,</span> <span class="s2">"paper"</span><span class="p">:</span> <span class="n">paper</span><span class="p">,</span>
+                 <span class="s2">"ours"</span><span class="p">:</span> <span class="n">ours</span><span class="p">,</span> <span class="s2">"se"</span><span class="p">:</span> <span class="n">se</span><span class="p">,</span>
+                 <span class="s2">"within 3 SE"</span><span class="p">:</span> <span class="nb">abs</span><span class="p">(</span><span class="n">ours</span> <span class="o">-</span> <span class="n">paper</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">rep</span><span class="o">.</span><span class="n">K_SE</span> <span class="o">*</span> <span class="n">se</span><span class="p">})</span>
+<span class="n">scorecard</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+<span class="n">scorecard</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>table</th>
+      <th>row</th>
+      <th>column</th>
+      <th>paper</th>
+      <th>ours</th>
+      <th>se</th>
+      <th>within 3 SE</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>I</td>
+      <td>r2</td>
+      <td>mean</td>
+      <td>2.4670</td>
+      <td>0.1307</td>
+      <td>0.0516</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>II</td>
+      <td>AR(3)</td>
+      <td>bmk_r2</td>
+      <td>7.3650</td>
+      <td>0.4853</td>
+      <td>0.0892</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>II</td>
+      <td>AR(3)</td>
+      <td>dr2</td>
+      <td>1.1850</td>
+      <td>0.2078</td>
+      <td>0.0713</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>II</td>
+      <td>Market</td>
+      <td>bmk_r2</td>
+      <td>0.3110</td>
+      <td>0.2013</td>
+      <td>0.0375</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>II</td>
+      <td>Market</td>
+      <td>dr2</td>
+      <td>2.4690</td>
+      <td>0.0903</td>
+      <td>0.0419</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>II</td>
+      <td>AR(3), Market</td>
+      <td>bmk_r2</td>
+      <td>5.5530</td>
+      <td>0.3558</td>
+      <td>0.0696</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>6</th>
+      <td>II</td>
+      <td>AR(3), Market</td>
+      <td>dr2</td>
+      <td>1.4240</td>
+      <td>0.1152</td>
+      <td>0.0550</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>7</th>
+      <td>II</td>
+      <td>AR(1)</td>
+      <td>bmk_r2</td>
+      <td>6.0610</td>
+      <td>0.4819</td>
+      <td>0.0734</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>8</th>
+      <td>II</td>
+      <td>AR(1)</td>
+      <td>dr2</td>
+      <td>1.2880</td>
+      <td>0.1793</td>
+      <td>0.0571</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>9</th>
+      <td>II</td>
+      <td>AR(2)</td>
+      <td>bmk_r2</td>
+      <td>7.3090</td>
+      <td>0.4129</td>
+      <td>0.0737</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>10</th>
+      <td>II</td>
+      <td>AR(2)</td>
+      <td>dr2</td>
+      <td>1.1650</td>
+      <td>0.1799</td>
+      <td>0.0690</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>11</th>
+      <td>II</td>
+      <td>AR(4)</td>
+      <td>bmk_r2</td>
+      <td>7.1740</td>
+      <td>0.2810</td>
+      <td>0.0709</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>12</th>
+      <td>II</td>
+      <td>AR(4)</td>
+      <td>dr2</td>
+      <td>1.2380</td>
+      <td>0.1486</td>
+      <td>0.0593</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>13</th>
+      <td>II</td>
+      <td>AR(5)</td>
+      <td>bmk_r2</td>
+      <td>6.7250</td>
+      <td>0.2055</td>
+      <td>0.0635</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>14</th>
+      <td>II</td>
+      <td>AR(5)</td>
+      <td>dr2</td>
+      <td>1.3070</td>
+      <td>0.1077</td>
+      <td>0.0576</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>15</th>
+      <td>IV</td>
+      <td>market</td>
+      <td>alpha</td>
+      <td>2.7090</td>
+      <td>-1392.0994</td>
+      <td>69.4625</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>16</th>
+      <td>IV</td>
+      <td>market</td>
+      <td>mkt</td>
+      <td>0.0040</td>
+      <td>-0.2901</td>
+      <td>0.2058</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>17</th>
+      <td>IV</td>
+      <td>3factor</td>
+      <td>alpha</td>
+      <td>2.7130</td>
+      <td>-1379.5579</td>
+      <td>65.5774</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>18</th>
+      <td>IV</td>
+      <td>3factor</td>
+      <td>mkt</td>
+      <td>0.0040</td>
+      <td>-0.6902</td>
+      <td>0.2402</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>19</th>
+      <td>IV</td>
+      <td>3factor</td>
+      <td>hml</td>
+      <td>-0.0040</td>
+      <td>1.4042</td>
+      <td>0.4553</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>20</th>
+      <td>IV</td>
+      <td>3factor</td>
+      <td>smb</td>
+      <td>0.0000</td>
+      <td>1.2153</td>
+      <td>0.5166</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>21</th>
+      <td>IV</td>
+      <td>4factor</td>
+      <td>alpha</td>
+      <td>2.7070</td>
+      <td>-1370.3334</td>
+      <td>65.3886</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>22</th>
+      <td>IV</td>
+      <td>4factor</td>
+      <td>mkt</td>
+      <td>0.0050</td>
+      <td>-0.6436</td>
+      <td>0.2404</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>23</th>
+      <td>IV</td>
+      <td>4factor</td>
+      <td>hml</td>
+      <td>-0.0040</td>
+      <td>1.6619</td>
+      <td>0.4827</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>24</th>
+      <td>IV</td>
+      <td>4factor</td>
+      <td>smb</td>
+      <td>0.0030</td>
+      <td>1.1850</td>
+      <td>0.5133</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>25</th>
+      <td>IV</td>
+      <td>4factor</td>
+      <td>mom</td>
+      <td>0.0030</td>
+      <td>0.5106</td>
+      <td>0.3353</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>26</th>
+      <td>V</td>
+      <td>trades</td>
+      <td>LASSO</td>
+      <td>0.0345</td>
+      <td>0.1284</td>
+      <td>0.0089</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>27</th>
+      <td>V</td>
+      <td>trades</td>
+      <td>AR3</td>
+      <td>0.0706</td>
+      <td>0.1283</td>
+      <td>0.0090</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>28</th>
+      <td>V</td>
+      <td>buy_orders</td>
+      <td>LASSO</td>
+      <td>0.0172</td>
+      <td>0.0641</td>
+      <td>0.0045</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>29</th>
+      <td>V</td>
+      <td>buy_orders</td>
+      <td>AR3</td>
+      <td>0.0355</td>
+      <td>0.0636</td>
+      <td>0.0046</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>30</th>
+      <td>V</td>
+      <td>successful</td>
+      <td>LASSO</td>
+      <td>0.0104</td>
+      <td>0.0389</td>
+      <td>0.0038</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>31</th>
+      <td>V</td>
+      <td>successful</td>
+      <td>AR3</td>
+      <td>0.0262</td>
+      <td>0.0405</td>
+      <td>0.0039</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>32</th>
+      <td>VI</td>
+      <td>mktcap_high</td>
+      <td>single</td>
+      <td>0.0050</td>
+      <td>-0.0772</td>
+      <td>0.0425</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>33</th>
+      <td>VI</td>
+      <td>mktcap_high</td>
+      <td>joint</td>
+      <td>0.0030</td>
+      <td>-0.1733</td>
+      <td>0.0243</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>34</th>
+      <td>VI</td>
+      <td>volume_high</td>
+      <td>single</td>
+      <td>0.0040</td>
+      <td>0.0016</td>
+      <td>0.0448</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>35</th>
+      <td>VI</td>
+      <td>volume_high</td>
+      <td>joint</td>
+      <td>0.0010</td>
+      <td>-0.0618</td>
+      <td>0.0259</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>36</th>
+      <td>VI</td>
+      <td>volatility_high</td>
+      <td>single</td>
+      <td>-0.0050</td>
+      <td>0.1358</td>
+      <td>0.0212</td>
+      <td>False</td>
+    </tr>
+    <tr>
+      <th>37</th>
+      <td>VI</td>
+      <td>volatility_high</td>
+      <td>joint</td>
+      <td>-0.0040</td>
+      <td>0.0269</td>
+      <td>0.0134</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>38</th>
+      <td>VI</td>
+      <td>spread_low</td>
+      <td>single</td>
+      <td>0.0020</td>
+      <td>-0.0119</td>
+      <td>0.0208</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>39</th>
+      <td>VI</td>
+      <td>spread_low</td>
+      <td>joint</td>
+      <td>0.0060</td>
+      <td>0.0019</td>
+      <td>0.0145</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>40</th>
+      <td>VI</td>
+      <td>same_industry</td>
+      <td>single</td>
+      <td>-0.0460</td>
+      <td>0.0130</td>
+      <td>0.0376</td>
+      <td>True</td>
+    </tr>
+    <tr>
+      <th>41</th>
+      <td>VI</td>
+      <td>same_industry</td>
+      <td>joint</td>
+      <td>-0.0460</td>
+      <td>0.0308</td>
+      <td>0.0357</td>
+      <td>True</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">scorecard</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"table"</span><span class="p">)[</span><span class="s2">"within 3 SE"</span><span class="p">]</span><span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="n">cells</span><span class="o">=</span><span class="s2">"size"</span><span class="p">,</span> <span class="n">passing</span><span class="o">=</span><span class="s2">"sum"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>cells</th>
+      <th>passing</th>
+    </tr>
+    <tr>
+      <th>table</th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>I</th>
+      <td>1</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <th>II</th>
+      <td>14</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th>IV</th>
+      <td>11</td>
+      <td>6</td>
+    </tr>
+    <tr>
+      <th>V</th>
+      <td>6</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <th>VI</th>
+      <td>10</td>
+      <td>8</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>We disagree with the paper most on the size of the forecast fit: Tables I
+and II pass 1 of their 15 cells. The direction replicates (the LASSO adds
+fit over every benchmark), but our gains are several times smaller, and even
+the AR(3) benchmark, which involves no LASSO, fits far worse than the paper’s.</p>
+<p>The trading results fail too. After trading costs our forecast-implied
+strategies lose money. The LASSO strategy trades about 12.8% of its targets
+each minute against the paper’s 3.45%, nearly four times as often; the AR(3)
+strategy trades about 12.8% against 7.1%, nearly twice as often. Our spreads
+are Roll (1984) estimates from trades rather than the paper’s TAQ quotes, and
+are measured a sampled month earlier, so trading costs are the least
+comparable part.</p>
+</section>
+<section id="what-gets-selected-around-news-table-vii">
+<h2>4. What gets selected around news (Table VII)<a class="headerlink" href="#what-gets-selected-around-news-table-vii" title="Link to this heading">#</a></h2>
+<p>The paper’s last result is that the LASSO selects a stock more often in the
+minutes <em>before</em> unscheduled news about it. The paper times news with Dow
+Jones news flashes, which we do not have; we use 8-K filings, which the SEC
+timestamps to the second.</p>
+<p><code class="docutils literal notranslate"><span class="pre">pull_edgar_8k.py</span></code> pulls every 8-K for the sample’s stocks from EDGAR. EDGAR
+records each filing’s acceptance time twice, in its API and in the filing’s
+own header, and a random sample of 100 filings is checked against each other:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">check</span> <span class="o">=</span> <span class="n">load_timestamp_check</span><span class="p">()</span>
+<span class="n">check</span><span class="p">[</span><span class="s2">"diff_hours"</span><span class="p">]</span><span class="o">.</span><span class="n">value_counts</span><span class="p">()</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"filings"</span><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>filings</th>
+    </tr>
+    <tr>
+      <th>diff_hours</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0.0</th>
+      <td>100</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>Companies increasingly file outside trading hours, which is why in-session
+news is plentiful for the paper’s period and scarce for a recent year:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">filings</span> <span class="o">=</span> <span class="n">load_edgar_8k</span><span class="p">()</span>
+<span class="n">clock</span> <span class="o">=</span> <span class="n">filings</span><span class="p">[</span><span class="s2">"accepted_et"</span><span class="p">]</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">"%H:%M"</span><span class="p">)</span>
+<span class="n">in_session</span> <span class="o">=</span> <span class="p">(</span><span class="n">clock</span> <span class="o">&gt;=</span> <span class="s2">"10:04"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">clock</span> <span class="o">&lt;=</span> <span class="s2">"15:59"</span><span class="p">)</span>
+<span class="n">in_session</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">filings</span><span class="p">[</span><span class="s2">"filing_date"</span><span class="p">]</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">year</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"share 10:04-15:59"</span><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>share 10:04-15:59</th>
+    </tr>
+    <tr>
+      <th>filing_date</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>2005</th>
+      <td>0.373</td>
+    </tr>
+    <tr>
+      <th>2006</th>
+      <td>0.354</td>
+    </tr>
+    <tr>
+      <th>2007</th>
+      <td>0.341</td>
+    </tr>
+    <tr>
+      <th>2008</th>
+      <td>0.312</td>
+    </tr>
+    <tr>
+      <th>2009</th>
+      <td>0.282</td>
+    </tr>
+    <tr>
+      <th>2010</th>
+      <td>0.274</td>
+    </tr>
+    <tr>
+      <th>2011</th>
+      <td>0.250</td>
+    </tr>
+    <tr>
+      <th>2012</th>
+      <td>0.231</td>
+    </tr>
+    <tr>
+      <th>2013</th>
+      <td>0.204</td>
+    </tr>
+    <tr>
+      <th>2014</th>
+      <td>0.179</td>
+    </tr>
+    <tr>
+      <th>2015</th>
+      <td>0.153</td>
+    </tr>
+    <tr>
+      <th>2016</th>
+      <td>0.141</td>
+    </tr>
+    <tr>
+      <th>2017</th>
+      <td>0.123</td>
+    </tr>
+    <tr>
+      <th>2018</th>
+      <td>0.106</td>
+    </tr>
+    <tr>
+      <th>2019</th>
+      <td>0.101</td>
+    </tr>
+    <tr>
+      <th>2020</th>
+      <td>0.088</td>
+    </tr>
+    <tr>
+      <th>2021</th>
+      <td>0.073</td>
+    </tr>
+    <tr>
+      <th>2022</th>
+      <td>0.064</td>
+    </tr>
+    <tr>
+      <th>2023</th>
+      <td>0.059</td>
+    </tr>
+    <tr>
+      <th>2024</th>
+      <td>0.055</td>
+    </tr>
+    <tr>
+      <th>2025</th>
+      <td>0.051</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">build_news_events.py</span></code> applies the paper’s Section 5.1 screens, in the
+paper’s order: revenue-related items, novelty (no other such 8-K for the
+stock in the previous 5 days, at any hour), the stock is in the universe that
+day, and the filing lands between 10:04 and 15:59. Item 2.02 (results of
+operations) counts as scheduled news; 1.01, 1.02, 2.01, 2.05, 2.06, 7.01 and
+8.01 as unscheduled.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">DATA_DIR</span> <span class="o">/</span> <span class="s2">"news_event_attrition.parquet"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>step</th>
+      <th>filings</th>
+      <th>stocks</th>
+      <th>dropped</th>
+      <th>pct_dropped</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>8-Ks attached to permnos</td>
+      <td>495460</td>
+      <td>4074</td>
+      <td>0</td>
+      <td>0.000000</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>revenue-related item</td>
+      <td>395981</td>
+      <td>4006</td>
+      <td>99479</td>
+      <td>20.078109</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>novel (no such 8-K in prior 5 days)</td>
+      <td>331185</td>
+      <td>4005</td>
+      <td>64796</td>
+      <td>16.363411</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>stock in universe that day</td>
+      <td>115291</td>
+      <td>2793</td>
+      <td>215894</td>
+      <td>65.188339</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>10:04-15:59, before the close</td>
+      <td>29378</td>
+      <td>2038</td>
+      <td>85913</td>
+      <td>74.518393</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">events</span> <span class="o">=</span> <span class="n">load_news_events</span><span class="p">()</span>
+<span class="n">paper_events</span> <span class="o">=</span> <span class="n">events</span><span class="p">[</span><span class="n">events</span><span class="p">[</span><span class="s2">"date"</span><span class="p">]</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="o">*</span><span class="n">PAPER</span><span class="p">)]</span>
+<span class="n">paper_events</span><span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="n">paper_events</span><span class="p">[</span><span class="s2">"date"</span><span class="p">]</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">year</span><span class="p">,</span> <span class="s2">"kind"</span><span class="p">])</span><span class="o">.</span><span class="n">size</span><span class="p">()</span><span class="o">.</span><span class="n">unstack</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>kind</th>
+      <th>scheduled</th>
+      <th>unscheduled</th>
+    </tr>
+    <tr>
+      <th>date</th>
+      <th></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>2005</th>
+      <td>1459</td>
+      <td>4395</td>
+    </tr>
+    <tr>
+      <th>2006</th>
+      <td>1302</td>
+      <td>3958</td>
+    </tr>
+    <tr>
+      <th>2007</th>
+      <td>1180</td>
+      <td>3045</td>
+    </tr>
+    <tr>
+      <th>2008</th>
+      <td>999</td>
+      <td>2429</td>
+    </tr>
+    <tr>
+      <th>2009</th>
+      <td>771</td>
+      <td>1845</td>
+    </tr>
+    <tr>
+      <th>2010</th>
+      <td>751</td>
+      <td>1951</td>
+    </tr>
+    <tr>
+      <th>2011</th>
+      <td>658</td>
+      <td>1879</td>
+    </tr>
+    <tr>
+      <th>2012</th>
+      <td>590</td>
+      <td>1718</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">table_news.py</span></code> then counts, for each event on a LASSO day, how many of the
+day’s targets use the event stock as a predictor in each minute from 30
+before to 30 after the filing, scaled to “out of 250 forecasts” so the
+numbers read in the paper’s units. The raw event-time averages:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">panel</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_parquet</span><span class="p">(</span><span class="n">DATA_DIR</span> <span class="o">/</span> <span class="s2">"news_selection_panel.parquet"</span><span class="p">)</span>
+<span class="n">by_h</span> <span class="o">=</span> <span class="n">panel</span><span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="s2">"kind"</span><span class="p">,</span> <span class="s2">"h"</span><span class="p">])[</span><span class="s2">"y"</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="o">.</span><span class="n">unstack</span><span class="p">(</span><span class="s2">"kind"</span><span class="p">)</span>
+
+<span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">by_h</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">by_h</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">by_h</span><span class="p">[</span><span class="n">kind</span><span class="p">],</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"."</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="n">kind</span><span class="o">.</span><span class="n">capitalize</span><span class="p">())</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"grey"</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s2">"--"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Minutes relative to the 8-K filing (h)"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Selections per minute, out of 250 forecasts"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"How often the LASSO selects a stock around its 8-K news"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"figure_news_event_time.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">)</span>
+<span class="n">exhibits</span><span class="o">.</span><span class="n">write_chart_html</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"figure_news_event_time.png"</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../../_images/46dea9877d25efcd43b39a7dc9fc47dce07dc672001d0d42453900199ff460bb.png" src="../../../_images/46dea9877d25efcd43b39a7dc9fc47dce07dc672001d0d42453900199ff460bb.png" />
+</div>
+</div>
+<p>Raw averages mix events from different times of day, so the regression in
+<code class="docutils literal notranslate"><span class="pre">table_news.py</span></code> compares each event only with its own minute of the filing
+(event fixed effects). Its key coefficient, the change in the ten minutes
+before the news, next to the paper’s:</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pre10</span> <span class="o">=</span> <span class="n">estimates</span><span class="p">[(</span><span class="n">estimates</span><span class="p">[</span><span class="s2">"table"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"VII"</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">estimates</span><span class="p">[</span><span class="s2">"row"</span><span class="p">]</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"pre10"</span><span class="p">)]</span>
+<span class="n">pre10</span> <span class="o">=</span> <span class="n">pre10</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">paper</span><span class="o">=</span><span class="n">pre10</span><span class="p">[</span><span class="s2">"row"</span><span class="p">]</span><span class="o">.</span><span class="n">map</span><span class="p">({</span>
+    <span class="s2">"unscheduled_pre10"</span><span class="p">:</span> <span class="n">pv</span><span class="o">.</span><span class="n">TABLE_VII_UNSCHEDULED_FINE</span><span class="p">[</span><span class="s2">"-10&lt;=h&lt;0"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span>
+    <span class="s2">"scheduled_pre10"</span><span class="p">:</span> <span class="n">pv</span><span class="o">.</span><span class="n">TABLE_VII_SCHEDULED_FINE</span><span class="p">[</span><span class="s2">"-10&lt;=h&lt;0"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span>
+<span class="p">}))</span>
+<span class="n">pre10</span><span class="p">[[</span><span class="s2">"row"</span><span class="p">,</span> <span class="s2">"estimate"</span><span class="p">,</span> <span class="s2">"se"</span><span class="p">,</span> <span class="s2">"paper"</span><span class="p">]]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>row</th>
+      <th>estimate</th>
+      <th>se</th>
+      <th>paper</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>108</th>
+      <td>unscheduled_pre10</td>
+      <td>0.164</td>
+      <td>0.338</td>
+      <td>0.203</td>
+    </tr>
+    <tr>
+      <th>109</th>
+      <td>scheduled_pre10</td>
+      <td>-0.136</td>
+      <td>0.529</td>
+      <td>-0.086</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>Two cautions for reading this. Our 96 days hold about 1,260 events, roughly a
+twentieth of the paper’s sample, with 5 targets a day instead of 250, so our
+standard errors are several times the paper’s. And an 8-K often follows the
+company’s own press release, so a rise before the filing can appear for
+scheduled news too, unlike a journalist’s news flash.</p>
+</section>
+<section id="the-2024-update-and-the-extension">
+<h2>5. The 2024 update and the extension<a class="headerlink" href="#the-2024-update-and-the-extension" title="Link to this heading">#</a></h2>
+<p><strong>The 2024 update.</strong> Every exhibit can be rerun on a 2024 update window
+(<code class="docutils literal notranslate"><span class="pre">--window</span> <span class="pre">update</span></code>), kept strictly apart from the paper’s 2005-2012 sample:
+separate output files, and estimate keys suffixed <code class="docutils literal notranslate"><span class="pre">_update_window</span></code>, so a
+2024 number can never be scored against the paper.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">estimates</span><span class="p">[</span><span class="n">estimates</span><span class="p">[</span><span class="s2">"row"</span><span class="p">]</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"_update_window"</span><span class="p">)]</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>table</th>
+      <th>row</th>
+      <th>column</th>
+      <th>estimate</th>
+      <th>se</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>15</th>
+      <td>I</td>
+      <td>r2_update_window</td>
+      <td>mean</td>
+      <td>0.321635</td>
+      <td>0.129647</td>
+    </tr>
+    <tr>
+      <th>16</th>
+      <td>II</td>
+      <td>AR(3)_update_window</td>
+      <td>bmk_r2</td>
+      <td>0.873964</td>
+      <td>0.235077</td>
+    </tr>
+    <tr>
+      <th>17</th>
+      <td>II</td>
+      <td>AR(3)_update_window</td>
+      <td>dr2</td>
+      <td>0.289828</td>
+      <td>0.171096</td>
+    </tr>
+    <tr>
+      <th>18</th>
+      <td>II</td>
+      <td>Market_update_window</td>
+      <td>bmk_r2</td>
+      <td>0.128514</td>
+      <td>0.086267</td>
+    </tr>
+    <tr>
+      <th>19</th>
+      <td>II</td>
+      <td>Market_update_window</td>
+      <td>dr2</td>
+      <td>0.361611</td>
+      <td>0.139589</td>
+    </tr>
+    <tr>
+      <th>20</th>
+      <td>II</td>
+      <td>AR(3), Market_update_window</td>
+      <td>bmk_r2</td>
+      <td>0.880338</td>
+      <td>0.196110</td>
+    </tr>
+    <tr>
+      <th>21</th>
+      <td>II</td>
+      <td>AR(3), Market_update_window</td>
+      <td>dr2</td>
+      <td>0.239601</td>
+      <td>0.157578</td>
+    </tr>
+    <tr>
+      <th>22</th>
+      <td>II</td>
+      <td>AR(1)_update_window</td>
+      <td>bmk_r2</td>
+      <td>1.172495</td>
+      <td>0.261420</td>
+    </tr>
+    <tr>
+      <th>23</th>
+      <td>II</td>
+      <td>AR(1)_update_window</td>
+      <td>dr2</td>
+      <td>0.123637</td>
+      <td>0.099386</td>
+    </tr>
+    <tr>
+      <th>24</th>
+      <td>II</td>
+      <td>AR(2)_update_window</td>
+      <td>bmk_r2</td>
+      <td>1.128022</td>
+      <td>0.272778</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p><strong>The extension.</strong> <code class="docutils literal notranslate"><span class="pre">influence_persistence.py</span></code> asks whether the same stocks
+keep turning up as predictors from one sampled month to the next, against a
+shuffled benchmark in which they could not.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"influence_persistence"</span> <span class="o">/</span> <span class="s2">"summary.csv"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>identity</th>
+      <th>n_input_stock_days</th>
+      <th>n_matched_stock_days</th>
+      <th>n_month_pairs</th>
+      <th>mean_rank_correlation</th>
+      <th>mean_top_decile_share</th>
+      <th>shuffle_mean</th>
+      <th>shuffle_p025</th>
+      <th>shuffle_p975</th>
+      <th>n_shuffles</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>permno</td>
+      <td>128833</td>
+      <td>128833</td>
+      <td>95</td>
+      <td>0.147734</td>
+      <td>0.269138</td>
+      <td>0.000157</td>
+      <td>-0.004832</td>
+      <td>0.005139</td>
+      <td>199</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">Image</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"influence_persistence"</span> <span class="o">/</span> <span class="s2">"persistence.png"</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../../_images/53c117fd5807cce71b697896ef5b7f4916df6866eb22354e52cc4e57bb15afe8.png" src="../../../_images/53c117fd5807cce71b697896ef5b7f4916df6866eb22354e52cc4e57bb15afe8.png" />
+</div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">influence_characteristics.py</span></code> asks what explains influence. Each sampled
+month, it regresses the cross-section of influence ranks on within-day ranks
+of market capitalization, volume, volatility and spread (model <code class="docutils literal notranslate"><span class="pre">current</span></code>),
+and asks whether this month’s influence predicts next month’s, with and
+without those characteristics (<code class="docutils literal notranslate"><span class="pre">next_adjusted</span></code>, <code class="docutils literal notranslate"><span class="pre">next_unadjusted</span></code>). The
+coefficients are averaged across months, with standard errors from their
+month-to-month variation.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">characteristics</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"influence_characteristics"</span> <span class="o">/</span> <span class="s2">"regression_summary.csv"</span><span class="p">)</span>
+<span class="n">characteristics</span><span class="p">[</span><span class="n">characteristics</span><span class="p">[</span><span class="s2">"term"</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">"intercept"</span><span class="p">]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>model</th>
+      <th>term</th>
+      <th>coefficient</th>
+      <th>se</th>
+      <th>n_months</th>
+      <th>mean_n_obs</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>1</th>
+      <td>current</td>
+      <td>market_cap_rank</td>
+      <td>-0.192</td>
+      <td>0.018</td>
+      <td>95</td>
+      <td>1272.547</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>current</td>
+      <td>spread_rank</td>
+      <td>0.023</td>
+      <td>0.006</td>
+      <td>95</td>
+      <td>1272.547</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>current</td>
+      <td>volatility_rank</td>
+      <td>-0.031</td>
+      <td>0.007</td>
+      <td>95</td>
+      <td>1272.547</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>current</td>
+      <td>volume_rank</td>
+      <td>0.058</td>
+      <td>0.019</td>
+      <td>95</td>
+      <td>1272.547</td>
+    </tr>
+    <tr>
+      <th>5</th>
+      <td>next_adjusted</td>
+      <td>influence_rank</td>
+      <td>0.087</td>
+      <td>0.013</td>
+      <td>94</td>
+      <td>1259.734</td>
+    </tr>
+    <tr>
+      <th>7</th>
+      <td>next_adjusted</td>
+      <td>market_cap_rank</td>
+      <td>-0.107</td>
+      <td>0.015</td>
+      <td>94</td>
+      <td>1259.734</td>
+    </tr>
+    <tr>
+      <th>8</th>
+      <td>next_adjusted</td>
+      <td>spread_rank</td>
+      <td>0.031</td>
+      <td>0.005</td>
+      <td>94</td>
+      <td>1259.734</td>
+    </tr>
+    <tr>
+      <th>9</th>
+      <td>next_adjusted</td>
+      <td>volatility_rank</td>
+      <td>-0.027</td>
+      <td>0.008</td>
+      <td>94</td>
+      <td>1259.734</td>
+    </tr>
+    <tr>
+      <th>10</th>
+      <td>next_adjusted</td>
+      <td>volume_rank</td>
+      <td>-0.007</td>
+      <td>0.019</td>
+      <td>94</td>
+      <td>1259.734</td>
+    </tr>
+    <tr>
+      <th>11</th>
+      <td>next_unadjusted</td>
+      <td>influence_rank</td>
+      <td>0.120</td>
+      <td>0.018</td>
+      <td>94</td>
+      <td>1259.734</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">influence_robustness.py</span></code> runs two checks. First, how concentrated would
+influence look from sampling noise alone, if every predictor had the same
+selection rate? Selections within a block of minutes are treated as
+dependent, and the block lengths include the effective run length of a
+predictor.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"influence_robustness"</span> <span class="o">/</span> <span class="s2">"run_lengths.csv"</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>n_runs</th>
+      <th>mean_length</th>
+      <th>effective_length</th>
+      <th>max_length</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>835276</td>
+      <td>1.74</td>
+      <td>3.21</td>
+      <td>32</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"influence_robustness"</span> <span class="o">/</span> <span class="s2">"concentration_benchmark.csv"</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>block_minutes</th>
+      <th>observed_top_decile_share</th>
+      <th>noise_benchmark</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0</th>
+      <td>1</td>
+      <td>0.269</td>
+      <td>0.156</td>
+    </tr>
+    <tr>
+      <th>1</th>
+      <td>3</td>
+      <td>0.269</td>
+      <td>0.199</td>
+    </tr>
+    <tr>
+      <th>2</th>
+      <td>4</td>
+      <td>0.269</td>
+      <td>0.216</td>
+    </tr>
+    <tr>
+      <th>3</th>
+      <td>10</td>
+      <td>0.269</td>
+      <td>0.293</td>
+    </tr>
+    <tr>
+      <th>4</th>
+      <td>30</td>
+      <td>0.269</td>
+      <td>0.435</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+<p>Second, a stock that trades in more minutes is available as a predictor more
+often. The regressions are rerun with the rank of its return coverage as a
+control; the influence and coverage terms are shown here, the full table is
+on the <em>Influence regressions with a return-coverage control</em> page.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">robust</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"influence_robustness"</span> <span class="o">/</span> <span class="s2">"regression_summary.csv"</span><span class="p">)</span>
+<span class="n">robust</span><span class="p">[</span><span class="n">robust</span><span class="p">[</span><span class="s2">"term"</span><span class="p">]</span><span class="o">.</span><span class="n">isin</span><span class="p">([</span><span class="s2">"influence_rank"</span><span class="p">,</span> <span class="s2">"return_coverage_rank"</span><span class="p">])]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>model</th>
+      <th>term</th>
+      <th>coefficient</th>
+      <th>se</th>
+      <th>n_months</th>
+      <th>mean_n_obs</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>2</th>
+      <td>current</td>
+      <td>return_coverage_rank</td>
+      <td>-0.253</td>
+      <td>0.041</td>
+      <td>95</td>
+      <td>1272.547</td>
+    </tr>
+    <tr>
+      <th>8</th>
+      <td>current_no_spread</td>
+      <td>return_coverage_rank</td>
+      <td>-0.256</td>
+      <td>0.041</td>
+      <td>96</td>
+      <td>1287.833</td>
+    </tr>
+    <tr>
+      <th>11</th>
+      <td>next_adjusted</td>
+      <td>influence_rank</td>
+      <td>0.081</td>
+      <td>0.012</td>
+      <td>94</td>
+      <td>1259.734</td>
+    </tr>
+    <tr>
+      <th>14</th>
+      <td>next_adjusted</td>
+      <td>return_coverage_rank</td>
+      <td>-0.161</td>
+      <td>0.029</td>
+      <td>94</td>
+      <td>1259.734</td>
+    </tr>
+    <tr>
+      <th>18</th>
+      <td>next_adjusted_no_spread</td>
+      <td>influence_rank</td>
+      <td>0.082</td>
+      <td>0.012</td>
+      <td>95</td>
+      <td>1273.316</td>
+    </tr>
+    <tr>
+      <th>21</th>
+      <td>next_adjusted_no_spread</td>
+      <td>return_coverage_rank</td>
+      <td>-0.168</td>
+      <td>0.029</td>
+      <td>95</td>
+      <td>1273.316</td>
+    </tr>
+    <tr>
+      <th>24</th>
+      <td>next_unadjusted</td>
+      <td>influence_rank</td>
+      <td>0.120</td>
+      <td>0.018</td>
+      <td>94</td>
+      <td>1259.734</td>
+    </tr>
+    <tr>
+      <th>26</th>
+      <td>next_unadjusted_no_spread</td>
+      <td>influence_rank</td>
+      <td>0.120</td>
+      <td>0.018</td>
+      <td>95</td>
+      <td>1273.316</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+</div>
+</section>
+<section id="where-to-go-from-here">
+<h2>Where to go from here<a class="headerlink" href="#where-to-go-from-here" title="Link to this heading">#</a></h2>
+<p>Every dataframe and chart above is registered in <code class="docutils literal notranslate"><span class="pre">chartbook.toml</span></code>, with its
+sources, so each one has its own page on this site tracing it back to the raw
+WRDS and EDGAR pulls. The README covers how to rebuild everything with
+<code class="docutils literal notranslate"><span class="pre">doit</span></code>, and <code class="docutils literal notranslate"><span class="pre">docs_src/TOLERANCES.md</span></code> records the replication rules this
+scorecard applies.</p>
+</section>
+</section>
+
+<div class="section ablog__blog_comments">
+   
+</div>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../../../project_overview.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Project Overview</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="../../charts.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Chart List</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-sample-universe">1. The sample universe</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-minute-panel-and-the-lasso">2. The minute panel and the LASSO</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-replication-scorecard">3. The replication scorecard</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-gets-selected-around-news-table-vii">4. What gets selected around news (Table VII)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-2024-update-and-the-extension">5. The 2024 update and the extension</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#where-to-go-from-here">Where to go from here</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Jarin Sutton
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026, Jarin Sutton.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

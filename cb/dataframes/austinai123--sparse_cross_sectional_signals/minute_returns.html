@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Dataframe: austinai123/sparse_cross_sectional_signals:minute_returns - One-minute return panel &#8212; sparse cross sectional signals</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/sphinx-book-theme.css?v=a3416100" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=1e83680c" />
+    <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="../../../_static/documentation_options.js?v=b9472d72"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'cb/dataframes/austinai123--sparse_cross_sectional_signals/minute_returns';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="../../../_static/chartbook-freshness.js?v=8268199e"></script>
+    <link rel="icon" href="../../../_static/favicon.ico"/>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Dataframe: austinai123/sparse_cross_sectional_signals:news_event_attrition - News event screen attrition" href="news_event_attrition.html" />
+    <link rel="prev" title="Dataframe: austinai123/sparse_cross_sectional_signals:lasso_selected - LASSO selected predictors" href="lasso_selected.html" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../_static/searchtools.js"></script>
+    <script src="../../../_static/language_data.js"></script>
+    <script src="../../../searchindex.js"></script>
+     
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../_static/logo.png" class="logo__image only-light" alt="sparse cross sectional signals - Home"/>
+    <img src="../../../_static/logo.png" class="logo__image only-dark pst-js-only" alt="sparse cross sectional signals - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../../../index.html">
+                    sparse cross sectional signals
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Project Notes</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../../project_overview.html">Project Overview</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Notebooks 📖</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../notebooks/austinai123--sparse_cross_sectional_signals/01_project_tour.html">A Tour of the Sparse Signals Replication</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Charts 📈</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="../../charts.html">Chart List</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Dataframes 📊</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="cik_link.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:cik_link</span></code> - CRSP permno to SEC CIK link</a></li>
+<li class="toctree-l1"><a class="reference internal" href="edgar_8k.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:edgar_8k</span></code> - 8-K filings with acceptance times</a></li>
+<li class="toctree-l1"><a class="reference internal" href="edgar_8k_by_permno.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:edgar_8k_by_permno</span></code> - 8-K filings by stock</a></li>
+<li class="toctree-l1"><a class="reference internal" href="edgar_timestamp_check.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:edgar_timestamp_check</span></code> - 8-K timestamp check</a></li>
+<li class="toctree-l1"><a class="reference internal" href="factors_daily.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:factors_daily</span></code> - Daily risk factors and index return</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influence_concentration.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_concentration</span></code> - Daily influence concentration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influence_concentration_benchmark.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_concentration_benchmark</span></code> - Influence concentration against sampling noise</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influence_concentration_by_day.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_concentration_by_day</span></code> - Daily influence concentration against sampling noise</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influence_month_pairs.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_month_pairs</span></code> - Monthly influence rank correlations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influence_persistence_summary.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_persistence_summary</span></code> - Influence persistence summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influence_regression_monthly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_regression_monthly</span></code> - Monthly influence coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influence_regression_summary.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_regression_summary</span></code> - Influence regression summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influence_robust_regression_monthly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_robust_regression_monthly</span></code> - Monthly influence coefficients with a return-coverage control</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influence_robust_regression_summary.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_robust_regression_summary</span></code> - Influence regressions with a return-coverage control</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influence_run_lengths.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_run_lengths</span></code> - Predictor run lengths</a></li>
+<li class="toctree-l1"><a class="reference internal" href="influence_shuffled.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_shuffled</span></code> - Shuffled influence benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lasso_forecasts.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:lasso_forecasts</span></code> - Rolling LASSO forecasts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lasso_selected.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:lasso_selected</span></code> - LASSO selected predictors</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:minute_returns</span></code> - One-minute return panel</a></li>
+<li class="toctree-l1"><a class="reference internal" href="news_event_attrition.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_event_attrition</span></code> - News event screen attrition</a></li>
+<li class="toctree-l1"><a class="reference internal" href="news_events.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_events</span></code> - News event sample</a></li>
+<li class="toctree-l1"><a class="reference internal" href="news_selection_panel.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_selection_panel</span></code> - Selections around news</a></li>
+<li class="toctree-l1"><a class="reference internal" href="panel_coverage.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:panel_coverage</span></code> - Minute panel coverage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="predictive_influence.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:predictive_influence</span></code> - Daily predictive influence</a></li>
+<li class="toctree-l1"><a class="reference internal" href="replication_estimates.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:replication_estimates</span></code> - Replication estimates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="spreads_daily.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:spreads_daily</span></code> - Per-stock-day bid-ask spreads</a></li>
+<li class="toctree-l1"><a class="reference internal" href="universe.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:universe</span></code> - Sample universe</a></li>
+<li class="toctree-l1"><a class="reference internal" href="universe_attrition.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:universe_attrition</span></code> - Sample screen attrition</a></li>
+</ul>
+
+    </div>
+</nav></div>
+        <div class="sidebar-primary-item">
+<div class="ablog-sidebar-item ablog__categories">
+  <h3>
+    <a href="../../charts/index/category.html">Categories</a>
+  </h3>
+  <ul>
+     
+    <li>
+      <a href="../../charts/index/category/coverage.html">Coverage (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/duration.html">Duration (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/extension.html">Extension (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/lasso.html">Lasso (3)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/news.html">News (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/penalty.html">Penalty (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/predictive-influence.html">Predictive Influence (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/sparsity.html">Sparsity (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/table-vii.html">Table Vii (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/taq.html">Taq (1)</a>
+    </li>
+      
+    <li>
+      <a href="../../charts/index/category/validation.html">Validation (1)</a>
+    </li>
+     
+  </ul>
+</div>
+</div>
+        <div class="sidebar-primary-item">
+<div class="ablog-sidebar-item ablog__tagcloud">
+  <link
+    rel="stylesheet"
+    href="../../../_static/ablog/tagcloud.css"
+    type="text/css"
+  />
+  <h3><a href="../../charts/index/tag.html">Tags</a></h3>
+  <ul class="ablog-cloud">
+     
+    <li class="ablog-cloud ablog-cloud-5">
+      <a href="../../charts/index/tag/crsp-daily-stock-file-wrds.html">CRSP Daily Stock File (WRDS)</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-5">
+      <a href="../../charts/index/tag/nyse-taq-wrds.html">NYSE TAQ (WRDS)</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-1">
+      <a href="../../charts/index/tag/sec-edgar-submissions-api.html">SEC EDGAR submissions API</a>
+    </li>
+     
+  </ul>
+</div>
+</div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../../../_sources/cb/dataframes/austinai123--sparse_cross_sectional_signals/minute_returns.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Dataframe: austinai123/sparse_cross_sectional_signals:minute_returns - One-minute return panel</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dataframe-glimpse">DataFrame Glimpse</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#provenance">Provenance</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dataframe-manifest">Dataframe Manifest</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pipeline-manifest">Pipeline Manifest</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                   <section class="tex2jax_ignore mathjax_ignore" id="dataframe-austinai123-sparse-cross-sectional-signals-minute-returns-one-minute-return-panel">
+<h1>Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:minute_returns</span></code> - One-minute return panel<a class="headerlink" href="#dataframe-austinai123-sparse-cross-sectional-signals-minute-returns-one-minute-return-panel" title="Link to this heading">#</a></h1>
+<p class="cb-freshness">Data updated <time class="cb-relative-time" datetime="2026-12-09T19:07:14+00:00" title="2026-12-09 19:07 UTC">2026-12-09</time></p><p>Built by <code class="docutils literal notranslate"><span class="pre">src/build_minute_panel.py</span></code> (doit task <code class="docutils literal notranslate"><span class="pre">minute_panel</span></code>) from TAQ trades aggregated to minute bars in SQL by <code class="docutils literal notranslate"><span class="pre">src/pull_taq_minute_bars.py</span></code>, for the stocks in the sample universe. A minute with no trade carries the last price forward, up to the staleness limit in <code class="docutils literal notranslate"><span class="pre">settings.py</span></code>. Read by <code class="docutils literal notranslate"><span class="pre">src/run_lasso_day.py</span></code>.</p>
+<section id="dataframe-glimpse">
+<h2>DataFrame Glimpse<a class="headerlink" href="#dataframe-glimpse" title="Link to this heading">#</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Rows: 390
+Columns: 1488
+$ A               &lt;f32&gt; null, null, -0.0004314064, 0.0034527406, 0.0
+$ AA              &lt;f32&gt; null, 0.004263693, -0.0013063357, -0.0029431002, -0.0055755987
+$ AAI             &lt;f32&gt; null, -0.012096774, -0.010204081, -0.0020618557, -0.007231405
+$ AAP             &lt;f32&gt; null, null, -0.0013853613, 0.0023121387, 0.0
+$ ABC             &lt;f32&gt; null, null, null, 0.0, 0.0008652016
+$ ABG             &lt;f32&gt; null, null, null, null, -0.0035971224
+$ ABI             &lt;f32&gt; null, -0.003958436, 0.003477397, null, -0.004950495
+$ ABK             &lt;f32&gt; null, null, 0.00049079757, 0.0, 0.00024527838
+$ ABM             &lt;f32&gt; null, null, 0.0027027028, -0.0010781671, 0.0
+$ ABR             &lt;f32&gt; null, null, null, 0.0, 0.0
+$ ABS             &lt;f32&gt; null, null, 0.0, 0.0012897678, 0.00042936884
+$ ABT             &lt;f32&gt; null, 0.0008626267, -0.0015082957, 0.00064738886, -0.00043131335
+$ ACC             &lt;f32&gt; null, null, null, null, null
+$ ACF             &lt;f32&gt; null, 0.0021141649, -0.00042194093, 0.0, 0.00042211905
+$ ACI             &lt;f32&gt; null, null, null, null, null
+$ ACO             &lt;f32&gt; null, null, 0.0, null, -0.005063291
+$ ACR             &lt;f32&gt; null, null, 0.0, null, null
+$ ACS             &lt;f32&gt; null, 0.0011976048, -0.0003417635, 0.0013675214, -0.0029020144
+$ ACV             &lt;f32&gt; null, null, null, 0.0, 0.0010227041
+$ AD              &lt;f32&gt; null, null, -0.0014164306, 0.0014184397, -0.0016997167
+$ ADC             &lt;f32&gt; null, null, null, null, null
+$ ADI             &lt;f32&gt; null, 0.0019931663, -0.0025575447, 0.0, -0.0028490028
+$ ADM             &lt;f32&gt; null, null, null, null, null
+$ ADP             &lt;f32&gt; null, 0.005787037, -0.0018411968, 0.0, 0.0
+$ ADS             &lt;f32&gt; null, null, 0.0021762785, -0.0021715527, -0.00609358
+$ AEA             &lt;f32&gt; null, null, null, null, 0.0
+$ AEC             &lt;f32&gt; null, null, null, null, null
+$ AEE             &lt;f32&gt; null, null, 0.0, -0.00081933633, -0.00061500614
+$ AEL             &lt;f32&gt; null, null, null, null, null
+$ AEP             &lt;f32&gt; null, null, null, -0.00029533374, -0.00029542096
+$ AES             &lt;f32&gt; null, null, 0.0022970904, 0.0, -0.0015278839
+$ AET             &lt;f32&gt; null, null, null, null, null
+$ AF              &lt;f32&gt; null, null, null, null, null
+$ AFC             &lt;f32&gt; null, null, -0.0009279307, 0.0024767802, -0.002470661
+$ AFG             &lt;f32&gt; null, null, null, -0.0009746589, 0.0022764227
+$ AFL             &lt;f32&gt; null, 0.0012591287, 0.0010060362, 0.003517588, 0.00050075114
+$ AG              &lt;f32&gt; null, 0.0009573959, -0.00095648016, -0.0019147918, -0.0004796163
+$ AGE             &lt;f32&gt; null, null, null, 0.00023601604, -0.0018876828
+$ AGI             &lt;f32&gt; null, 0.004713276, 0.00078186084, -0.00234375, -0.0031323414
+$ AGL             &lt;f32&gt; null, null, null, null, 0.0
+$ AGN             &lt;f32&gt; null, null, 0.0, 0.0012602394, 0.0
+$ AGP             &lt;f32&gt; null, 0.0, 0.00080428954, null, 0.002009108
+$ AGY             &lt;f32&gt; null, null, 0.00043243243, -0.00043224552, 0.0010810811
+$ AH              &lt;f32&gt; null, null, null, -0.02, 0.00022675737
+$ AHC             &lt;f32&gt; null, null, 0.0, 0.0033962263, -0.0010028833
+$ AHG             &lt;f32&gt; null, 0.0015394088, -0.0006148171, -0.00030759766, -0.0015384615
+$ AHM             &lt;f32&gt; null, null, -0.000617284, 0.00061766524, -0.0018518518
+$ AHR             &lt;f32&gt; null, null, null, -0.004132231, 0.0024896266
+$ AHS             &lt;f32&gt; null, null, null, null, null
+$ AHT             &lt;f32&gt; null, null, null, null, 0.0
+$ AIC             &lt;f32&gt; null, null, null, null, null
+$ AIG             &lt;f32&gt; null, 0.0013491231, -0.0001497006, 0.0023955682, -0.00044809558
+$ AIN             &lt;f32&gt; null, null, null, 0.0008807986, -0.00088002346
+$ AIQ             &lt;f32&gt; null, null, 0.0, 0.0, null
+$ AIR             &lt;f32&gt; null, null, -0.0031274434, 0.0031372549, -0.0031274434
+$ AIT             &lt;f32&gt; null, null, null, 0.0, -0.003537736
+$ AIV             &lt;f32&gt; null, null, -0.0013175231, 0.0018469658, -0.00052673166
+$ AIZ             &lt;f32&gt; null, -0.00066577893, null, -0.0016655563, -0.000333667
+$ AJG             &lt;f32&gt; null, -0.0009419152, 0.00282841, null, null
+$ AKS             &lt;f32&gt; null, 0.0045454544, -0.0060331826, 0.0030349013, -0.0075642965
+$ ALB             &lt;f32&gt; null, null, null, null, null
+$ ALD             &lt;f32&gt; null, null, null, 0.0, 0.0
+$ ALE             &lt;f32&gt; null, null, null, null, null
+$ ALG             &lt;f32&gt; null, null, null, null, null
+$ ALK             &lt;f32&gt; null, null, null, -0.00063979527, -0.0012804097
+$ ALL             &lt;f32&gt; null, null, 0.00058835064, -0.00019600157, 0.00078416
+$ ALO             &lt;f32&gt; null, null, null, null, null
+$ ALV             &lt;f32&gt; null, 0.0, 0.0, null, 0.00042194093
+$ ALX             &lt;f32&gt; null, null, null, null, null
+$ AM              &lt;f32&gt; null, null, 0.0, -0.0024660912, -0.0028842192
+$ AMB             &lt;f32&gt; null, null, null, null, null
+$ AMD             &lt;f32&gt; null, 0.005413386, -0.005384239, 0.00492126, -0.00048971595
+$ AME             &lt;f32&gt; null, null, 0.0, -0.001727613, -0.012114219
+$ AMG             &lt;f32&gt; null, null, null, 0.0, null
+$ AMH             &lt;f32&gt; null, null, -0.00067430886, 0.0031488978, -0.00089686096
+$ AMN             &lt;f32&gt; null, null, null, null, null
+$ AMR             &lt;f32&gt; null, null, null, 0.0, 0.0
+$ AMT             &lt;f32&gt; null, 0.0005577245, -0.0011148272, -0.00055803574, 0.0011166945
+$ AN              &lt;f32&gt; null, null, null, null, null
+$ ANF             &lt;f32&gt; null, 0.002538071, -0.0018987341, -0.00042274361, -0.0009515754
+$ ANH             &lt;f32&gt; null, -0.004821601, 0.004844961, -0.0028929606, -0.001934236
+$ ANL             &lt;f32&gt; null, null, 0.0, null, null
+$ ANN             &lt;f32&gt; null, null, null, -0.00048614488, -0.00097276265
+$ ANT             &lt;f32&gt; null, null, null, 0.0015544042, 0.012674599
+$ AOC             &lt;f32&gt; null, 0.0, 0.0038510913, 0.00042625747, -0.00042607583
+$ AOS             &lt;f32&gt; null, null, null, null, -0.0006993007
+$ AP              &lt;f32&gt; null, null, null, null, null
+$ APA             &lt;f32&gt; null, null, -0.0020942409, 0.0039874082, -0.0002090301
+$ APC             &lt;f32&gt; null, null, 0.0, 0.0016313214, -0.0020521174
+$ APD             &lt;f32&gt; null, null, null, null, null
+$ APH             &lt;f32&gt; null, null, -0.0014200511, null, 0.0036973835
+$ APN             &lt;f32&gt; null, -0.01058201, 0.010695187, null, 0.0
+$ ARB             &lt;f32&gt; null, null, -0.00079009746, null, 0.0007907222
+$ ARC             &lt;f32&gt; null, null, 0.0, 0.0, 0.0
+$ ARE             &lt;f32&gt; null, 0.0, 0.0, null, null
+$ ARG             &lt;f32&gt; null, null, 0.0, -0.008076923, -0.0015509888
+$ ARI             &lt;f32&gt; null, null, 0.0, null, null
+$ ARJ             &lt;f32&gt; null, null, null, null, null
+$ ARL             &lt;f32&gt; null, null, null, null, null
+$ ARM             &lt;f32&gt; null, null, null, null, -0.0009337068
+$ ARO             &lt;f32&gt; null, 0.0017117426, 0.0017088176, -0.0027294438, -0.00034211428
+$ ARS             &lt;f32&gt; null, 0.0, 0.0, -0.012903226, -0.003267974
+$ ARW             &lt;f32&gt; null, null, null, null, null
+$ ASD             &lt;f32&gt; null, null, null, 0.0, 0.0036630037
+$ ASF             &lt;f32&gt; null, null, 0.0, null, -0.002473207
+$ ASH             &lt;f32&gt; null, null, null, 0.0, 0.00035714285
+$ ASO             &lt;f32&gt; null, 0.0, 0.0, 0.00038610038, -0.00077190273
+$ AT              &lt;f32&gt; null, -0.0049581127, 0.004982818, -0.0023935717, 0.00017137961
+$ ATG             &lt;f32&gt; null, null, null, null, null
+$ ATI             &lt;f32&gt; null, null, null, 0.0, 0.0015143866
+$ ATK             &lt;f32&gt; null, null, -0.00031595575, 0.00047408344, 0.0018954352
+$ ATN             &lt;f32&gt; null, null, 0.0, null, -0.0047393367
+$ ATO             &lt;f32&gt; null, null, null, null, 0.0
+$ ATR             &lt;f32&gt; null, null, -0.0019493178, 0.0, 0.0013671875
+$ ATU             &lt;f32&gt; null, 0.0, 0.0, -0.001611279, 0.0
+$ ATW             &lt;f32&gt; null, 0.0012111425, 0.0002016129, null, -0.0022172949
+$ AV              &lt;f32&gt; null, null, 0.0058616647, -0.0023310024, 0.009929907
+$ AVA             &lt;f32&gt; null, null, 0.0, 0.0005820722, null
+$ AVB             &lt;f32&gt; null, 0.0, 0.0, -0.0033981241, -0.003409711
+$ AVL             &lt;f32&gt; null, null, null, 0.0050068274, -0.0049818843
+$ AVO             &lt;f32&gt; null, 0.0032770354, -0.0012562814, -0.00025157232, -0.002767992
+$ AVP             &lt;f32&gt; null, -0.0007949126, -0.0018562715, -0.0002656748, -0.00053149083
+$ AVT             &lt;f32&gt; null, null, null, null, null
+$ AVX             &lt;f32&gt; null, null, null, -0.00084961765, 0.006802721
+$ AVY             &lt;f32&gt; null, null, null, null, null
+$ AW              &lt;f32&gt; null, null, null, null, null
+$ AWA             &lt;f32&gt; null, null, null, null, null
+$ AWR             &lt;f32&gt; null, null, null, null, -0.0015325671
+$ AXE             &lt;f32&gt; null, null, -0.0017079419, -0.000285144, 0.0019965773
+$ AXL             &lt;f32&gt; null, -0.0013582343, 0.0003400204, -0.00033990483, 0.0
+$ AXP             &lt;f32&gt; null, -0.0009081003, -0.00018178513, -0.00018181818, 0.0
+$ AXR             &lt;f32&gt; null, null, null, null, null
+$ AYE             &lt;f32&gt; null, null, null, null, 0.0
+$ AYI             &lt;f32&gt; null, null, -0.003327787, -0.003338898, -0.0033500837
+$ AZO             &lt;f32&gt; null, -0.0012323549, -0.001794728, 0.00078660523, -0.00011228385
+$ AZR             &lt;f32&gt; null, null, null, null, null
+$ AZZ             &lt;f32&gt; null, null, null, null, null
+$ B               &lt;f32&gt; null, null, null, null, null
+$ BA              &lt;f32&gt; null, -0.0024, -0.0004009623, 0.0014039311, -0.0014019627
+$ BAC             &lt;f32&gt; null, 0.0021910605, -0.0010931351, 0.0008754651, 0.0015307238
+$ BAX             &lt;f32&gt; null, null, 0.0, -0.0018181818, 0.0009541157
+$ BBA             &lt;f32&gt; null, null, 0.0, null, -0.005769231
+$ BBG             &lt;f32&gt; null, null, null, -0.0016835016, null
+$ BBT             &lt;f32&gt; null, null, -0.0014381591, null, null
+$ BBW             &lt;f32&gt; null, null, null, null, null
+$ BBX             &lt;f32&gt; null, null, null, null, 0.0
+$ BBY             &lt;f32&gt; null, 0.001393971, -0.0006960153, 0.00069650006, -0.0017400383
+$ BC              &lt;f32&gt; null, null, -0.001447178, 0.001863354, 0.0006199628
+$ BCF             &lt;f32&gt; null, null, null, null, null
+$ BCO             &lt;f32&gt; null, null, 0.0, -0.006084656, 0.0
+$ BCR             &lt;f32&gt; null, null, -0.00046446818, 0.000464684, -0.0037157454
+$ BDC             &lt;f32&gt; null, null, -0.00044843048, 0.00044863168, -0.00044843048
+$ BDK             &lt;f32&gt; null, null, null, null, -0.00092378753
+$ BDX             &lt;f32&gt; null, null, 0.00072124053, -0.00072072074, -0.0010818609
+$ BDY             &lt;f32&gt; null, null, 0.0, -0.005717916, -0.0031948881
+$ BE              &lt;f32&gt; null, null, null, null, 0.0039421814
+$ BEC             &lt;f32&gt; null, null, 0.0010718113, -0.004282655, -0.00076804915
+$ BED             &lt;f32&gt; null, null, -0.0022132054, 0.0044362294, null
+$ BEN             &lt;f32&gt; null, null, null, -0.0008668015, 0.0010121458
+$ BER             &lt;f32&gt; null, 0.000215378, 0.0012919897, -0.0012903226, 0.002799311
+$ BEV             &lt;f32&gt; null, null, null, null, null
+$ BEZ             &lt;f32&gt; null, 0.0, 0.0, 0.00037037037, -0.00037023326
+$ BFS             &lt;f32&gt; null, null, null, 0.0024725276, -0.0024664293
+$ BGC             &lt;f32&gt; null, null, null, null, -0.00464756
+$ BGG             &lt;f32&gt; null, 0.0012437811, -0.0027329193, null, 0.0
+$ BGP             &lt;f32&gt; null, -0.0024711697, -0.00082576385, null, 0.0
+$ BHE             &lt;f32&gt; null, null, 0.0012515645, -0.00125, null
+$ BHI             &lt;f32&gt; null, null, null, null, -0.001447178
+$ BHS             &lt;f32&gt; null, 0.00030441402, 0.0006086427, null, null
+$ BID             &lt;f32&gt; null, null, null, 0.0011267606, 0.0005627462
+$ BJ              &lt;f32&gt; null, -0.00035984168, -0.0003599712, 0.0, 0.0
+$ BJS             &lt;f32&gt; null, null, -0.0006758279, 0.0024797115, -0.002248707
+$ BK              &lt;f32&gt; null, null, 0.0012288786, 0.0, 0.0012273703
+$ BKE             &lt;f32&gt; null, null, null, null, null
+$ BKH             &lt;f32&gt; null, null, null, null, 0.0
+$ BKI             &lt;f32&gt; null, null, null, null, -0.004032258
+$ BKS             &lt;f32&gt; null, null, null, 0.0016155089, -0.0038709678
+$ BLC             &lt;f32&gt; null, null, -0.0031274434, null, 0.00039215686
+$ BLI             &lt;f32&gt; null, 0.0008764242, 0.008756568, 0.0, -0.010416667
+$ BLK             &lt;f32&gt; null, null, 0.0, null, null
+$ BLL             &lt;f32&gt; null, null, null, null, null
+$ BLS             &lt;f32&gt; null, null, -0.002189781, -0.00036576446, 0.0
+$ BLT             &lt;f32&gt; null, -0.0011494253, -0.002301496, -0.002306805, 0.0
+$ BMC             &lt;f32&gt; null, null, null, null, 0.0005988024
+$ BMM             &lt;f32&gt; null, null, null, null, -0.0051020407
+$ BMR             &lt;f32&gt; null, null, null, -0.0019047619, null
+$ BMS             &lt;f32&gt; null, null, null, null, null
+$ BMY             &lt;f32&gt; null, null, null, null, 0.0
+$ BN              &lt;f32&gt; null, null, null, 0.0, -0.0020385052
+$ BNE             &lt;f32&gt; null, null, null, null, null
+$ BNI             &lt;f32&gt; null, -0.0004415986, 0.00066269055, -0.00066225167, 0.00066269055
+$ BNK             &lt;f32&gt; null, null, null, null, null
+$ BNT             &lt;f32&gt; null, null, null, 0.0009250694, null
+$ BOH             &lt;f32&gt; null, null, 0.0, 0.0006060606, 0.0
+$ BOL             &lt;f32&gt; null, null, 0.0, -0.00031670625, null
+$ BOW             &lt;f32&gt; null, null, null, null, null
+$ BOY             &lt;f32&gt; null, null, null, null, null
+$ BR              &lt;f32&gt; null, null, null, null, null
+$ BRC             &lt;f32&gt; null, null, null, null, -0.0013540961
+$ BRE             &lt;f32&gt; null, 0.002026856, null, -0.002528445, null
+$ BRL             &lt;f32&gt; null, null, null, null, 0.0020066889
+$ BRO             &lt;f32&gt; null, null, null, null, null
+$ BRW             &lt;f32&gt; null, null, null, null, null
+$ BRY             &lt;f32&gt; null, null, null, null, 0.0
+$ BSC             &lt;f32&gt; null, null, 0.0, 0.0011850682, 0.0004931939
+$ BSG             &lt;f32&gt; null, -0.003125, 0.0031347962, -0.00625, -0.003144654
+$ BSX             &lt;f32&gt; null, -0.00029146022, 0.002915452, -0.002616279, -0.0020402216
+$ BTH             &lt;f32&gt; null, null, -0.00035014006, 0.0, -0.0017513135
+$ BTU             &lt;f32&gt; null, null, -0.00013180441, 0.0, null
+$ BUD             &lt;f32&gt; null, null, null, -0.001194981, -0.0001994018
+$ BVC             &lt;f32&gt; null, null, null, 0.0, null
+$ BW              &lt;f32&gt; null, null, null, null, null
+$ BWA             &lt;f32&gt; null, null, null, null, null
+$ BWS             &lt;f32&gt; null, null, null, -0.0017301039, -0.0017331023
+$ BXC             &lt;f32&gt; null, null, 0.0, -0.0036363637, null
+$ BXG             &lt;f32&gt; null, null, null, null, null
+$ BXP             &lt;f32&gt; null, null, 0.0, 0.0, -0.0019258546
+$ BXS             &lt;f32&gt; null, null, null, -0.00042176296, 0.0
+$ BYD             &lt;f32&gt; null, null, 0.0022779044, -0.0025252525, 0.0020253165
+$ BZ              &lt;f32&gt; null, null, null, null, null
+$ BZH             &lt;f32&gt; null, 0.00095133553, -0.00087732123, 0.0004390458, 0.0
+$ C               &lt;f32&gt; null, 0.0018695472, -0.0022807382, -0.0004156276, 0.0
+$ CA              &lt;f32&gt; null, null, null, 0.0033557047, -0.0013377926
+$ CAB             &lt;f32&gt; null, null, 0.0, 0.0, -0.009786477
+$ CAE             &lt;f32&gt; null, null, null, null, -0.002538071
+$ CAG             &lt;f32&gt; null, -0.0003423485, -0.0037671232, 0.0017188037, 0.0010295127
+$ CAH             &lt;f32&gt; null, null, null, -0.00035984168, 0.0
+$ CAI             &lt;f32&gt; null, null, 0.0, -0.001754386, -0.0006390797
+$ CAL             &lt;f32&gt; null, -0.003322259, 0.004166667, -0.009958507, 0.001676446
+$ CAM             &lt;f32&gt; null, 0.0017188693, 0.00095328887, -0.00038095238, -0.0009527439
+$ CAO             &lt;f32&gt; null, null, 0.0, -0.000630517, -0.0006309148
+$ CAT             &lt;f32&gt; null, null, null, 0.0010605579, 0.00063566054
+$ CB              &lt;f32&gt; null, null, null, null, null
+$ CBC             &lt;f32&gt; null, null, 0.0, null, null
+$ CBG             &lt;f32&gt; null, null, null, null, -0.0006079027
+$ CBH             &lt;f32&gt; null, -0.00063979527, -0.0014404609, -0.0009616926, 0.0
+$ CBK             &lt;f32&gt; null, null, null, null, null
+$ CBL             &lt;f32&gt; null, null, 0.000276434, 0.00041453642, -0.00013812154
+$ CBM             &lt;f32&gt; null, null, null, null, null
+$ CBR             &lt;f32&gt; null, null, null, null, -0.0010822511
+$ CBT             &lt;f32&gt; null, null, 0.0, 0.0, null
+$ CBU             &lt;f32&gt; null, null, null, null, -0.004876219
+$ CC              &lt;f32&gt; null, null, null, null, null
+$ CCC             &lt;f32&gt; null, null, null, null, 0.0
+$ CCE             &lt;f32&gt; null, 0.0004789272, -0.0014360938, 0.0009587728, null
+$ CCI             &lt;f32&gt; null, null, null, null, -0.00060753344
+$ CCK             &lt;f32&gt; null, null, null, null, null
+$ CCU             &lt;f32&gt; null, null, 0.0006148171, -0.009831029, -0.0018616196
+$ CD              &lt;f32&gt; null, null, null, null, 0.0
+$ CDI             &lt;f32&gt; null, null, null, null, null
+$ CDL             &lt;f32&gt; null, null, null, null, null
+$ CDN             &lt;f32&gt; null, 0.0007535795, 0.0, 0.0, 0.0
+$ CDR             &lt;f32&gt; null, null, null, 0.0, -0.003533569
+$ CDX             &lt;f32&gt; null, null, null, 0.0, null
+$ CEC             &lt;f32&gt; null, null, 0.0002594707, -0.0010376135, 0.0
+$ CEG             &lt;f32&gt; null, null, 0.0002320724, 0.0006960557, -0.00046371436
+$ CEI             &lt;f32&gt; null, null, 0.0, null, -0.0027948574
+$ CEN             &lt;f32&gt; null, null, -0.0028280544, 0.0, null
+$ CEY             &lt;f32&gt; null, null, null, null, null
+$ CFB             &lt;f32&gt; null, null, null, -0.0006980803, null
+$ CFC             &lt;f32&gt; null, 0.0, -0.0006100943, -0.0018868971, 0.00083402835
+$ CFI             &lt;f32&gt; null, null, 0.0, null, null
+$ CFR             &lt;f32&gt; null, null, -0.0010517458, null, null
+$ CG              &lt;f32&gt; null, -0.00377877, 0.0037931034, null, -0.0048093437
+$ CGC             &lt;f32&gt; null, null, null, null, null
+$ CGI             &lt;f32&gt; null, -0.002337619, null, -0.0008368201, -0.0023450586
+$ CGX             &lt;f32&gt; null, null, null, null, null
+$ CHB             &lt;f32&gt; null, null, null, 0.0033333334, -0.007475083
+$ CHD             &lt;f32&gt; null, 0.0033742331, 0.0003057169, null, null
+$ CHE             &lt;f32&gt; null, null, null, null, null
+$ CHG             &lt;f32&gt; null, null, 0.0, null, -0.0010570824
+$ CHH             &lt;f32&gt; null, null, null, -0.0015940489, 0.0
+$ CHK             &lt;f32&gt; null, null, null, null, -0.00064935064
+$ CHP             &lt;f32&gt; null, null, null, null, 0.0
+$ CHS             &lt;f32&gt; null, 0.00022883296, -0.0002287806, 0.0, 0.0
+$ CHZ             &lt;f32&gt; null, null, null, null, -0.0017857143
+$ CI              &lt;f32&gt; null, 0.0020070246, 0.0015022533, 0.001875, -0.0014971928
+$ CIA             &lt;f32&gt; null, null, null, -0.0066115703, 0.0
+$ CIN             &lt;f32&gt; null, null, null, null, null
+$ CIR             &lt;f32&gt; null, null, null, null, -0.004415011
+$ CIT             &lt;f32&gt; null, null, null, null, null
+$ CIX             &lt;f32&gt; null, null, null, null, null
+$ CK              &lt;f32&gt; null, null, -0.0070609003, -0.006222222, 0.0
+$ CKH             &lt;f32&gt; null, null, null, null, -0.001116279
+$ CKP             &lt;f32&gt; null, null, 0.0, 0.0028686174, 0.00057208235
+$ CKR             &lt;f32&gt; null, null, null, null, null
+$ CL              &lt;f32&gt; null, null, null, 0.0016286644, 0.0040650405
+$ CLC             &lt;f32&gt; null, null, null, 0.0, 0.0011607661
+$ CLE             &lt;f32&gt; null, null, null, null, 0.009378085
+$ CLF             &lt;f32&gt; null, null, null, 0.0016289961, -0.0018296401
+$ CLI             &lt;f32&gt; null, null, 0.00044573212, -0.00044553351, null
+$ CLK             &lt;f32&gt; null, null, null, null, null
+$ CLX             &lt;f32&gt; null, null, 0.0, 0.0051768767, -0.0013733906
+$ CMA             &lt;f32&gt; null, null, 0.0, 0.0, 0.0
+$ CMC             &lt;f32&gt; null, null, null, null, 0.0010012015
+$ CME             &lt;f32&gt; null, null, null, null, null
+$ CMI             &lt;f32&gt; null, null, null, null, -0.0017632241
+$ CMM             &lt;f32&gt; null, null, 0.0, null, null
+$ CMN             &lt;f32&gt; null, null, null, null, null
+$ CMO             &lt;f32&gt; null, 0.0, 0.0, 0.002020202, null
+$ CMP             &lt;f32&gt; null, null, null, -0.0025795356, 0.0
+$ CMS             &lt;f32&gt; null, -0.0019512195, -0.0048875855, 0.0, 0.0049115913
+$ CMX             &lt;f32&gt; null, null, null, null, null
+$ CNA             &lt;f32&gt; null, 0.00038372984, 0.0030686613, null, null
+$ CNB             &lt;f32&gt; null, 0.0, -0.0062560155, 0.0, 0.0024213076
+$ CNC             &lt;f32&gt; null, null, -0.0028571428, -0.0003581662, 0.0028663562
+$ CNF             &lt;f32&gt; null, null
+... (cut at 20,000 characters)
+</pre></div>
+</div>
+</section>
+<section id="provenance">
+<h2>Provenance<a class="headerlink" href="#provenance" title="Link to this heading">#</a></h2>
+<p>What this is, where it is, what made it and from what, as <code class="docutils literal notranslate"><span class="pre">index.json</span></code> records it.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>What</p></td>
+<td><p>Dataframe <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:minute_returns</span></code>, of pipeline <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Where</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">./_data/minute_panel/returns_20050105.parquet</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Content</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sha256:5b3186548a4eab10763970d8784ad0d49f1b2ff4442bb964eb0522f2ed9c77ce</span></code> · 2,070,809 bytes · 390 rows · 1488 columns</p></td>
+</tr>
+<tr class="row-odd"><td><p>Built by</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">doit</span></code> in <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Series</p></td>
+<td><p>1488 columns documented</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="dataframe-manifest">
+<h2>Dataframe Manifest<a class="headerlink" href="#dataframe-manifest" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Dataframe Name</p></th>
+<th class="head"><p>One-minute return panel</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Dataframe ID</p></td>
+<td><p><a class="reference internal" href="#"><span class="std std-doc">minute_returns</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Sources</p></td>
+<td><p>NYSE TAQ (WRDS), CRSP Daily Stock File (WRDS)</p></td>
+</tr>
+<tr class="row-even"><td><p>Providers</p></td>
+<td><p>NYSE, CRSP</p></td>
+</tr>
+<tr class="row-odd"><td><p>Provider Links</p></td>
+<td><p><a class="reference external" href="https://www.nyse.com/market-data/historical">https://www.nyse.com/market-data/historical</a>, <a class="reference external" href="https://www.crsp.org/">https://www.crsp.org/</a></p></td>
+</tr>
+<tr class="row-even"><td><p>Tags</p></td>
+<td><p>Taq, Minute Returns, Lasso Input</p></td>
+</tr>
+<tr class="row-odd"><td><p>Access Types</p></td>
+<td><p>Subscription,Subscription</p></td>
+</tr>
+<tr class="row-even"><td><p>How is data pulled?</p></td>
+<td><p>TAQ trades aggregated to minute bars in SQL, then differenced</p></td>
+</tr>
+<tr class="row-odd"><td><p>Dataframe Path</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">./_data/minute_panel/returns_20050105.parquet</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Linked Charts:</strong></p>
+<ul class="simple">
+<li><p>None</p></li>
+</ul>
+</section>
+<section id="pipeline-manifest">
+<h2>Pipeline Manifest<a class="headerlink" href="#pipeline-manifest" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Pipeline Name</p></th>
+<th class="head"><p>sparse cross sectional signals</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Pipeline ID</p></td>
+<td><p><a class="reference internal" href="../../../index.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Maintainer</p></td>
+<td><p>Jarin Sutton</p></td>
+</tr>
+<tr class="row-even"><td><p>Contributors</p></td>
+<td><p>Jarin Sutton, Spyros Notis, Michal Czaplinski, Austin Ai</p></td>
+</tr>
+<tr class="row-odd"><td><p>Repository</p></td>
+<td><p><a class="github reference external" href="https://github.com/Austinai123/sparse-cross-sectional-signals">Austinai123/sparse-cross-sectional-signals</a></p></td>
+</tr>
+<tr class="row-even"><td><p>Pipeline Web Page</p></td>
+<td><p><a href="file:///C:/Users/wsq/Desktop/Uchicago/Finm32800/sparse-cross-sectional-signals/docs/index.html">Pipeline Web Page</a></p></td>
+</tr>
+<tr class="row-odd"><td><p>OS Compatibility</p></td>
+<td><p>Windows, Linux, macOS</p></td>
+</tr>
+<tr class="row-even"><td><p>Linked Dataframes</p></td>
+<td><p><a class="reference internal" href="cik_link.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:cik_link</span></a><br>  <a class="reference internal" href="edgar_8k.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:edgar_8k</span></a><br>  <a class="reference internal" href="edgar_8k_by_permno.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:edgar_8k_by_permno</span></a><br>  <a class="reference internal" href="edgar_timestamp_check.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:edgar_timestamp_check</span></a><br>  <a class="reference internal" href="factors_daily.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:factors_daily</span></a><br>  <a class="reference internal" href="influence_concentration.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_concentration</span></a><br>  <a class="reference internal" href="influence_concentration_benchmark.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_concentration_benchmark</span></a><br>  <a class="reference internal" href="influence_concentration_by_day.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_concentration_by_day</span></a><br>  <a class="reference internal" href="influence_month_pairs.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_month_pairs</span></a><br>  <a class="reference internal" href="influence_persistence_summary.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_persistence_summary</span></a><br>  <a class="reference internal" href="influence_regression_monthly.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_regression_monthly</span></a><br>  <a class="reference internal" href="influence_regression_summary.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_regression_summary</span></a><br>  <a class="reference internal" href="influence_robust_regression_monthly.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_robust_regression_monthly</span></a><br>  <a class="reference internal" href="influence_robust_regression_summary.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_robust_regression_summary</span></a><br>  <a class="reference internal" href="influence_run_lengths.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_run_lengths</span></a><br>  <a class="reference internal" href="influence_shuffled.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_shuffled</span></a><br>  <a class="reference internal" href="lasso_forecasts.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:lasso_forecasts</span></a><br>  <a class="reference internal" href="lasso_selected.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:lasso_selected</span></a><br>  <a class="reference internal" href="#"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:minute_returns</span></a><br>  <a class="reference internal" href="news_event_attrition.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:news_event_attrition</span></a><br>  <a class="reference internal" href="news_events.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:news_events</span></a><br>  <a class="reference internal" href="news_selection_panel.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:news_selection_panel</span></a><br>  <a class="reference internal" href="panel_coverage.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:panel_coverage</span></a><br>  <a class="reference internal" href="predictive_influence.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:predictive_influence</span></a><br>  <a class="reference internal" href="replication_estimates.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:replication_estimates</span></a><br>  <a class="reference internal" href="spreads_daily.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:spreads_daily</span></a><br>  <a class="reference internal" href="universe.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:universe</span></a><br>  <a class="reference internal" href="universe_attrition.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:universe_attrition</span></a><br></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Build Commands:</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">doit</span>
+</pre></div>
+</div>
+</section>
+</section>
+
+<div class="section ablog__blog_comments">
+   
+</div>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="lasso_selected.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:lasso_selected</span></code> - LASSO selected predictors</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="news_event_attrition.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_event_attrition</span></code> - News event screen attrition</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dataframe-glimpse">DataFrame Glimpse</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#provenance">Provenance</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dataframe-manifest">Dataframe Manifest</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pipeline-manifest">Pipeline Manifest</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Jarin Sutton
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026, Jarin Sutton.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

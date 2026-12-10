@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>sparse cross sectional signals &#8212; sparse cross sectional signals</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=a3416100" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=1e83680c" />
+    <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+
+    <script src="_static/documentation_options.js?v=b9472d72"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=887ef09a"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'index';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script src="_static/chartbook-freshness.js?v=8268199e"></script>
+    <link rel="icon" href="_static/favicon.ico"/>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Project Overview" href="project_overview.html" /> 
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+     
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="#">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="_static/logo.png" class="logo__image only-light" alt="sparse cross sectional signals - Home"/>
+    <img src="_static/logo.png" class="logo__image only-dark pst-js-only" alt="sparse cross sectional signals - Home"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1 current active">
+                <a class="reference internal" href="#">
+                    sparse cross sectional signals
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Project Notes</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="project_overview.html">Project Overview</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Notebooks 📖</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="cb/notebooks/austinai123--sparse_cross_sectional_signals/01_project_tour.html">A Tour of the Sparse Signals Replication</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Charts 📈</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="cb/charts.html">Chart List</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Dataframes 📊</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/cik_link.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:cik_link</span></code> - CRSP permno to SEC CIK link</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/edgar_8k.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:edgar_8k</span></code> - 8-K filings with acceptance times</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/edgar_8k_by_permno.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:edgar_8k_by_permno</span></code> - 8-K filings by stock</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/edgar_timestamp_check.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:edgar_timestamp_check</span></code> - 8-K timestamp check</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/factors_daily.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:factors_daily</span></code> - Daily risk factors and index return</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_concentration</span></code> - Daily influence concentration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration_benchmark.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_concentration_benchmark</span></code> - Influence concentration against sampling noise</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration_by_day.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_concentration_by_day</span></code> - Daily influence concentration against sampling noise</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_month_pairs.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_month_pairs</span></code> - Monthly influence rank correlations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_persistence_summary.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_persistence_summary</span></code> - Influence persistence summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_regression_monthly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_regression_monthly</span></code> - Monthly influence coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_regression_summary.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_regression_summary</span></code> - Influence regression summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_robust_regression_monthly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_robust_regression_monthly</span></code> - Monthly influence coefficients with a return-coverage control</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_robust_regression_summary.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_robust_regression_summary</span></code> - Influence regressions with a return-coverage control</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_run_lengths.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_run_lengths</span></code> - Predictor run lengths</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_shuffled.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_shuffled</span></code> - Shuffled influence benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/lasso_forecasts.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:lasso_forecasts</span></code> - Rolling LASSO forecasts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/lasso_selected.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:lasso_selected</span></code> - LASSO selected predictors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/minute_returns.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:minute_returns</span></code> - One-minute return panel</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/news_event_attrition.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_event_attrition</span></code> - News event screen attrition</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/news_events.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_events</span></code> - News event sample</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/news_selection_panel.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_selection_panel</span></code> - Selections around news</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/panel_coverage.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:panel_coverage</span></code> - Minute panel coverage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/predictive_influence.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:predictive_influence</span></code> - Daily predictive influence</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/replication_estimates.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:replication_estimates</span></code> - Replication estimates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/spreads_daily.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:spreads_daily</span></code> - Per-stock-day bid-ask spreads</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/universe.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:universe</span></code> - Sample universe</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/universe_attrition.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:universe_attrition</span></code> - Sample screen attrition</a></li>
+</ul>
+
+    </div>
+</nav></div>
+        <div class="sidebar-primary-item">
+<div class="ablog-sidebar-item ablog__categories">
+  <h3>
+    <a href="cb/charts/index/category.html">Categories</a>
+  </h3>
+  <ul>
+     
+    <li>
+      <a href="cb/charts/index/category/coverage.html">Coverage (1)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/duration.html">Duration (1)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/extension.html">Extension (1)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/lasso.html">Lasso (3)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/news.html">News (1)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/penalty.html">Penalty (1)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/predictive-influence.html">Predictive Influence (1)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/sparsity.html">Sparsity (1)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/table-vii.html">Table Vii (1)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/taq.html">Taq (1)</a>
+    </li>
+      
+    <li>
+      <a href="cb/charts/index/category/validation.html">Validation (1)</a>
+    </li>
+     
+  </ul>
+</div>
+</div>
+        <div class="sidebar-primary-item">
+<div class="ablog-sidebar-item ablog__tagcloud">
+  <link
+    rel="stylesheet"
+    href="_static/ablog/tagcloud.css"
+    type="text/css"
+  />
+  <h3><a href="cb/charts/index/tag.html">Tags</a></h3>
+  <ul class="ablog-cloud">
+     
+    <li class="ablog-cloud ablog-cloud-5">
+      <a href="cb/charts/index/tag/crsp-daily-stock-file-wrds.html">CRSP Daily Stock File (WRDS)</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-5">
+      <a href="cb/charts/index/tag/nyse-taq-wrds.html">NYSE TAQ (WRDS)</a>
+    </li>
+      
+    <li class="ablog-cloud ablog-cloud-1">
+      <a href="cb/charts/index/tag/sec-edgar-submissions-api.html">SEC EDGAR submissions API</a>
+    </li>
+     
+  </ul>
+</div>
+</div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="_sources/index.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>sparse cross sectional signals</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#table-of-contents">Table of Contents</a><ul class="nav section-nav flex-column">
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pipeline-specs">Pipeline Specs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-paper-claims">What the paper claims</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#extension-predictive-influence">Extension: Predictive influence</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#requirements">Requirements</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#setup">Setup</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-it">Running it</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-chartbook-site">The ChartBook site</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data-sources">Data sources</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sample-definition">Sample definition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choices-the-paper-does-not-make-for-us">Choices the paper does not make for us</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#caching">Caching</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#validation">Validation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-lasso-stage">The LASSO stage</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#results-and-the-gap-with-the-paper">Results and the gap with the paper</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#update-2024">Update: 2024</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#universe-used-for-the-reported-results">Universe used for the reported results</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#departures-from-the-paper">Departures from the paper</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#code-layout">Code layout</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#general-directory-structure">General Directory Structure</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-and-output-storage">Data and Output Storage</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#naming-conventions">Naming Conventions</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dependencies-and-virtual-environments">Dependencies and Virtual Environments</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#working-with-pip-requirements">Working with <code class="docutils literal notranslate"><span class="pre">pip</span></code> requirements</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                   <section class="tex2jax_ignore mathjax_ignore" id="sparse-cross-sectional-signals">
+<h1>sparse cross sectional signals<a class="headerlink" href="#sparse-cross-sectional-signals" title="Link to this heading">#</a></h1>
+<p class="cb-freshness">Code updated <time class="cb-relative-time" datetime="2026-12-10T07:45:42+00:00" title="2026-12-10 07:45 UTC">2026-12-10</time></p><p>Last updated: 2026-12-10 07:50:39 UTC</p>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Project Notes</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="project_overview.html">Project Overview</a></li>
+</ul>
+</div>
+<section id="table-of-contents">
+<h2>Table of Contents<a class="headerlink" href="#table-of-contents" title="Link to this heading">#</a></h2>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Notebooks 📖</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cb/notebooks/austinai123--sparse_cross_sectional_signals/01_project_tour.html">A Tour of the Sparse Signals Replication</a></li>
+</ul>
+</div>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Charts 📈</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cb/charts.html">Chart List</a></li>
+</ul>
+</div>
+<ul class="postlist-style-none postlist simple">
+<li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/austinai123--sparse_cross_sectional_signals.coverage.html">Chart: Panel coverage through time</a></p></li>
+<li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/austinai123--sparse_cross_sectional_signals.news_event_time.html">Chart: Selections around 8-K news</a></p></li>
+<li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/austinai123--sparse_cross_sectional_signals.influence_persistence.html">Chart: Persistence of predictive influence</a></p></li>
+<li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/austinai123--sparse_cross_sectional_signals.duration.html">Chart: How long predictors stay selected</a></p></li>
+<li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/austinai123--sparse_cross_sectional_signals.n_predictors.html">Chart: Predictors per forecast</a></p></li>
+<li class="ablog-post"><p class="ablog-post-title"><a class="reference internal" href="cb/charts/austinai123--sparse_cross_sectional_signals.penalty.html">Chart: LASSO penalty through time</a></p></li>
+</ul>
+<div class="toctree-wrapper compound">
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Pipeline Dataframes 📊</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/cik_link.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:cik_link</span></code> - CRSP permno to SEC CIK link</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/edgar_8k.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:edgar_8k</span></code> - 8-K filings with acceptance times</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/edgar_8k_by_permno.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:edgar_8k_by_permno</span></code> - 8-K filings by stock</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/edgar_timestamp_check.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:edgar_timestamp_check</span></code> - 8-K timestamp check</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/factors_daily.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:factors_daily</span></code> - Daily risk factors and index return</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_concentration</span></code> - Daily influence concentration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration_benchmark.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_concentration_benchmark</span></code> - Influence concentration against sampling noise</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration_by_day.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_concentration_by_day</span></code> - Daily influence concentration against sampling noise</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_month_pairs.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_month_pairs</span></code> - Monthly influence rank correlations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_persistence_summary.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_persistence_summary</span></code> - Influence persistence summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_regression_monthly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_regression_monthly</span></code> - Monthly influence coefficients</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_regression_summary.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_regression_summary</span></code> - Influence regression summary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_robust_regression_monthly.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_robust_regression_monthly</span></code> - Monthly influence coefficients with a return-coverage control</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_robust_regression_summary.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_robust_regression_summary</span></code> - Influence regressions with a return-coverage control</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_run_lengths.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_run_lengths</span></code> - Predictor run lengths</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_shuffled.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:influence_shuffled</span></code> - Shuffled influence benchmark</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/lasso_forecasts.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:lasso_forecasts</span></code> - Rolling LASSO forecasts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/lasso_selected.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:lasso_selected</span></code> - LASSO selected predictors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/minute_returns.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:minute_returns</span></code> - One-minute return panel</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/news_event_attrition.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_event_attrition</span></code> - News event screen attrition</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/news_events.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_events</span></code> - News event sample</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/news_selection_panel.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:news_selection_panel</span></code> - Selections around news</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/panel_coverage.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:panel_coverage</span></code> - Minute panel coverage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/predictive_influence.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:predictive_influence</span></code> - Daily predictive influence</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/replication_estimates.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:replication_estimates</span></code> - Replication estimates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/spreads_daily.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:spreads_daily</span></code> - Per-stock-day bid-ask spreads</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/universe.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:universe</span></code> - Sample universe</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/universe_attrition.html">Dataframe: <code class="docutils literal notranslate"><span class="pre">austinai123/sparse_cross_sectional_signals:universe_attrition</span></code> - Sample screen attrition</a></li>
+</ul>
+</div>
+</section>
+<section id="pipeline-specs">
+<h2>Pipeline Specs<a class="headerlink" href="#pipeline-specs" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Pipeline Name</p></th>
+<th class="head"><p>sparse cross sectional signals</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Pipeline ID</p></td>
+<td><p><a class="reference internal" href="#"><span class="std std-doc">austinai123/sparse_cross_sectional_signals</span></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Maintainer</p></td>
+<td><p>Jarin Sutton</p></td>
+</tr>
+<tr class="row-even"><td><p>Contributors</p></td>
+<td><p>Jarin Sutton, Spyros Notis, Michal Czaplinski, Austin Ai</p></td>
+</tr>
+<tr class="row-odd"><td><p>Repository</p></td>
+<td><p><a class="github reference external" href="https://github.com/Austinai123/sparse-cross-sectional-signals">Austinai123/sparse-cross-sectional-signals</a></p></td>
+</tr>
+<tr class="row-even"><td><p>Pipeline Web Page</p></td>
+<td><p><a href="file:///C:/Users/wsq/Desktop/Uchicago/Finm32800/sparse-cross-sectional-signals/docs/index.html">Pipeline Web Page</a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Date of Last Code Update</p></td>
+<td><p>2026-12-10 07:45:42 UTC</p></td>
+</tr>
+<tr class="row-even"><td><p>OS Compatibility</p></td>
+<td><p>Windows, Linux, macOS</p></td>
+</tr>
+<tr class="row-odd"><td><p>Linked Dataframes</p></td>
+<td><p><a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/cik_link.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:cik_link</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/edgar_8k.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:edgar_8k</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/edgar_8k_by_permno.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:edgar_8k_by_permno</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/edgar_timestamp_check.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:edgar_timestamp_check</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/factors_daily.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:factors_daily</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_concentration</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration_benchmark.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_concentration_benchmark</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration_by_day.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_concentration_by_day</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_month_pairs.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_month_pairs</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_persistence_summary.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_persistence_summary</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_regression_monthly.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_regression_monthly</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_regression_summary.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_regression_summary</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_robust_regression_monthly.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_robust_regression_monthly</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_robust_regression_summary.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_robust_regression_summary</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_run_lengths.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_run_lengths</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/influence_shuffled.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:influence_shuffled</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/lasso_forecasts.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:lasso_forecasts</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/lasso_selected.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:lasso_selected</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/minute_returns.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:minute_returns</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/news_event_attrition.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:news_event_attrition</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/news_events.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:news_events</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/news_selection_panel.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:news_selection_panel</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/panel_coverage.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:panel_coverage</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/predictive_influence.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:predictive_influence</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/replication_estimates.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:replication_estimates</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/spreads_daily.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:spreads_daily</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/universe.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:universe</span></a><br>  <a class="reference internal" href="cb/dataframes/austinai123--sparse_cross_sectional_signals/universe_attrition.html"><span class="std std-doc">austinai123/sparse_cross_sectional_signals:universe_attrition</span></a><br></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Build Commands:</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">doit</span>
+</pre></div>
+</div>
+<p>Replication and extension of Chinco, Clark-Joseph and Ye (2019), “Sparse Signals
+in the Cross-Section of Returns,” <em>Journal of Finance</em> 74(1), 449-492.</p>
+</section>
+<section id="what-the-paper-claims">
+<h2>What the paper claims<a class="headerlink" href="#what-the-paper-claims" title="Link to this heading">#</a></h2>
+<p>Hand the LASSO the entire cross-section of lagged one-minute returns, with no
+economic prior about which stocks should matter, and ask it to forecast each
+stock’s return one minute ahead. It works: out-of-sample fit and
+forecast-implied Sharpe ratios both rise, and the predictors it picks are not
+noise – they tend to be stocks with fresh news about fundamentals.</p>
+</section>
+<section id="extension-predictive-influence">
+<h2>Extension: Predictive influence<a class="headerlink" href="#extension-predictive-influence" title="Link to this heading">#</a></h2>
+<p>We examine whether stocks remain influential predictors across sampled
+months, using saved LASSO outputs from 2005-2012.</p>
+<p>The average monthly influence rank correlation is 0.148, compared
+with approximately zero under a shuffled baseline. Persistence
+remains positive after controlling for firm characteristics.</p>
+<p>See <a class="reference internal" href="#docs_src/predictive_influence.md"><span class="xref myst">extension methodology and results</span></a>
+for definitions, reproduction commands, regression results and limitations, and
+the Extension section of <a class="reference internal" href="#reports/report.pdf"><span class="xref myst">the report</span></a> for the write-up.</p>
+</section>
+<section id="requirements">
+<h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>Python 3.12</p></li>
+<li><p>A WRDS account with access to TAQ (<code class="docutils literal notranslate"><span class="pre">taqm_*</span></code>) and CRSP (<code class="docutils literal notranslate"><span class="pre">crsp.dsf_v2</span></code>)</p></li>
+<li><p>A LaTeX distribution on your PATH, for the report
+(<a class="reference external" href="https://tug.org/texlive/windows.html#install">Windows</a>,
+<a class="reference external" href="https://tug.org/mactex/mactex-download.html">Mac</a>)</p></li>
+</ul>
+</section>
+<section id="setup">
+<h2>Setup<a class="headerlink" href="#setup" title="Link to this heading">#</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate<span class="w">        </span><span class="c1"># Windows: .venv\Scripts\activate</span>
+pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+</pre></div>
+</div>
+<p>Copy <code class="docutils literal notranslate"><span class="pre">.env.example</span></code> to <code class="docutils literal notranslate"><span class="pre">.env</span></code> and set <code class="docutils literal notranslate"><span class="pre">WRDS_USERNAME</span></code> to your WRDS login.
+Then create the WRDS password file once, interactively:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import wrds; wrds.Connection(wrds_username='YOUR_USERNAME')"</span>
+</pre></div>
+</div>
+<p>Enter your password and answer <code class="docutils literal notranslate"><span class="pre">y</span></code> when it offers to create <code class="docutils literal notranslate"><span class="pre">.pgpass</span></code>. The rest
+of the pipeline runs unattended after this.</p>
+<p>Note that <code class="docutils literal notranslate"><span class="pre">START_DATE</span></code>, <code class="docutils literal notranslate"><span class="pre">END_DATE</span></code> and <code class="docutils literal notranslate"><span class="pre">PANEL_FREQUENCY</span></code> are committed constants
+in <code class="docutils literal notranslate"><span class="pre">src/settings.py</span></code>, deliberately <em>not</em> read from <code class="docutils literal notranslate"><span class="pre">.env</span></code>, so that two people
+with different <code class="docutils literal notranslate"><span class="pre">.env</span></code> files who build the same commit get the same output.</p>
+</section>
+<section id="running-it">
+<h2>Running it<a class="headerlink" href="#running-it" title="Link to this heading">#</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>doit
+</pre></div>
+</div>
+<p>That runs, in order:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Task</p></th>
+<th class="head"><p>What it does</p></th>
+<th class="head"><p>Roughly</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pull:crsp_daily_paper</span></code>, <code class="docutils literal notranslate"><span class="pre">pull:crsp_daily_update</span></code></p></td>
+<td><p>CRSP daily stock file and the CRSP-TAQ symbol link, one pull per sample window</p></td>
+<td><p>minutes each</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pull:edgar_8k</span></code></p></td>
+<td><p>permno-to-CIK link, then every 8-K’s acceptance time from SEC EDGAR</p></td>
+<td><p>1 hour the first time, seconds after</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">factors</span></code></p></td>
+<td><p>Fama-French factors, momentum, riskless rate and the S&amp;P 500 return (Table IV)</p></td>
+<td><p>1 min</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">universe</span></code></p></td>
+<td><p>Applies the paper’s sample screens, day by day</p></td>
+<td><p>a few minutes</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">universe_attrition</span></code></p></td>
+<td><p>What each screen removes, one table per window</p></td>
+<td><p>seconds</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">news_events</span></code></p></td>
+<td><p>8-Ks screened into the paper’s news events (Table VII)</p></td>
+<td><p>seconds</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">minute_panel</span></code></p></td>
+<td><p>TAQ trades to one-minute returns, one task per trading day</p></td>
+<td><p>45 s per day</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">panel_exhibits</span></code></p></td>
+<td><p>Summary tables and the coverage figure</p></td>
+<td><p>seconds</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">lasso_day</span></code></p></td>
+<td><p>Rolling LASSO, one task per sampled day; only the first 3 days by default (<code class="docutils literal notranslate"><span class="pre">LASSO_DAYS</span></code> in <code class="docutils literal notranslate"><span class="pre">src/settings.py</span></code>)</p></td>
+<td><p>minutes for the demo; about 47 core-hours for all 96 days</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">spreads</span></code>, <code class="docutils literal notranslate"><span class="pre">characteristics</span></code></p></td>
+<td><p>Per-stock-day trading costs and firm characteristics (Tables IV-VI)</p></td>
+<td><p>about a minute</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">oos_fit</span></code></p></td>
+<td><p>Tables I-II from the LASSO forecasts</p></td>
+<td><p>seconds</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">strategy_exhibits</span></code>, <code class="docutils literal notranslate"><span class="pre">trade_frequency_exhibits</span></code></p></td>
+<td><p>Tables IV-V: strategy performance and how often it trades</p></td>
+<td><p>seconds</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">predictor_characteristics_exhibits</span></code></p></td>
+<td><p>Table VI: what the selected predictors look like</p></td>
+<td><p>minutes</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">table_news</span></code></p></td>
+<td><p>Table VII: selection rate around news, from the LASSO output</p></td>
+<td><p>seconds</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">report</span></code></p></td>
+<td><p>Compiles <code class="docutils literal notranslate"><span class="pre">reports/report.pdf</span></code> from every table and figure</p></td>
+<td><p>seconds</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">run_pytest</span></code></p></td>
+<td><p>Unit tests and data validation</p></td>
+<td><p>a few minutes</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Every exhibit task has a <code class="docutils literal notranslate"><span class="pre">:paper</span></code> and an <code class="docutils literal notranslate"><span class="pre">:update</span></code> subtask: the paper’s 2005-2012
+sample and the 2024 update window are built, and reported, separately.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PANEL_FREQUENCY</span> <span class="pre">=</span> <span class="pre">&quot;monthly&quot;</span></code> in <code class="docutils literal notranslate"><span class="pre">src/settings.py</span></code> builds one randomly chosen
+trading day from each month, 96 days, which finishes in about an hour. The day
+is drawn at random rather than taken as the first of the month, because
+sampling the first trading day would select only turn-of-the-month days, which
+carry a documented return and volume anomaly. The draw is seeded by
+<code class="docutils literal notranslate"><span class="pre">PANEL_SAMPLE_SEED</span></code>, also a committed constant, so everyone gets the same days. Set it to <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> for
+the paper’s full 2,013-day sample; that is roughly 25 hours single-threaded and
+is meant for a cluster job array, one task per day.</p>
+<p><code class="docutils literal notranslate"><span class="pre">pull:edgar_8k</span></code> needs <code class="docutils literal notranslate"><span class="pre">SEC_USER_AGENT</span></code> in <code class="docutils literal notranslate"><span class="pre">.env</span></code> (see <code class="docutils literal notranslate"><span class="pre">.env.example</span></code>) as well
+as WRDS; without it the task stops at once with a message saying so, before any
+query runs. It is only slow once: the SEC’s responses are cached in
+<code class="docutils literal notranslate"><span class="pre">_data/edgar/submissions/</span></code>, and doit skips the task while its outputs exist and
+its code is unchanged. To build everything except it, name the tasks:
+<code class="docutils literal notranslate"><span class="pre">doit</span> <span class="pre">config</span> <span class="pre">pull:crsp_daily_paper</span> <span class="pre">pull:crsp_daily_update</span> <span class="pre">universe</span> <span class="pre">minute_panel</span> <span class="pre">panel_exhibits</span> <span class="pre">run_pytest</span></code>. CI never
+runs doit, only pytest, so it never touches WRDS or the SEC.</p>
+</section>
+<section id="the-chartbook-site">
+<h2>The ChartBook site<a class="headerlink" href="#the-chartbook-site" title="Link to this heading">#</a></h2>
+<p>The project’s documentation site is built by the pipeline from <code class="docutils literal notranslate"><span class="pre">chartbook.toml</span></code>,
+which registers every dataframe and chart with its sources and, in its <code class="docutils literal notranslate"><span class="pre">docs</span></code>
+field, the module and doit task that build it and what it is built from. So a
+reader can follow any table back through the exhibits, the LASSO output and the
+minute panel to the raw WRDS and EDGAR pulls. The site also renders
+<code class="docutils literal notranslate"><span class="pre">src/01_project_tour.ipynb.py</span></code>, a tour of the cleaned data and the analysis.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>chartbook<span class="w"> </span>trust<span class="w">             </span><span class="c1"># once per machine: lets ChartBook run this project's build</span>
+doit<span class="w"> </span>run_notebooks<span class="w">          </span><span class="c1"># executes the tour notebook (after the exhibits it reads)</span>
+doit<span class="w"> </span>build_chartbook_site<span class="w">   </span><span class="c1"># renders the site into docs/</span>
+chartbook<span class="w"> </span>docs<span class="w"> </span>open<span class="w">         </span><span class="c1"># look at it locally</span>
+</pre></div>
+</div>
+<p>The notebook reads the LASSO output and every exhibit’s results, so build the
+site on a machine that has run the full pipeline. <code class="docutils literal notranslate"><span class="pre">chartbook</span> <span class="pre">run</span> <span class="pre">--check</span></code>
+validates the manifest without building anything.</p>
+<p>To publish it on GitHub Pages, push the built <code class="docutils literal notranslate"><span class="pre">docs/</span></code> folder to the <code class="docutils literal notranslate"><span class="pre">gh-pages</span></code>
+branch (<code class="docutils literal notranslate"><span class="pre">docs/</span></code> itself is gitignored, so the site never lands on <code class="docutils literal notranslate"><span class="pre">main</span></code>):</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>ghp-import
+ghp-import<span class="w"> </span>-n<span class="w"> </span>-p<span class="w"> </span>-f<span class="w"> </span>docs
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">-n</span></code> adds the <code class="docutils literal notranslate"><span class="pre">.nojekyll</span></code> file Sphinx’s <code class="docutils literal notranslate"><span class="pre">_static/</span></code> folder needs, <code class="docutils literal notranslate"><span class="pre">-p</span></code> pushes and
+<code class="docutils literal notranslate"><span class="pre">-f</span></code> replaces the previous version. Once, in the repository’s Settings → Pages,
+set the source to “Deploy from a branch”, branch <code class="docutils literal notranslate"><span class="pre">gh-pages</span></code>, folder <code class="docutils literal notranslate"><span class="pre">/</span> <span class="pre">(root)</span></code>.</p>
+</section>
+<section id="data-sources">
+<h2>Data sources<a class="headerlink" href="#data-sources" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Source</p></th>
+<th class="head"><p>Table</p></th>
+<th class="head"><p>Used for</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>TAQ (WRDS)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">taqm_&lt;year&gt;.ctm_&lt;yyyymmdd&gt;</span></code></p></td>
+<td><p>Trades, aggregated to one-minute bars</p></td>
+</tr>
+<tr class="row-odd"><td><p>CRSP (WRDS)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crsp.dsf_v2</span></code></p></td>
+<td><p>Sample screens, and the volume reconciliation</p></td>
+</tr>
+<tr class="row-even"><td><p>CRSP-TAQ link (WRDS)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">wrdsapps_link_crsp_taqm.taqmclink</span></code></p></td>
+<td><p>Share class for dual-class tickers</p></td>
+</tr>
+<tr class="row-odd"><td><p>CRSP-Compustat link and Compustat (WRDS)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crsp.ccmxpf_lnkhist</span></code>, <code class="docutils literal notranslate"><span class="pre">comp.company</span></code></p></td>
+<td><p>permno to SEC CIK</p></td>
+</tr>
+<tr class="row-even"><td><p>SEC EDGAR</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">data.sec.gov/submissions/</span></code></p></td>
+<td><p>8-K acceptance times and item numbers, the stand-in for the paper’s news flashes</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each 8-K is attached to the stock its company was linked to <em>on the day it was
+accepted</em> (<code class="docutils literal notranslate"><span class="pre">attach_permnos</span></code> in <code class="docutils literal notranslate"><span class="pre">src/pull_edgar_8k.py</span></code>), so after a merger or
+relisting a filing goes to the stock of its own date. A company with two linked
+share classes gives the filing to both; a joint filing by a parent and
+subsidiary that map to the same stock counts once. Compustat stores one CIK per
+company, so if a company’s CIK changed while its Compustat record did not, its
+filings under the old CIK are missed, never attached to the wrong stock.</p>
+</section>
+<section id="sample-definition">
+<h2>Sample definition<a class="headerlink" href="#sample-definition" title="Link to this heading">#</a></h2>
+<p>Section II.A of the paper: NYSE-listed stocks, every trading day from January
+2005 to December 2012, dropping stocks priced below $5 at the previous day’s
+close. Our screens and what each removes are in
+<code class="docutils literal notranslate"><span class="pre">_output/table_universe_attrition.tex</span></code>, counted over the paper’s sample only;
+the same screens over the 2024 update window are in
+<code class="docutils literal notranslate"><span class="pre">_output/table_universe_attrition_update_window.tex</span></code>.</p>
+</section>
+<section id="choices-the-paper-does-not-make-for-us">
+<h2>Choices the paper does not make for us<a class="headerlink" href="#choices-the-paper-does-not-make-for-us" title="Link to this heading">#</a></h2>
+<p>The paper is silent on several things that materially affect the panel. Each is
+recorded here, implemented in one place, and measured rather than assumed.</p>
+<p><strong>Minute bars.</strong> Bar <code class="docutils literal notranslate"><span class="pre">t</span></code> is the last trade price in <code class="docutils literal notranslate"><span class="pre">[t,</span> <span class="pre">t+1)</span></code>, labelled by its
+starting minute. A full session is 390 bars (09:30-15:59) and 389 returns.
+Labelling bars by their closing minute instead would shift every return by one
+minute. Returns are simple, not log, and nothing is carried across days, so the
+overnight return never enters.</p>
+<p><strong>Minutes with no trade.</strong> Prices are carried forward within the day, never
+backward. A return is kept only if the stock actually traded in that minute –
+a quiet minute is recorded as missing, not as a zero return – and only if the
+previous price is at most <code class="docutils literal notranslate"><span class="pre">MAX_STALENESS_MINUTES</span></code> (5) old. Past that the
+“one-minute” return really spans several minutes. Five is a round number rather
+than a derived one, so <code class="docutils literal notranslate"><span class="pre">table_staleness_sensitivity.tex</span></code> measures what it costs:
+dropping the cutoff entirely recovers 0.67% of returns and moves their standard
+deviation by 1.6%, so the choice is immaterial. Tightening it to one minute is
+materially stricter, costing 4% of returns.</p>
+<p><strong>Trade filters.</strong> The paper does not state its trade filters. We keep
+correction code <code class="docutils literal notranslate"><span class="pre">00</span></code> and drop about twenty sale conditions: auction prints,
+average-price trades, next-day settlement, out-of-sequence reports and
+extended-hours trading. Excluding the closing auction print is how the paper’s
+instruction to drop the last minute of each day is implemented.</p>
+<p><strong>CRSP defines the universe, TAQ supplies the prices.</strong> The paper takes
+“NYSE-listed stocks from the TAQ database” and does not say which source decides
+what is listed; its working-paper version counts stocks in TAQ itself. We decide
+membership from CRSP instead, and use TAQ only for each day’s minute prices,
+for four reasons:</p>
+<ul class="simple">
+<li><p><strong>Security types.</strong> CRSP classifies every security by share type, security
+type and subtype, which is what lets the universe keep ADRs and closed-end
+funds while dropping ETFs and preferreds. TAQ is a trade tape keyed by
+ticker, and its classification is much less reliable.</p></li>
+<li><p><strong>The $5 screen.</strong> CRSP’s <code class="docutils literal notranslate"><span class="pre">dlyprevprc</span></code> is the official previous close. A
+close rebuilt from TAQ would be the last continuous-session trade, because
+our trade filters drop the closing auction print, and that would move the
+screen’s cutoff.</p></li>
+<li><p><strong>Identity over time.</strong> A CRSP permno follows one security through ticker
+changes and delistings. TAQ tickers change and get reused by other companies,
+so a ticker-keyed universe can stitch two firms together across 2005-2012.</p></li>
+<li><p><strong>Everything else is keyed to CRSP.</strong> The paper’s controls (market cap,
+volume, SIC industry) come from CRSP, and the volume reconciliation in
+<code class="docutils literal notranslate"><span class="pre">test_validate_panel.py</span></code> is only a real check because CRSP is a source
+independent of TAQ.</p></li>
+</ul>
+<p>The cost is twofold. Every stock-day must survive the CRSP-TAQ match below, and
+those that do not are lost; the last row of the attrition table reports how many.
+And the universe may not be exactly the paper’s.</p>
+<p><strong>Matching CRSP to TAQ.</strong> The primary key is the CRSP ticker, which equals TAQ’s
+<code class="docutils literal notranslate"><span class="pre">sym_root</span></code> for 99.9% of eligible stock-days. WRDS’s daily link table is <em>not</em>
+used as the primary match: it omits whole categories of stock – every REIT, and
+most closed-end funds and ADRs – and 37% of the widened universe is absent from
+it, against the 9% it cost when the universe was common stock only. Dual-class
+stocks, where two permnos share one ticker, are dropped rather than guessed at:
+1.3% of ticker-days, costing 2.7% of stock-days because each ambiguous ticker
+drops both permnos. They are dropped because the link table’s share-class suffix
+can name a preferred issue – Constellation Brands resolves to <code class="docutils literal notranslate"><span class="pre">STZ</span> <span class="pre">PRA</span></code>, whose
+volume is 1% of CRSP’s.</p>
+<p><strong>Universe breadth.</strong> The paper says “roughly N = 2,000 NYSE-listed stocks”
+and never restricts to common stock. Ordinary US common stock alone gives only
+1,394 a day, so we keep common shares of any issuer, ADRs and closed-end funds,
+and drop ETFs, preferreds and units. ETFs are left out because they track
+baskets of stocks already in the cross-section. Measured over 2005-2012 that
+gives 2,015 stocks a day after the $5 screen and 1,962 after the TAQ match,
+against the paper’s 2,000.</p>
+<p>One judgment call sits inside that screen. CRSP codes roughly half of NYSE
+closed-end funds, and fifty REITs, as <code class="docutils literal notranslate"><span class="pre">SB</span></code> (shares of beneficial interest)
+rather than <code class="docutils literal notranslate"><span class="pre">NS</span></code>, and we keep only <code class="docutils literal notranslate"><span class="pre">NS</span></code> and <code class="docutils literal notranslate"><span class="pre">AD</span></code>. Admitting <code class="docutils literal notranslate"><span class="pre">SB</span></code> would be more
+faithful to “keep closed-end funds” as written, but gives 2,266 stocks a day and
+overshoots the paper; the narrower screen lands on 2,015. We treat the count the
+paper reports as better evidence of its sample than our own reading of which
+security types it must have included. The screen is a single dict,
+<code class="docutils literal notranslate"><span class="pre">SECURITY_TYPE_FILTERS</span></code>, at the top of <code class="docutils literal notranslate"><span class="pre">src/build_universe.py</span></code>.</p>
+<p><strong>News events (Table VII).</strong> The paper uses Ravenpack news flashes about a
+firm’s revenues; we use 8-K filings, screened the same way in
+<code class="docutils literal notranslate"><span class="pre">src/build_news_events.py</span></code>. Scheduled news is item 2.02 (results of
+operations); unscheduled is 1.01, 1.02, 2.01, 2.05, 2.06, 7.01 and 8.01;
+other items are not revenue news and are dropped. This revenue screen is loose:
+it removes only about 20% of 8-Ks, because 7.01 and 8.01 are catch-alls that
+also carry dividends, investor presentations and conference notices, while the
+paper’s finding is about unscheduled news on <em>revenues</em>. So each event also
+carries a <code class="docutils literal notranslate"><span class="pre">narrow</span></code> flag (unscheduled with 1.01, 1.02, 2.01, 2.05 or 2.06) and an
+<code class="docutils literal notranslate"><span class="pre">on_cycle</span></code> flag (a 2.02 filed 70 to 110 days after the stock’s previous one,
+i.e. on its quarterly pattern), and Table VII is re-estimated on both subsets.
+Calling every 2.02 scheduled is a limitation: an off-cycle 2.02 (a restatement,
+a preliminary result) may not be. A filing is stale if its stock (permno) had
+another revenue-related 8-K in the previous 5 calendar days (5 x 24 hours) at
+any hour, and only filings from 10:04 to 15:59 are kept. What each screen removes is in
+<code class="docutils literal notranslate"><span class="pre">_data/news_event_attrition.parquet</span></code>. One caution for reading the results: a
+news flash can lag an unscheduled announcement by minutes, which is the paper’s
+explanation for selections rising before h = 0, while an 8-K often lags the
+company’s own press release, so with 8-Ks a rise before h = 0 can appear for
+scheduled news too.</p>
+<p><code class="docutils literal notranslate"><span class="pre">src/table_news.py</span></code> then counts, for each event, how many of the day’s targets
+the LASSO uses the event stock to forecast in each minute from h = -30 to 30,
+scaled to selections out of 250 forecasts so coefficients read in the paper’s
+units, and regresses that on event-time buckets (h = 0 omitted) with event fixed
+effects, so each event (one filing about one stock: a filing attached to two
+share classes is two events) is compared with its own h = 0. Without them the
+unbalanced windows (events near the open lose negative h, near the close
+positive h) let an event’s time of day masquerade as a change in event time.
+Standard errors are clustered by year as in the paper, and by day as a
+robustness check, since 8 year clusters are too few to trust. Forecasts the
+LASSO could not make (NaN, about 3% of rows) leave the denominator. The count at h is for the LASSO’s forecasts <em>of</em>
+minute t + h, matching how <code class="docutils literal notranslate"><span class="pre">run_lasso_day.py</span></code> labels its output, so at h = 0 only
+the event stock’s returns from before the filing minute can be selected. Minutes
+with forecasts but no selection are zeros; minutes with no forecasts (before
+10:04, after the close) are left out. The script prints how many events survive
+onto the LASSO days before it regresses, and repeats Table VII on the <code class="docutils literal notranslate"><span class="pre">narrow</span></code>
+and <code class="docutils literal notranslate"><span class="pre">on_cycle</span></code> subsets. Expect wide confidence intervals: the 96 sampled days
+hold about 1,260 events (950 unscheduled), roughly a twentieth of the paper’s
+sample, and we forecast fewer targets, so our standard errors should be several
+times the paper’s. That is why <code class="docutils literal notranslate"><span class="pre">TOLERANCES.md</span></code> tests Table VII only for the
+paper’s qualitative claim.</p>
+</section>
+<section id="caching">
+<h2>Caching<a class="headerlink" href="#caching" title="Link to this heading">#</a></h2>
+<p>Minute bars are kept in <code class="docutils literal notranslate"><span class="pre">_data/taq_bars/</span></code> as they are pulled, about 4 MB a day
+against 45 seconds of WRDS time. Changing the return convention – the
+staleness rule, the bar labelling, simple against log returns – then re-derives
+the panel from cached bars in seconds rather than re-pulling the sample. Pass
+<code class="docutils literal notranslate"><span class="pre">--no-cache</span></code> to <code class="docutils literal notranslate"><span class="pre">run_minute_panel.py</span></code> to force a fresh query.</p>
+</section>
+<section id="validation">
+<h2>Validation<a class="headerlink" href="#validation" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">src/test_validate_panel.py</span></code> checks the data against CRSP rather than against
+our own code. The strongest check is an identity: because our trade filters keep
+a strict subset of the consolidated tape, per-stock TAQ volume can never exceed
+CRSP’s. For IBM on 2005-01-03 the whole tape less corrected trades reconciles to
+CRSP’s daily volume exactly, 5,301,400 shares. Across the sample the median
+TAQ/CRSP volume ratio is 0.94, the shortfall being the auction and
+irregular-condition volume we remove on purpose.</p>
+<p><code class="docutils literal notranslate"><span class="pre">src/test_validate_edgar_8k.py</span></code> does the same for the 8-Ks. EDGAR records each
+filing’s acceptance time twice, in the submissions API and in the filing’s own
+header; on a random sample of 100 filings the two must agree to the second for
+at least 99%. On the first full pull all 100 agreed.</p>
+<p>These tests skip, rather than fail, when the pulled data is absent, which is how
+they behave in CI where there are no WRDS credentials.</p>
+</section>
+<section id="the-lasso-stage">
+<h2>The LASSO stage<a class="headerlink" href="#the-lasso-stage" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">src/lasso_engine.py</span></code> forecasts one stock’s return in minute t+1 from a LASSO fitted on
+the previous 30 minutes, with 3 lags of every stock as predictors, in-window
+standardization and a 10-fold cross-validated penalty (sklearn <code class="docutils literal notranslate"><span class="pre">LassoCV</span></code>). It also
+stores the one-standard-error penalty forecast, the intercept and the coefficients.
+<code class="docutils literal notranslate"><span class="pre">src/run_lasso_day.py</span></code> runs it for one trading day (356 forecasts per target stock, 10:04
+to 15:59) and writes <code class="docutils literal notranslate"><span class="pre">forecasts_YYYYMMDD.parquet</span></code> and <code class="docutils literal notranslate"><span class="pre">selected_YYYYMMDD.parquet</span></code> to
+<code class="docutils literal notranslate"><span class="pre">_data/lasso/</span></code>. The choices the paper leaves open are in <code class="docutils literal notranslate"><span class="pre">docs_src/lasso_spec.md</span></code>.</p>
+<p>Ways to run it, from cheapest:</p>
+<ul class="simple">
+<li><p>Trial (minutes): <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">src/run_lasso_day.py</span> <span class="pre">2005-04-20</span> <span class="pre">--n-targets</span> <span class="pre">2</span> <span class="pre">--max-minutes</span> <span class="pre">20</span></code>.
+Trials write to <code class="docutils literal notranslate"><span class="pre">_data/lasso_trial/</span></code>, so they can never be mistaken for finished days.</p></li>
+<li><p>The demo set: <code class="docutils literal notranslate"><span class="pre">doit</span> <span class="pre">lasso_day</span></code> covers the first 3 sampled days. <code class="docutils literal notranslate"><span class="pre">LASSO_DAYS</span> <span class="pre">=</span> <span class="pre">&quot;all&quot;</span></code> in
+<code class="docutils literal notranslate"><span class="pre">src/settings.py</span></code> (a committed constant) covers all 96, about 47 core-hours.</p></li>
+<li><p>Cluster: <code class="docutils literal notranslate"><span class="pre">sbatch</span> <span class="pre">cluster/lasso_array.sbatch</span></code> is a Slurm job array, one task per day,
+each 30 to 60 minutes. Its inputs and outputs live under <code class="docutils literal notranslate"><span class="pre">$DATA_DIR</span></code>.</p></li>
+</ul>
+<p><strong>What produced the reported numbers.</strong> Midway job 64482572 (tag <code class="docutils literal notranslate"><span class="pre">results-v1</span></code>, commit
+55cd9e2; Python 3.11.9, numpy 2.4.6, pandas 3.1.2, scikit-learn 1.9.1): 96 sampled days,
+5 target stocks per day, 356 forecasts each, with the screen <code class="docutils literal notranslate"><span class="pre">--min-target-returns</span> <span class="pre">200</span></code>.
+The 192 output files (about 9 MB) were copied back to <code class="docutils literal notranslate"><span class="pre">_data/lasso/</span></code>. New runs default to
+the paper’s design (every stock can be drawn); we did not have time to rerun the full
+sample.</p>
+</section>
+<section id="results-and-the-gap-with-the-paper">
+<h2>Results and the gap with the paper<a class="headerlink" href="#results-and-the-gap-with-the-paper" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">src/table_oos_fit.py</span></code> computes Tables I and II (<code class="docutils literal notranslate"><span class="pre">doit</span> <span class="pre">oos_fit</span></code>). Adjusted R-squared in
+percent, mean over stock-days, standard error in brackets, over 480 stock-days:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>Paper</p></th>
+<th class="head"><p>Ours</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>LASSO alone</p></td>
+<td><p>2.467</p></td>
+<td><p>0.131 (0.052)</p></td>
+</tr>
+<tr class="row-odd"><td><p>AR(3) alone</p></td>
+<td><p>7.365</p></td>
+<td><p>0.485 (0.089)</p></td>
+</tr>
+<tr class="row-even"><td><p>LASSO adds to AR(3), points</p></td>
+<td><p>1.185</p></td>
+<td><p>0.208 (0.071)</p></td>
+</tr>
+<tr class="row-odd"><td><p>Market alone</p></td>
+<td><p>0.311</p></td>
+<td><p>0.201 (0.037)</p></td>
+</tr>
+<tr class="row-even"><td><p>LASSO adds to Market, points</p></td>
+<td><p>2.469</p></td>
+<td><p>0.090 (0.042)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The direction replicates and the size does not. The LASSO forecast is positively
+related to realized returns (mean correlation 0.009 over 480 stock-days, 53% positive)
+and adds about 2.9 standard errors of fit over an AR(3) benchmark, but our magnitudes
+are 6 to 27 times below the paper’s, and even the AR(3) benchmark, which involves no
+LASSO, is 15 times lower. Our standard errors imply a per-stock-day standard deviation of
+about 1.1 points; the paper’s imply about 19, so its averages come from far heavier tails.</p>
+<p>The tolerances were committed before any result existed (<code class="docutils literal notranslate"><span class="pre">docs_src/TOLERANCES.md</span></code>: within
+three of our own standard errors), so the numeric tests in <code class="docutils literal notranslate"><span class="pre">src/test_replication.py</span></code>
+fail. We report that as a finding and did not loosen anything. For how many pass, fail
+and are skipped, see the Validation section of <a class="reference internal" href="#reports/report.pdf"><span class="xref myst">the report</span></a>: it is
+the one place the counts are kept, because <code class="docutils literal notranslate"><span class="pre">src/report_numbers.py</span></code> reruns the tests on
+every build. The estimates file is not committed, so CI stays green; to see
+the failures, build the exhibits (<code class="docutils literal notranslate"><span class="pre">doit</span></code>) and then run <code class="docutils literal notranslate"><span class="pre">pytest</span> <span class="pre">src/test_replication.py</span></code>.</p>
+<p>Two explanations we ruled out with diagnostics: our target screen (at least 200 returns that
+day) keeps 84% of all stocks, so it cannot account for the gap; and treating quiet minutes
+as zero returns instead of missing changes the AR(3) fit only from 0.38 to 0.35 percent
+(480 sampled stock-days; the paper’s 7.365). Still untested: the universe (the paper’s
+ADRs and closed-end funds), its price definition, and its trade filters, none of which it
+specifies. The screen itself uses same-day information, which the paper’s design avoids,
+so we state it as a departure.</p>
+</section>
+<section id="update-2024">
+<h2>Update: 2024<a class="headerlink" href="#update-2024" title="Link to this heading">#</a></h2>
+<p>To check whether the result persists in recent data, we reran the same design on 12 sampled
+days of 2024 (one per month, drawn with the project’s seed: 2024-01-05, 02-13, 03-22, 04-19,
+05-13, 06-26, 07-26, 08-22, 09-09, 10-25, 11-22 and 12-31), with 5 target stocks a day, the
+same screens and the same common-stock universe file as the main run (Midway job 64811391,
+run from <code class="docutils literal notranslate"><span class="pre">main</span></code> at commit d3ffa36, with <code class="docutils literal notranslate"><span class="pre">--min-target-returns</span> <span class="pre">200</span></code>). That is 60 stock-days
+against 480 for 2005-2012, so only large changes are detectable.</p>
+<p>The LASSO’s adjusted R-squared is 0.32% (s.e. 0.13) against 0.13% (0.05) in 2005-2012, and
+it adds 0.29 points over an AR(3) benchmark (s.e. 0.17) against 0.21 (0.07). No difference
+between the periods exceeds two standard errors, so we find no evidence of decay, but also
+no power to detect modest decay. The size gap with the paper (1.185 points over AR(3))
+remains. Stocks drawn on the same day share market moves, so the true uncertainty is larger
+than these stock-day standard errors.</p>
+<p>To reproduce: build the 12 days with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">src/run_minute_panel.py</span> <span class="pre">YYYY-MM-DD</span></code>, run
+<code class="docutils literal notranslate"><span class="pre">DATA_DIR=&lt;folder&gt;</span> <span class="pre">sbatch</span> <span class="pre">--array=0-11</span> <span class="pre">cluster/lasso_array.sbatch</span></code> on a cluster with that
+folder holding <code class="docutils literal notranslate"><span class="pre">minute_panel/</span></code>, then <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">src/table_oos_fit.py</span> <span class="pre">--data-dir</span> <span class="pre">&lt;folder&gt;</span> <span class="pre">--output-dir</span> <span class="pre">&lt;out&gt;</span></code>.</p>
+</section>
+<section id="universe-used-for-the-reported-results">
+<h2>Universe used for the reported results<a class="headerlink" href="#universe-used-for-the-reported-results" title="Link to this heading">#</a></h2>
+<p>The panels behind the numbers above were built before PR #7 widened the universe, so they
+hold common stock only (1,478 stocks on 2005-04-20; 1,249 to 1,275 on the 2024 days). The
+screen described under “Universe breadth” above, with ADRs and closed-end funds, is what
+a fresh <code class="docutils literal notranslate"><span class="pre">doit</span></code> on <code class="docutils literal notranslate"><span class="pre">main</span></code> now builds (about 1,962 stocks a day), so a rebuilt panel will
+differ from the one behind the reported numbers. We did not rerun the 96-day cluster stage.</p>
+</section>
+<section id="departures-from-the-paper">
+<h2>Departures from the paper<a class="headerlink" href="#departures-from-the-paper" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Choice</p></th>
+<th class="head"><p>Paper</p></th>
+<th class="head"><p>Ours</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Sample</p></td>
+<td><p>every trading day 2005-2012 (2,013 days)</p></td>
+<td><p>96 randomly drawn days, one per month</p></td>
+</tr>
+<tr class="row-odd"><td><p>Targets</p></td>
+<td><p>250 stocks a day</p></td>
+<td><p>5 stocks a day, with the 200-returns screen in the reported run</p></td>
+</tr>
+<tr class="row-even"><td><p>Universe</p></td>
+<td><p>about 2,000 NYSE stocks</p></td>
+<td><p>common stock only in the reported run</p></td>
+</tr>
+<tr class="row-odd"><td><p>LASSO software</p></td>
+<td><p>R <code class="docutils literal notranslate"><span class="pre">cv.glmnet</span></code></p></td>
+<td><p>sklearn <code class="docutils literal notranslate"><span class="pre">LassoCV</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Missing returns</p></td>
+<td><p>not stated</p></td>
+<td><p>predictors set to 0; target minutes dropped; at least 15 usable minutes</p></td>
+</tr>
+<tr class="row-odd"><td><p>Market benchmark</p></td>
+<td><p>iShares ETF return</p></td>
+<td><p>equal-weighted mean of the panel</p></td>
+</tr>
+<tr class="row-even"><td><p>Not replicated</p></td>
+<td><p></p></td>
+<td><p>AR(h*), industry, size and value benchmarks, Table I a-bar and b-bar</p></td>
+</tr>
+<tr class="row-odd"><td><p>News (Table VII)</p></td>
+<td><p>Dow Jones news flashes</p></td>
+<td><p>SEC EDGAR 8-K acceptance times</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="code-layout">
+<h2>Code layout<a class="headerlink" href="#code-layout" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>File</p></th>
+<th class="head"><p>Purpose</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/settings.py</span></code></p></td>
+<td><p>Paths, credentials, and the committed analysis constants</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/pull_crsp_daily.py</span></code></p></td>
+<td><p>CRSP daily file and the CRSP-TAQ link</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/build_universe.py</span></code></p></td>
+<td><p>Sample screens and the filter attrition record</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/trading_calendar.py</span></code></p></td>
+<td><p>NYSE session times and the sampled trading days</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/pull_taq_minute_bars.py</span></code></p></td>
+<td><p>One day of TAQ trades, aggregated to minute bars in SQL</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/build_minute_panel.py</span></code></p></td>
+<td><p>Bars to one-minute returns, plus per-day coverage</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/run_minute_panel.py</span></code></p></td>
+<td><p>Driver: pull, screen, clean and write one day</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/table_staleness_sensitivity.py</span></code></p></td>
+<td><p>What the stale-price cutoff costs</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/table_panel_summary.py</span></code></p></td>
+<td><p>Summary and attrition tables</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/figure_coverage.py</span></code></p></td>
+<td><p>Coverage figure</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/lasso_engine.py</span></code></p></td>
+<td><p>Rolling LASSO forecast for one stock and one minute</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/run_lasso_day.py</span></code></p></td>
+<td><p>Driver: one trading day of forecasts, written to <code class="docutils literal notranslate"><span class="pre">_data/lasso/</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cluster/lasso_array.sbatch</span></code></p></td>
+<td><p>Slurm job array, one task per day</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/table_oos_fit.py</span></code></p></td>
+<td><p>Tables I-II: fit of the LASSO against rolling OLS benchmarks</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/paper_values.py</span></code></p></td>
+<td><p>The paper’s published numbers, transcribed (data only)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/test_replication.py</span></code></p></td>
+<td><p>Our estimates against the paper; tolerances in <code class="docutils literal notranslate"><span class="pre">docs_src/TOLERANCES.md</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">src/pull_edgar_8k.py</span></code></p></td>
+<td><p>8-K timestamps from SEC EDGAR (Table VII)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">src/test_*.py</span></code></p></td>
+<td><p>Unit tests and data validation</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Data cleaning (<code class="docutils literal notranslate"><span class="pre">pull_*</span></code>, <code class="docutils literal notranslate"><span class="pre">build_*</span></code>) is kept separate from analysis
+(<code class="docutils literal notranslate"><span class="pre">table_*</span></code>, <code class="docutils literal notranslate"><span class="pre">figure_*</span></code>).</p>
+<section id="general-directory-structure">
+<h3>General Directory Structure<a class="headerlink" href="#general-directory-structure" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>The <code class="docutils literal notranslate"><span class="pre">assets</span></code> folder is used for things like hand-drawn figures or other
+pictures that were not generated from code. These things cannot be easily
+recreated if they are deleted.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">_output</span></code> folder, on the other hand, contains dataframes and figures that are
+generated from code. The entire folder should be able to be deleted, because
+the code can be run again, which would again generate all of the contents.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">data_manual</span></code> is for data that cannot be easily recreated. This data
+should be version controlled. Anything in the <code class="docutils literal notranslate"><span class="pre">_data</span></code> folder or in
+the <code class="docutils literal notranslate"><span class="pre">_output</span></code> folder should be able to be recreated by running the code
+and can safely be deleted.</p></li>
+<li><p>I’m using the <code class="docutils literal notranslate"><span class="pre">doit</span></code> Python module as a task runner. It works like <code class="docutils literal notranslate"><span class="pre">make</span></code> and
+the associated <code class="docutils literal notranslate"><span class="pre">Makefile</span></code>s. To rerun the code, install <code class="docutils literal notranslate"><span class="pre">doit</span></code>
+(<a class="reference external" href="https://pydoit.org/">https://pydoit.org/</a>) and execute the command <code class="docutils literal notranslate"><span class="pre">doit</span></code> from the repository root. Note that doit is very flexible and can be used to run code
+commands from the command prompt, thus making it suitable for projects that
+use scripts written in multiple different programming languages.</p></li>
+<li><p>I’m using the <code class="docutils literal notranslate"><span class="pre">.env</span></code> file as a container for absolute paths that are private
+to each collaborator in the project. You can also use it for private
+credentials, if needed. It should not be tracked in Git.</p></li>
+</ul>
+</section>
+<section id="data-and-output-storage">
+<h3>Data and Output Storage<a class="headerlink" href="#data-and-output-storage" title="Link to this heading">#</a></h3>
+<p>I’ll often use a separate folder for storing data. Any data in the data folder
+can be deleted and recreated by rerunning the PyDoit command (the pulls are in
+the <a class="reference external" href="http://dodo.py">dodo.py</a> file). Any data that cannot be automatically recreated should be
+stored in the “data_manual” folder. Because of the risk of manually-created data
+getting changed or lost, I prefer to keep it under version control if I can.
+Thus, data in the “_data” folder is excluded from Git (see the .gitignore file),
+while the “data_manual” folder is tracked by Git.</p>
+<p>Output is stored in the “_output” directory. This includes dataframes, charts, and
+rendered notebooks. When the output is small enough, I’ll keep this under
+version control. I like this because I can keep track of how dataframes change as my
+analysis progresses, for example.</p>
+<p>Of course, the _data directory and _output directory can be kept elsewhere on the
+machine. To make this easy, I always include the ability to customize these
+locations by defining the path to these directories in environment variables,
+which I intend to be defined in the <code class="docutils literal notranslate"><span class="pre">.env</span></code> file, though they can also simply be
+defined on the command line or elsewhere. The <code class="docutils literal notranslate"><span class="pre">settings.py</span></code> is responsible for
+loading these environment variables and doing some preprocessing on them.
+The <code class="docutils literal notranslate"><span class="pre">settings.py</span></code> file is the entry point for all other scripts to these
+definitions. That is, all code that references these variables and others are
+loaded by importing <code class="docutils literal notranslate"><span class="pre">config</span></code>.</p>
+</section>
+<section id="naming-conventions">
+<h3>Naming Conventions<a class="headerlink" href="#naming-conventions" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">pull_</span></code> vs <code class="docutils literal notranslate"><span class="pre">load_</span></code></strong>: Files or functions that pull data from an external
+data source are prepended with “pull_”, as in “pull_fred.py”. Functions that
+load data that has been cached in the “<em>data” folder are prepended with “load</em>”.
+For example, inside of the <code class="docutils literal notranslate"><span class="pre">pull_CRSP_Compustat.py</span></code> file there is both a
+<code class="docutils literal notranslate"><span class="pre">pull_compustat</span></code> function and a <code class="docutils literal notranslate"><span class="pre">load_compustat</span></code> function. The first pulls from
+the web, whereas the other loads cached data from the “_data” directory.</p></li>
+</ul>
+</section>
+<section id="dependencies-and-virtual-environments">
+<h3>Dependencies and Virtual Environments<a class="headerlink" href="#dependencies-and-virtual-environments" title="Link to this heading">#</a></h3>
+<section id="working-with-pip-requirements">
+<h4>Working with <code class="docutils literal notranslate"><span class="pre">pip</span></code> requirements<a class="headerlink" href="#working-with-pip-requirements" title="Link to this heading">#</a></h4>
+<p>This project uses <code class="docutils literal notranslate"><span class="pre">pip</span></code> with a virtual environment. Install requirements with:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
+</pre></div>
+</div>
+<p>To update the requirements file after adding new packages:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>freeze<span class="w"> </span>&gt;<span class="w"> </span>requirements.txt
+</pre></div>
+</div>
+</section>
+</section>
+</section>
+</section>
+
+<div class="section ablog__blog_comments">
+   
+</div>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="right-next"
+       href="project_overview.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Project Overview</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+  <div class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav class="bd-toc-nav page-toc">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#table-of-contents">Table of Contents</a><ul class="nav section-nav flex-column">
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pipeline-specs">Pipeline Specs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-the-paper-claims">What the paper claims</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#extension-predictive-influence">Extension: Predictive influence</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#requirements">Requirements</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#setup">Setup</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-it">Running it</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-chartbook-site">The ChartBook site</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data-sources">Data sources</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sample-definition">Sample definition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choices-the-paper-does-not-make-for-us">Choices the paper does not make for us</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#caching">Caching</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#validation">Validation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-lasso-stage">The LASSO stage</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#results-and-the-gap-with-the-paper">Results and the gap with the paper</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#update-2024">Update: 2024</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#universe-used-for-the-reported-results">Universe used for the reported results</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#departures-from-the-paper">Departures from the paper</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#code-layout">Code layout</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#general-directory-structure">General Directory Structure</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#data-and-output-storage">Data and Output Storage</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#naming-conventions">Naming Conventions</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#dependencies-and-virtual-environments">Dependencies and Virtual Environments</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#working-with-pip-requirements">Working with <code class="docutils literal notranslate"><span class="pre">pip</span></code> requirements</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Jarin Sutton
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2026, Jarin Sutton.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+Name,Metadata Complete,Object Type,Identifier,Pipeline,Missing Fields,Page Link
+sparse cross sectional signals,True,pipeline,austinai123/sparse_cross_sectional_signals,austinai123/sparse_cross_sectional_signals,,./pipelines/austinai123--sparse_cross_sectional_signals_README.html
+CRSP permno to SEC CIK link,True,dataframe,cik_link,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/cik_link.html
+8-K filings with acceptance times,True,dataframe,edgar_8k,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/edgar_8k.html
+8-K filings by stock,True,dataframe,edgar_8k_by_permno,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/edgar_8k_by_permno.html
+8-K timestamp check,True,dataframe,edgar_timestamp_check,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/edgar_timestamp_check.html
+Daily risk factors and index return,True,dataframe,factors_daily,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/factors_daily.html
+Daily influence concentration,True,dataframe,influence_concentration,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration.html
+Influence concentration against sampling noise,True,dataframe,influence_concentration_benchmark,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration_benchmark.html
+Daily influence concentration against sampling noise,True,dataframe,influence_concentration_by_day,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/influence_concentration_by_day.html
+Monthly influence rank correlations,True,dataframe,influence_month_pairs,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/influence_month_pairs.html
+Influence persistence summary,True,dataframe,influence_persistence_summary,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/influence_persistence_summary.html
+Monthly influence coefficients,True,dataframe,influence_regression_monthly,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/influence_regression_monthly.html
+Influence regression summary,True,dataframe,influence_regression_summary,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/influence_regression_summary.html
+Monthly influence coefficients with a return-coverage control,True,dataframe,influence_robust_regression_monthly,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/influence_robust_regression_monthly.html
+Influence regressions with a return-coverage control,True,dataframe,influence_robust_regression_summary,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/influence_robust_regression_summary.html
+Predictor run lengths,True,dataframe,influence_run_lengths,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/influence_run_lengths.html
+Shuffled influence benchmark,True,dataframe,influence_shuffled,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/influence_shuffled.html
+Rolling LASSO forecasts,True,dataframe,lasso_forecasts,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/lasso_forecasts.html
+LASSO selected predictors,True,dataframe,lasso_selected,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/lasso_selected.html
+One-minute return panel,True,dataframe,minute_returns,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/minute_returns.html
+News event screen attrition,True,dataframe,news_event_attrition,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/news_event_attrition.html
+News event sample,True,dataframe,news_events,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/news_events.html
+Selections around news,True,dataframe,news_selection_panel,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/news_selection_panel.html
+Minute panel coverage,True,dataframe,panel_coverage,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/panel_coverage.html
+Daily predictive influence,True,dataframe,predictive_influence,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/predictive_influence.html
+Replication estimates,True,dataframe,replication_estimates,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/replication_estimates.html
+Per-stock-day bid-ask spreads,True,dataframe,spreads_daily,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/spreads_daily.html
+Sample universe,True,dataframe,universe,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/universe.html
+Sample screen attrition,True,dataframe,universe_attrition,austinai123/sparse_cross_sectional_signals,,./dataframes/austinai123--sparse_cross_sectional_signals/universe_attrition.html
+Panel coverage through time,True,chart,coverage,austinai123/sparse_cross_sectional_signals,,./charts/austinai123--sparse_cross_sectional_signals.coverage.html
+How long predictors stay selected,True,chart,duration,austinai123/sparse_cross_sectional_signals,,./charts/austinai123--sparse_cross_sectional_signals.duration.html
+Persistence of predictive influence,True,chart,influence_persistence,austinai123/sparse_cross_sectional_signals,,./charts/austinai123--sparse_cross_sectional_signals.influence_persistence.html
+Predictors per forecast,True,chart,n_predictors,austinai123/sparse_cross_sectional_signals,,./charts/austinai123--sparse_cross_sectional_signals.n_predictors.html
+Selections around 8-K news,True,chart,news_event_time,austinai123/sparse_cross_sectional_signals,,./charts/austinai123--sparse_cross_sectional_signals.news_event_time.html
+LASSO penalty through time,True,chart,penalty,austinai123/sparse_cross_sectional_signals,,./charts/austinai123--sparse_cross_sectional_signals.penalty.html
