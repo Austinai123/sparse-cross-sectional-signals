@@ -82,6 +82,13 @@ def fit(frame, y, xs, date, model):
 
 
 def estimate(frame, ranks=None):
+    """Run the monthly cross-sectional regressions.
+
+    For each sampled day, regresses the influence rank on the characteristic ranks
+    ("current"). For each pair of consecutive months, regresses next month's
+    influence rank on this month's, with the characteristics ("next_adjusted") and
+    without ("next_unadjusted"), both on the same complete-case sample. Returns one
+    row per month, model and term."""
     ranks = RANKS if ranks is None else list(ranks)
     days = {d: f for d, f in frame.groupby("date", sort=True)}
     dates = list(days)
@@ -158,6 +165,9 @@ def summarize(rows):
 
 
 def main(argv=None):
+    """Command-line entry point: match the influence panel to the universe and
+    the characteristics, run `estimate`, and write the monthly coefficients and
+    their summary under OUTPUT_DIR/influence_characteristics."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--data-dir", type=Path, default=config("DATA_DIR")

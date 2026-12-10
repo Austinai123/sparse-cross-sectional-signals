@@ -1,3 +1,13 @@
+"""Unit tests for influence_persistence.py, the month-to-month persistence measure.
+
+Persistence is the rank correlation of a stock's influence across adjacent
+sampled months. The tests check that stocks are followed by permanent CRSP
+identifier through ticker changes, that a reused ticker is not treated as the
+same security, that perfectly persistent and perfectly reversed rankings give
+correlations of one and minus one, and that the shuffled baseline is
+reproducible.
+"""
+
 import numpy as np
 import pandas as pd
 import pytest

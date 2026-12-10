@@ -1,3 +1,12 @@
+"""Unit tests for influence_robustness.py, the checks behind the extension.
+
+One check asks how concentrated influence would look from sampling noise
+alone; the other controls for how many minutes a stock has an observed return.
+The tests check that the noise benchmark is reproducible and grows as
+selections are treated as dependent within longer blocks, and that return
+coverage counts only finite returns.
+"""
+
 import numpy as np
 import pandas as pd
 import pytest

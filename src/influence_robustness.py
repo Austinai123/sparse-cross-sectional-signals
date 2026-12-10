@@ -76,6 +76,8 @@ def return_coverage(returns, date):
 
 
 def add_coverage(frame, coverage):
+    """Merge in each stock-day's return coverage and add its within-day
+    percentile rank. Raises if a matched stock-day has no coverage record."""
     frame = frame.merge(
         coverage, on=KEYS, validate="one_to_one", how="left"
     )
@@ -96,6 +98,9 @@ def universe_path(data):
 
 
 def main(argv=None):
+    """Command-line entry point: compute predictor run lengths, the noise
+    benchmark for concentration and the regressions with a return-coverage
+    control, and write them under OUTPUT_DIR/influence_robustness."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=config("DATA_DIR"))
     parser.add_argument("--universe", type=Path)

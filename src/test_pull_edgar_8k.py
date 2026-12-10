@@ -69,6 +69,8 @@ class FakeSession:
         self.pages, self.calls, self.statuses = pages, [], list(statuses)
 
     def get(self, url, timeout=None, stream=False):
+        """Answer with the queued status codes first, then with the page whose key
+        ends the URL, and otherwise 404."""
         self.calls.append(url)
         if self.statuses:
             return FakeResponse({}, status=self.statuses.pop(0))

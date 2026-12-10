@@ -1,3 +1,12 @@
+"""Unit tests for influence_characteristics.py, the extension's regressions.
+
+Each month's cross-section of influence ranks is regressed on ranks of firm
+characteristics. On synthetic data the tests check that stocks with missing
+characteristics stay missing rather than being filled, that next-month models
+pair only adjacent sampled months on one common sample, and that a size
+effect planted in the data is recovered.
+"""
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -6,6 +15,8 @@ from influence_characteristics import prepare, estimate, summarize
 
 
 def fixture():
+    """Three sampled days of 80 stocks whose influence rises with the stock
+    number, with random characteristics. Returns (influence, characteristics)."""
     rng = np.random.default_rng(9)
     rows = []
 

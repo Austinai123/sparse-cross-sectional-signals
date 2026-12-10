@@ -194,6 +194,8 @@ def load_news_events(data_dir=DATA_DIR):
 
 
 def main():
+    """Screen the 8-K filings into news events, write the events and the
+    screen-by-screen attrition to DATA_DIR, and print a summary."""
     from build_universe import load_universe
 
     events, attrition = build_news_events(load_edgar_8k_by_permno(), load_universe())

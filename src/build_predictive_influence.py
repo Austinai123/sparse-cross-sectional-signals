@@ -98,6 +98,8 @@ def build_influence_panel(data_dir, dates=None):
 
 
 def main(argv=None):
+    """Command-line entry point: build the influence panel for the requested
+    days, the configured LASSO days by default, and write it to parquet."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=config("DATA_DIR"))
     parser.add_argument("--output", type=Path)

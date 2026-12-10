@@ -246,6 +246,7 @@ def test_an_unknown_panel_window_is_rejected():
 # ---------------------- each window's doit tasks read only that window
 
 def _dodo():
+    """Import dodo.py from the repository root, so tests can inspect its tasks."""
     import importlib
     import sys
 

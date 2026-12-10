@@ -186,6 +186,8 @@ def add_samples(n, data_dir):
 
 
 def add_universe_and_panel(n, data_dir):
+    """Add the universe's average stocks a day over the paper
+    window, and the lowest and highest yearly average of the minute panel."""
     from build_minute_panel import MAX_STALENESS_MINUTES, available_panel_dates, load_coverage
     from build_universe import MIN_PREVIOUS_CLOSE, universe_path
     from table_panel_summary import summarise_by_year
@@ -474,6 +476,7 @@ def replication_test_counts(tests=REPLICATION_TESTS):
 
 
 def add_tests(n):
+    """Add the replication tests' pass, fail and skip counts from a fresh run."""
     names = ("TestsPassed", "TestsFailed", "TestsSkipped")
     counts = replication_test_counts()
     if counts is None:
@@ -485,6 +488,7 @@ def add_tests(n):
 
 
 def build_numbers(data_dir=DATA_DIR, output_dir=OUTPUT_DIR):
+    """Compute every statistic the report's prose quotes."""
     lookup = exhibits.estimate_lookup(
         exhibits.read_estimates(Path(output_dir) / exhibits.ESTIMATES_FILENAME))
     n = Numbers()
@@ -504,6 +508,8 @@ def build_numbers(data_dir=DATA_DIR, output_dir=OUTPUT_DIR):
 
 
 def main(argv=None):
+    """Command-line entry point: write the statistics as LaTeX macros to
+    OUTPUT_DIR/report_numbers.tex and list any that could not be computed."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)

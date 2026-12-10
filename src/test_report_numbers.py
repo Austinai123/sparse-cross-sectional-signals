@@ -30,6 +30,8 @@ NOT_STATISTICS = [
 
 
 def report_prose():
+    """The report's body with comments, citations, cross-references, stat
+    macros and dates removed, so any digit left is a typed statistic."""
     tex = REPORT.read_text(encoding="utf-8")
     body = tex[tex.index(r"\begin{document}"):tex.index(r"\begin{thebibliography}")]
     body = re.sub(r"(?m)(?<!\\)%.*$", "", body)        # comments, not \%

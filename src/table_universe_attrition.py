@@ -80,6 +80,7 @@ def write_table(window, data_dir=DATA_DIR, output_dir=OUTPUT_DIR):
 
 
 def main(argv=None):
+    """Command-line entry point: write one sample window's attrition table."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--window", choices=tuple(WINDOW_LABELS), default="paper",
                         help="sample window (no pooled table: each window's "

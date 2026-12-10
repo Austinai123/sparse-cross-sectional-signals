@@ -21,6 +21,8 @@ class FakeDB:
         self.closed = False
 
     def raw_sql(self, query, date_cols=None):
+        """Record the query and return one row for the window's first day,
+        after failing the first `drop_first` calls the way a dropped connection does."""
         self.queries.append(query)
         if len(self.queries) <= self.drop_first:
             raise OperationalError("SELECT", {}, Exception("server closed the connection"))
@@ -165,6 +167,8 @@ def test_the_transform_runs_per_window_not_on_the_joined_frame():
     windows = []
 
     def fake_sql(query, date_cols=None):
+        """Stand-in for a WRDS query: one IBM row per window, except an empty
+        second window."""
         n = len(windows)
         windows.append(query)
         if n == 1:                       # one empty window in the middle

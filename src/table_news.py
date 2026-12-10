@@ -412,6 +412,10 @@ def events_in_window(events, window):
 
 
 def main(argv=None):
+    """Command-line entry point for Table VII: count the LASSO's selections of
+    each event stock around its 8-K, regress them on event-time buckets for every
+    event group, print the results next to the paper's, and write the table and
+    the replication estimates."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--lasso-dir", type=Path, default=DATA_DIR / "lasso")
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)

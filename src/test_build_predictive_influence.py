@@ -1,3 +1,12 @@
+"""Unit tests for build_predictive_influence.py, which assembles daily influence.
+
+It combines each LASSO day's forecasts, selections and minute panel into one
+panel of every candidate stock's influence. The tests build tiny days on disk
+and check that never-selected stocks are kept at zero, that a missing or
+mismatched input file is an error rather than a silently skipped day, and
+that the 2024 update window is never pooled into the paper's sample.
+"""
+
 import pandas as pd
 import pytest
 
@@ -5,6 +14,8 @@ from build_predictive_influence import build_influence_panel, main
 
 
 def write_day(root, date, candidates=("A", "B", "C")):
+    """Write one LASSO day to disk: two forecasts of A, one selecting B, and a
+    minute panel whose columns are the candidate predictors."""
     day = pd.Timestamp(date)
     stamp = day.strftime("%Y%m%d")
     minutes = pd.date_range(

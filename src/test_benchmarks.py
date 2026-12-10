@@ -8,6 +8,8 @@ import benchmarks as bm
 
 
 def make_panel(n_rows=390, n_stocks=4, ar=0.0, seed=0):
+    """A minute return panel of independent noise, except that stock S01
+    follows an AR(1) with coefficient `ar`. The first row is NaN, as in a real panel."""
     rng = np.random.default_rng(seed)
     R = rng.normal(scale=0.001, size=(n_rows, n_stocks))
     for s in range(1, n_rows):

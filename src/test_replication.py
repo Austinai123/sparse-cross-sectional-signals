@@ -36,6 +36,9 @@ def est():
 
 
 def _numeric_cells():
+    """Every numeric cell of the paper's Tables I, II, IV, V and VI that
+    is compared, as (table, row, column, paper value). Table V's counts become
+    shares of the paper's targets, since we forecast fewer targets."""
     for key, (value, se, *_rest) in pv.TABLE_I.items():
         yield ("I", key, "mean", value)
     for row, cells in pv.TABLE_II.items():

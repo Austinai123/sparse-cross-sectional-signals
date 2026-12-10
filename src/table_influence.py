@@ -64,6 +64,9 @@ def model_stat(summary, model, column, fmt):
 
 
 def build_table(summaries):
+    """Format the extension's regressions as the report's LaTeX table:
+    one row per characteristic, one column per model, with the number of months
+    and stocks per month at the foot."""
     rows = []
     for term, label in TERMS.items():
         rows.append([label] + [cell(summaries[s], m, term) for s, m in COLUMNS.values()])
@@ -87,6 +90,8 @@ def build_table(summaries):
 
 
 def main(argv=None):
+    """Command-line entry point: read the regression summaries and write the
+    table to OUTPUT_DIR."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
     args = parser.parse_args(argv)

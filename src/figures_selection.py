@@ -485,6 +485,8 @@ def summarize(lambda_values, n_selected, durations, clusters=None,
     rows = []
 
     def mean_and_se(values, cluster_labels=None):
+        """Mean and its standard error, clustered when `cluster_labels` is
+        given. Non-finite values are dropped; the standard error is NaN for one value."""
         if cluster_labels is not None:
             return clustered_mean_se(values, cluster_labels)
         values = np.asarray(values, dtype="float64")

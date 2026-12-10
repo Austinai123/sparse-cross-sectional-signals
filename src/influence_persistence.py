@@ -10,6 +10,10 @@ from settings import config, PAPER_START_DATE, PAPER_END_DATE
 
 
 def match_securities(panel, universe):
+    """Attach each stock-day's permanent CRSP identifier (permno) from the universe.
+
+    Stock-days with no match are dropped, not imputed. Raises if a date and ticker
+    map to more than one permno, or one permno to more than one ticker on a day."""
     keys = ["date", "symbol"]
     links = universe[keys + ["permno"]].dropna().drop_duplicates().copy()
     links["date"] = pd.to_datetime(links["date"])
@@ -27,6 +31,9 @@ def match_securities(panel, universe):
 
 
 def correlation(a, b):
+    """Pearson correlation of two equal-length arrays, or NaN if either is constant.
+
+    Applied to ranks, as it is here, it is a Spearman rank correlation."""
     a = a - a.mean()
     b = b - b.mean()
     denom = np.linalg.norm(a) * np.linalg.norm(b)
@@ -42,6 +49,16 @@ def top_decile_share(values):
 
 
 def analyze(panel, identity, n_shuffle=199, seed=42):
+    """Measure how persistent and how concentrated influence is.
+
+    Ranks each day's influence within the day, then correlates the ranks of the
+    securities common to each pair of adjacent sampled months. The baseline repeats
+    that `n_shuffle` times with the ranks shuffled within each day. `identity` is
+    the column that follows a security across days: "permno", or "symbol" for the
+    ticker-only diagnostic.
+
+    Returns the month-pair correlations, each day's top-decile share of influence,
+    and the array of shuffled mean correlations."""
     if n_shuffle < 1:
         raise ValueError("at least one shuffle required")
 
@@ -126,6 +143,11 @@ def analyze(panel, identity, n_shuffle=199, seed=42):
 
 
 def plot_results(pairs, concentration, null, output, identity):
+    """Draw the persistence figure and save it to `output`.
+
+    Top panel: each sampled day's share of influence held by the top tenth of
+    predictors. Bottom panel: the observed mean rank correlation against the
+    distribution of shuffled means."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -169,6 +191,8 @@ def plot_results(pairs, concentration, null, output, identity):
 
 
 def main(argv=None):
+    """Command-line entry point: match the influence panel to permnos, run
+    `analyze`, and write the CSVs and the figure under OUTPUT_DIR."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=config("DATA_DIR"))
     parser.add_argument("--output-dir", type=Path, default=config("OUTPUT_DIR"))

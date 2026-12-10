@@ -1,3 +1,12 @@
+"""Unit tests for predictive_influence.py, which measures one day's influence.
+
+A stock's influence is the share of valid forecasts of other stocks that
+select it. The tests check the counting rules on hand-built forecasts: each
+forecast counts once however many of the stock's lags it uses, a stock's own
+forecasts are left out, missing forecasts leave the denominator, and
+malformed selection files are rejected rather than counted.
+"""
+
 import numpy as np
 import pandas as pd
 import pytest
