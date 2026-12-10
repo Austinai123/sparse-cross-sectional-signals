@@ -405,6 +405,10 @@ def task_predictor_characteristics_exhibits():
     }
 
 
+SELECTION_FIGURES = ("figure_penalty.png", "figure_duration.png",
+                     "figure_n_predictors.png")
+
+
 def task_selection_figures():
     """Figures 5-7: the LASSO's penalty, predictor duration and sparsity.
 
@@ -419,9 +423,10 @@ def task_selection_figures():
     finds. The same mismatch as the other two exhibits; consistent rather than
     correct.
 
-    Only the paper-window figures are targets. The `*_update_window` files
-    exist only when the data covers days after 2012, which a pure replication
-    run does not, and naming them would make the task fail in that case.
+    The `*_update_window` figures are targets only when update-window LASSO
+    output exists (`windows_with_data`), the same rule as the other exhibits:
+    a pure replication run has no days after 2012, and naming them then would
+    make the task fail.
     """
     dates = _lasso_dates()
     forecast_files = [DATA_DIR / "lasso" / f"forecasts_{d:%Y%m%d}.parquet" for d in dates]
@@ -429,9 +434,11 @@ def task_selection_figures():
     return {
         "actions": ["python ./src/figures_selection.py"],
         "targets": [
-            OUTPUT_DIR / f"figure_{name}.{ext}"
-            for name in ("penalty", "duration", "n_predictors")
-            for ext in ("png", "html")
+            # The .html embeds the .png for the ChartBook site (exhibits.write_chart_html).
+            OUTPUT_DIR / windowed(name, window)
+            for window in windows_with_data()
+            for png in SELECTION_FIGURES
+            for name in (png, png.replace(".png", ".html"))
         ],
         "file_dep": [
             "./src/figures_selection.py",
@@ -536,39 +543,85 @@ def task_run_notebooks():
 ###############################################################
 
 
-def task_compile_latex_docs():
-    """Compile the LaTeX documents to PDFs"""
-    file_dep = [
-        "./reports/report_example.tex",
-        "./reports/my_article_header.sty",
-        "./reports/slides_example.tex",
-        "./reports/my_beamer_header.sty",
-        "./reports/my_common_header.sty",
-        "./reports/report_simple_example.tex",
-        "./reports/slides_simple_example.tex",
-    ]
-    targets = [
-        "./reports/report_example.pdf",
-        "./reports/slides_example.pdf",
-        "./reports/report_simple_example.pdf",
-        "./reports/slides_simple_example.pdf",
-    ]
+REPORT_EXHIBITS = [
+    "table_universe_attrition.tex",
+    "table_panel_summary.tex",
+    "table_staleness_sensitivity.tex",
+    "figure_coverage.png",
+    "table_oos_fit.tex",
+    "table_strategy.tex",
+    "table_trade_frequency.tex",
+    "table_predictor_characteristics.tex",
+    "figure_n_predictors.png",
+    "figure_duration.png",
+    "figure_penalty.png",
+    "table_news.tex",
+]
+# The predictive-influence extension: paper window only, so no 2024 version.
+EXTENSION_EXHIBITS = [
+    "table_influence_characteristics.tex",
+    "influence_persistence/persistence.png",
+]
+# The extension outputs the report quotes statistics from.
+EXTENSION_NUMBERS = [
+    "influence_persistence/summary.csv",
+    "influence_persistence/concentration.csv",
+    "influence_characteristics/regression_summary.csv",
+    "influence_robustness/regression_summary.csv",
+    "influence_robustness/concentration_benchmark.csv",
+    "influence_robustness/run_lengths.csv",
+]
 
+
+def task_report_numbers():
+    """Every statistic quoted in the report's prose, as LaTeX macros.
+
+    Reads replication_estimates.csv, which every exhibit merges its headline
+    numbers into, so it is not one task's target; task_dep runs the exhibits
+    first, and file_dep notices when their numbers change.
+    """
+    return {
+        "actions": ["python ./src/report_numbers.py"],
+        "targets": [OUTPUT_DIR / "report_numbers.tex"],
+        "file_dep": [
+            "./src/report_numbers.py",
+            "./src/paper_values.py",
+            "./src/settings.py",
+            # Rerun for its pass/fail counts, which the report quotes.
+            "./src/test_replication.py",
+            "./src/build_news_events.py",
+            "./cluster/lasso_array.sbatch",
+            OUTPUT_DIR / "replication_estimates.csv",
+            DATA_DIR / "universe.parquet",
+            *(OUTPUT_DIR / name for name in EXTENSION_NUMBERS),
+        ],
+        "task_dep": [
+            "oos_fit", "strategy_exhibits", "trade_frequency_exhibits",
+            "predictor_characteristics_exhibits", "selection_figures",
+            "table_news", "panel_exhibits",
+        ],
+        "clean": True,
+    }
+
+
+def task_report():
+    """Compile the replication report, reports/report.tex, to PDF.
+
+    It inputs every exhibit from _output, the paper window's and the 2024
+    window's, so it depends on all of them and rebuilds when any changes.
+    """
+    exhibits = [OUTPUT_DIR / name for name in REPORT_EXHIBITS]
+    exhibits += [OUTPUT_DIR / windowed(name, "update") for name in REPORT_EXHIBITS
+                 if name != "table_staleness_sensitivity.tex"]
+    exhibits += [OUTPUT_DIR / name for name in EXTENSION_EXHIBITS]
     return {
         "actions": [
-            # My custom LaTeX templates
-            "latexmk -xelatex -halt-on-error -cd ./reports/report_example.tex",  # Compile
-            "latexmk -xelatex -halt-on-error -c -cd ./reports/report_example.tex",  # Clean
-            "latexmk -xelatex -halt-on-error -cd ./reports/slides_example.tex",  # Compile
-            "latexmk -xelatex -halt-on-error -c -cd ./reports/slides_example.tex",  # Clean
-            # Simple templates based on small adjustments to Overleaf templates
-            "latexmk -xelatex -halt-on-error -cd ./reports/report_simple_example.tex",  # Compile
-            "latexmk -xelatex -halt-on-error -c -cd ./reports/report_simple_example.tex",  # Clean
-            "latexmk -xelatex -halt-on-error -cd ./reports/slides_simple_example.tex",  # Compile
-            "latexmk -xelatex -halt-on-error -c -cd ./reports/slides_simple_example.tex",  # Clean
+            "latexmk -xelatex -halt-on-error -interaction=nonstopmode -cd ./reports/report.tex",
+            "latexmk -c -cd ./reports/report.tex",
         ],
-        "targets": targets,
-        "file_dep": file_dep,
+        "targets": ["./reports/report.pdf"],
+        "file_dep": ["./reports/report.tex", OUTPUT_DIR / "report_numbers.tex",
+                     *exhibits],
         "clean": True,
     }
 
@@ -787,6 +840,83 @@ def task_influence_persistence():
             "./src/settings.py",
             DATA_DIR / "predictive_influence.parquet",
             DATA_DIR / "universe.parquet",
+        ],
+        "clean": True,
+    }
+
+
+def task_influence_characteristics():
+    """Explain predictor persistence using stock characteristics."""
+    out = OUTPUT_DIR / "influence_characteristics"
+
+    return {
+        "actions": ["python ./src/influence_characteristics.py"],
+        "targets": [
+            out / "monthly_coefficients.csv",
+            out / "regression_summary.csv",
+        ],
+        "file_dep": [
+            "./src/influence_characteristics.py",
+            "./src/influence_persistence.py",
+            "./src/settings.py",
+            DATA_DIR / "predictive_influence.parquet",
+            DATA_DIR / "universe.parquet",
+            DATA_DIR / "characteristics" / "characteristics_daily.parquet",
+        ],
+        "clean": True,
+    }
+
+
+def task_influence_robustness():
+    """Evaluate concentration noise and return availability."""
+    original = DATA_DIR / "universe_panel_days.parquet"
+    universe = original if original.exists() else DATA_DIR / "universe.parquet"
+
+    out = OUTPUT_DIR / "influence_robustness"
+
+    return {
+        "actions": [f'python ./src/influence_robustness.py --universe "{universe}"'],
+        "targets": [out / name for name in (
+            "run_lengths.csv",
+            "concentration_by_day.csv",
+            "concentration_benchmark.csv",
+            "monthly_coefficients.csv",
+            "regression_summary.csv",
+        )],
+        "file_dep": [
+            "./src/settings.py",
+            "./src/influence_persistence.py",
+            "./src/influence_characteristics.py",
+            "./src/influence_robustness.py",
+            "./src/figures_selection.py",
+            DATA_DIR / "predictive_influence.parquet",
+            universe,
+            DATA_DIR / "characteristics" / "characteristics_daily.parquet",
+            *sorted(
+                {DATA_DIR / "minute_panel" / f"returns_{d:%Y%m%d}.parquet"
+                 for d in _lasso_dates()}
+                | set((DATA_DIR / "minute_panel").glob("returns_*.parquet"))
+            ),
+            *sorted(
+                {DATA_DIR / "lasso" / f"selected_{d:%Y%m%d}.parquet"
+                 for d in _lasso_dates()}
+                | set((DATA_DIR / "lasso").glob("selected_*.parquet"))
+            ),
+        ],
+        "clean": True,
+    }
+
+
+def task_influence_table():
+    """The extension's regression table for the report."""
+    return {
+        "actions": ["python ./src/table_influence.py"],
+        "targets": [OUTPUT_DIR / "table_influence_characteristics.tex"],
+        "file_dep": [
+            "./src/table_influence.py",
+            "./src/exhibits.py",
+            OUTPUT_DIR / "influence_characteristics" / "regression_summary.csv",
+            OUTPUT_DIR / "influence_robustness" / "regression_summary.csv",
         ],
         "clean": True,
     }

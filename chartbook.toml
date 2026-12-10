@@ -332,6 +332,35 @@ tags = ["News", "LASSO", "Table VII"]
 date_col = "date"
 path = "./_data/news_selection_panel.parquet"
 
+[dataframes.influence_regression_summary]
+name = "Influence regression summary"
+docs = """Written by `src/influence_characteristics.py` (doit task `influence_characteristics`) from *Daily predictive influence*, the sample universe and the daily stock characteristics: the monthly coefficients in *Monthly influence coefficients*, averaged across months."""
+description = "Cross-sectional influence regressions using firm characteristics."
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+provider_links = ["https://www.nyse.com/market-data/historical", "https://www.crsp.org/"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections and stock characteristics"
+tags = ["Extension", "Predictive influence"]
+path = "./_output/influence_characteristics/regression_summary.csv"
+
+
+[dataframes.influence_regression_monthly]
+name = "Monthly influence coefficients"
+docs = """Written by `src/influence_characteristics.py` (doit task `influence_characteristics`): one cross-sectional regression of influence on within-day ranks of market cap, volume, volatility and spread per sampled month. Summarised in *Influence regression summary*."""
+description = "Cross-sectional influence regressions using firm characteristics."
+sources = ["NYSE TAQ (WRDS)", "CRSP Daily Stock File (WRDS)"]
+providers = ["NYSE", "CRSP"]
+provider_links = ["https://www.nyse.com/market-data/historical", "https://www.crsp.org/"]
+access_types = ["Subscription", "Subscription"]
+contact_required = ["No", "No"]
+pre_approved = ["Yes", "Yes"]
+pull_method = "Derived from LASSO selections and stock characteristics"
+tags = ["Extension", "Predictive influence"]
+path = "./_output/influence_characteristics/monthly_coefficients.csv"
+
 [charts]
 
 [charts.coverage]

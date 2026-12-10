@@ -425,7 +425,9 @@ def main(argv=None):
     if panel.empty:
         print("No events on days with LASSO output; nothing to estimate.")
         return
-    sample = exhibits.describe_window(args.window, sorted(set(panel["date"])))
+    # The panel holds only the sampled days with at least one event.
+    sample = (exhibits.describe_window(args.window, sorted(set(panel["date"])))
+              .replace(" days, ", " sampled days with at least one event, ", 1))
     print(sample)
     panel.to_parquet(news_panel_path(window=args.window), index=False)
 

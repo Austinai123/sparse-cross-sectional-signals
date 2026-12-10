@@ -29,9 +29,15 @@ WINDOW_LABELS = {
 }
 
 
+def latex_step_name(step):
+    """A screen name safe to print in LaTeX: `Previous close >= $5` has a bare
+    `$`, which opens math mode and breaks the table."""
+    return step.replace("$", "\\$").replace(">=", "$\\geq$")
+
+
 def attrition_table(attrition):
     """The attrition record with the column names the table prints."""
-    table = attrition.set_index("step")
+    table = attrition.assign(step=attrition["step"].map(latex_step_name)).set_index("step")
     table.index.name = "Screen"
     return table.rename(
         columns={

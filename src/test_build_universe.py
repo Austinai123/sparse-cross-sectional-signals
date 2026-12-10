@@ -312,3 +312,12 @@ def test_attrition_table_is_written_per_window(tmp_path):
     assert paper.name == "table_universe_attrition.tex"
     assert update.name == "table_universe_attrition_update_window.tex"
     assert "2005--2012" in paper.read_text() and "2024" in update.read_text()
+
+
+def test_attrition_step_names_are_safe_latex():
+    """`Previous close >= $5` has a bare `$`, which broke the compiled table."""
+    import table_universe_attrition as tua
+
+    name = tua.latex_step_name("Previous close >= $5")
+    assert name.count("$") == 3          # one escaped dollar, one math pair
+    assert name.endswith(chr(92) + "$5")
