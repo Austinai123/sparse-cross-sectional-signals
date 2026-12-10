@@ -21,3 +21,15 @@ Subsequent analysis will compare persistence against a shuffled baseline
 and examine its relationship with firm characteristics.
 
 This measures selection frequency, not causality.
+
+## Building the stock-day dataset
+
+Stocks without finite minute returns are excluded. The CLI and doit use the same configured dates by default.
+
+To build the complete historical sample:
+
+    python src/build_predictive_influence.py --data-dir _data --full-paper
+
+The revised dataset contains 128,833 stock-days across 96 sampled days (2005-2012). The 2024 sample is excluded.
+
+Persistence measures general predictor influence across changing target sets, not persistence of individual stock pairs.

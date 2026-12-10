@@ -590,3 +590,28 @@ def task_oos_fit():
         "file_dep": ["./src/table_oos_fit.py", "./src/paper_values.py", *forecast_files, *panel_files],
         "clean": True,
     }
+
+
+def task_predictive_influence():
+    """Build daily predictor influence from the configured LASSO days."""
+    from build_predictive_influence import input_paths
+
+    dates = _lasso_dates()
+    date_args = " ".join(f"{day:%Y-%m-%d}" for day in dates)
+    inputs = [path for day in dates for path in input_paths(DATA_DIR, day)]
+
+    return {
+        "actions": [
+            f'python ./src/build_predictive_influence.py --data-dir "{DATA_DIR}" '
+            f'--dates {date_args}'
+        ],
+        "targets": [DATA_DIR / "predictive_influence.parquet"],
+        "file_dep": [
+            "./src/settings.py",
+            "./src/trading_calendar.py",
+            "./src/predictive_influence.py",
+            "./src/build_predictive_influence.py",
+            *inputs,
+        ],
+        "clean": True,
+    }
